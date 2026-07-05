@@ -1,0 +1,95 @@
+const fs = require('fs');
+let file = fs.readFileSync('src/components/CovalentColor.tsx', 'utf8');
+
+// Set isTelemetryOpen to false by default
+file = file.replace(
+  "  const [isTelemetryOpen, setIsTelemetryOpen] = useState<boolean>(true);",
+  "  const [isTelemetryOpen, setIsTelemetryOpen] = useState<boolean>(false);"
+);
+
+// Standardize top bar toggles
+const targetTopBar = \`        {/* Top bar indicators */}
+        <div className={\\\`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-2 flex justify-between items-center z-10 font-mono \${is0xSWMode ? 'hidden' : ''}\\\`}>
+
+          {/* Toggle status left sidebar button */}
+          <button
+            onClick={() => setIsStatusOpen(!isStatusOpen)}
+            className={\\\`p-1.5 px-2 rounded border text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer \${
+              isStatusOpen
+                ? 'bg-[#00F0FF]/15 border-[#00F0FF]/40 text-[#00F0FF]'
+                : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
+            }\\\`}
+          >
+            <Sparkles className="w-3 h-3 animate-pulse" />
+            <span className="hidden sm:inline">Status</span>
+            <span>{isStatusOpen ? '◀' : '▶'}</span>
+          </button>
+
+          <div className="flex flex-col items-center">
+            <span className="text-[10px] font-extrabold tracking-widest text-[#E0E0E0] uppercase text-center truncate max-w-[120px] sm:max-w-xs">
+              {activePuzzle.name} {melissaModeActive && <span className="text-pink-400 font-extrabold">➔ 0xŚW</span>}
+            </span>
+            <div className="flex items-center space-x-1.5 text-[7px] mt-0.5 text-[#8A949F]">
+              <div className={\\\`w-1.5 h-1.5 rounded-full \${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}\\\`}></div>
+              <span className="uppercase">{projectionMode === '4D_HYPERPERSPECTIVE' ? 'D4 HYPERPERSPECTIVE' : 'D3 ISOMETRIC'}</span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setIsConfigOpen(!isConfigOpen)}
+            className={\\\`p-1.5 px-2 rounded border text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer \${
+              isConfigOpen
+                ? 'bg-amber-400/15 border-amber-400/40 text-amber-300'
+                : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
+            }\\\`}
+          >
+            <span>{isConfigOpen ? '◀' : '▶'}</span>
+            <span className="hidden sm:inline">Config</span>
+            <Sliders className="w-3 h-3" />
+          </button>
+        </div>\`;
+
+const replaceTopBar = \`        {/* Top bar indicators */}
+        <div className={\\\`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-2 flex justify-between items-center z-10 font-mono \${is0xSWMode ? 'hidden' : ''}\\\`}>
+
+          {/* Toggle status left sidebar button */}
+          <button
+            onClick={() => setIsStatusOpen(!isStatusOpen)}
+            className={\\\`p-1.5 px-2 rounded border text-[8.5px] sm:text-[10px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer \${
+              isStatusOpen
+                ? 'bg-[#00F0FF]/15 border-[#00F0FF]/40 text-[#00F0FF]'
+                : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
+            }\\\`}
+          >
+            <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 animate-pulse" />
+            <span className="hidden sm:inline">Status</span>
+            <span>{isStatusOpen ? '◀' : '▶'}</span>
+          </button>
+
+          <div className="flex flex-col items-center pointer-events-none">
+            <span className="text-[10px] sm:text-[12px] font-extrabold tracking-widest text-[#E0E0E0] uppercase text-center truncate max-w-[150px] sm:max-w-sm">
+              {activePuzzle.name} {melissaModeActive && <span className="text-pink-400 font-extrabold">➔ 0xŚW</span>}
+            </span>
+            <div className="flex items-center space-x-1.5 text-[7px] sm:text-[8px] mt-0.5 text-[#8A949F]">
+              <div className={\\\`w-1.5 h-1.5 rounded-full \${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}\\\`}></div>
+              <span className="uppercase">{projectionMode === '4D_HYPERPERSPECTIVE' ? 'D4 HYPERPERSPECTIVE' : 'D3 ISOMETRIC'}</span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setIsConfigOpen(!isConfigOpen)}
+            className={\\\`p-1.5 px-2 rounded border text-[8.5px] sm:text-[10px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer \${
+              isConfigOpen
+                ? 'bg-amber-400/15 border-amber-400/40 text-amber-300'
+                : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
+            }\\\`}
+          >
+            <span>{isConfigOpen ? '◀' : '▶'}</span>
+            <span className="hidden sm:inline">Config</span>
+            <Sliders className="w-3 h-3 sm:w-4 sm:h-4" />
+          </button>
+        </div>\`;
+
+file = file.replace(targetTopBar, replaceTopBar);
+fs.writeFileSync('src/components/CovalentColor.tsx', file);
+console.log("Top bar replaced");

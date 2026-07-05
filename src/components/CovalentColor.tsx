@@ -1,0 +1,4141 @@
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+  Sparkles, 
+  Volume2, 
+  VolumeX, 
+  RotateCcw, 
+  CheckCircle2, 
+  HelpCircle, 
+  Info, 
+  Cpu, 
+  Zap, 
+  Eye, 
+  EyeOff, 
+  Compass, 
+  Play, 
+  Pause,
+  ChevronRight,
+  BookmarkCheck,
+  Flame,
+  Award,
+  Sliders,
+  RefreshCw,
+  Layers,
+  Activity,
+  Maximize2,
+  Heart,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ZoomIn,
+  ZoomOut,
+  X,
+  SlidersHorizontal,
+  Database,
+  Terminal,
+  BookOpen,
+  Music,
+  Trash2,
+  Circle,
+  Download,
+  Upload
+} from 'lucide-react';
+import { LambdaNode } from '../types';
+import { startAmbientSong, playNote, getAudioContext } from '../lib/audio';
+import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
+
+// Precise Covalent color scheme with structural attributes
+const COVALENT_COLORS = [
+  { id: 1, name: 'Covalent Blue', hex: '#00F0FF', alignment: 'SI', desc: 'Silicon Lattice Coherence', bgClass: 'bg-[#00F0FF]', textClass: 'text-[#00F0FF]', borderClass: 'border-[#00F0FF]/30' },
+  { id: 2, name: 'Carbon Terra', hex: '#E07A5F', alignment: 'C', desc: 'Carbon Bio-Substrate Organic Mass', bgClass: 'bg-[#E07A5F]', textClass: 'text-[#E07A5F]', borderClass: 'border-[#E07A5F]/30' },
+  { id: 3, name: 'Silicon Green', hex: '#00FF41', alignment: 'SI', desc: 'Silicon Gate Switch Frequency', bgClass: 'bg-[#00FF41]', textClass: 'text-[#00FF41]', borderClass: 'border-[#00FF41]/30' },
+  { id: 4, name: 'Banach Gold', hex: '#FFD700', alignment: 'BRIDGE', desc: 'Fixed-Point Intersection Vector', bgClass: 'bg-[#FFD700]', textClass: 'text-[#FFD700]', borderClass: 'border-[#FFD700]/30' },
+  { id: 5, name: 'Crisis Red', hex: '#FF3131', alignment: 'C', desc: 'Carbon Disruption Threshold Alert', bgClass: 'bg-[#FF3131]', textClass: 'text-[#FF3131]', borderClass: 'border-[#FF3131]/30' },
+  { id: 6, name: 'Indigo Projection', hex: '#818CF8', alignment: 'BRIDGE', desc: 'Isometric Dimensional Hyperplane', bgClass: 'bg-[#818CF8]', textClass: 'text-[#818CF8]', borderClass: 'border-[#818CF8]/30' },
+  { id: 7, name: 'Trigono Rose', hex: '#EC4899', alignment: 'C', desc: 'Carbon Sine Phase Modulation', bgClass: 'bg-[#EC4899]', textClass: 'text-[#EC4899]', borderClass: 'border-[#EC4899]/30' },
+  { id: 8, name: 'sNaN Purple', hex: '#A855F7', alignment: 'SI', desc: 'Silicon Hard-fault Signaling Trap', bgClass: 'bg-[#A855F7]', textClass: 'text-[#A855F7]', borderClass: 'border-[#A855F7]/30' },
+];
+
+interface Point4D {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
+interface CovalentSegment {
+  id: string;
+  name: string;
+  colorId: number;
+  // Raw 4D vertices representing the segment. These are rotated & projected dynamically!
+  vertices: Point4D[];
+  // Reference node ID in the global simulation to stabilize when colored
+  simulationNodeTarget?: string;
+}
+
+interface HighComplexityPuzzle {
+  id: string;
+  name: string;
+  description: string;
+  entropyWeight: string;
+  segments: CovalentSegment[];
+  targetNodes: string[];
+  musicalCadence?: { baseSpeed: number; multiplier: number };
+  musicTrack?: number[];
+  isMelissaMode?: boolean;
+}
+
+interface CovalentColorProps {
+  nodes?: LambdaNode[];
+  onUpdateNode?: (node: LambdaNode) => void;
+  onAddLog: (text: string, type?: any) => void;
+  systemIntegrity?: number;
+  isPlaying?: boolean;
+  terminalLines?: any[];
+  onWipeState?: () => void;
+}
+
+export default function CovalentColor({
+  nodes = [],
+  onUpdateNode,
+  onAddLog,
+  systemIntegrity = 92.5,
+  isPlaying = false,
+  terminalLines = [],
+  onWipeState
+}: CovalentColorProps) {
+
+  // Floating responsive UI drawer states
+  const [isConfigOpen, setIsConfigOpen] = useState<boolean>(false);
+  const [isStatusOpen, setIsStatusOpen] = useState<boolean>(false);
+  const [isTelemetryOpen, setIsTelemetryOpen] = useState<boolean>(false);
+  const [activeStatusTab, setActiveStatusTab] = useState<'telemetry' | 'logs' | 'manual'>('telemetry');
+  const [isCameraPanelMinimized, setIsCameraPanelMinimized] = useState<boolean>(true);
+
+  // Responsive default sidebar state depending on viewport size (Disabled on mount to start minimized)
+  useEffect(() => {
+    // Left empty to respect user choice of default-minimized start.
+  }, []);
+  
+  // Interactive 3D/4D Hyper-Rotation Projection parameters (matching ProjectionManifoldView)
+  const [projectionMode, setProjectionMode] = useState<'3D_ISOMETRIC' | '4D_HYPERPERSPECTIVE'>('4D_HYPERPERSPECTIVE');
+  const [scale, setScale] = useState<number>(1.25);
+  const [panX, setPanX] = useState<number>(0);
+  const [panY, setPanY] = useState<number>(0);
+  const [isRotating, setIsRotating] = useState<boolean>(true);
+  
+  // Interactive panel drag/orbit/pan refs
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
+  const lastPointerPosRef = useRef({ x: 0, y: 0 });
+  const dragDistanceRef = useRef(0);
+  const dragModeRef = useRef<'orbit' | 'pan'>('orbit');
+  
+  // Euler / Hyper-Rotation sliders
+  const [angleXY, setAngleXY] = useState<number>(0.6);
+  const [angleXZ, setAngleXZ] = useState<number>(0.4);
+  const [angleYZ, setAngleYZ] = useState<number>(0.3);
+  const [angleXW, setAngleXW] = useState<number>(0.5);
+  const [angleYW, setAngleYW] = useState<number>(0.2);
+  const [angleZW, setAngleZW] = useState<number>(0.7);
+
+  const handleResetCamera = useCallback(() => {
+    setPanX(0);
+    setPanY(0);
+    setScale(1.25);
+    setAngleXY(0.6);
+    setAngleXZ(0.4);
+    setAngleYZ(0.3);
+    setAngleXW(0.5);
+    setAngleYW(0.2);
+    setAngleZW(0.7);
+    if (onAddLog) {
+      onAddLog("[CAMERA] Restored default projection matrix, home zoom, and zero pan offset.", "system");
+    }
+  }, [onAddLog]);
+
+  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (isPlayingMusicBack) return; // Prevent camera changes during playback
+
+    const isPolygonClick = (e.target as SVGElement)?.tagName === 'path';
+    const isSpecialModifier = e.shiftKey || e.altKey || e.button === 1 || e.button === 2;
+    
+    if (isPolygonClick && !isSpecialModifier) {
+      return;
+    }
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (err) {}
+    isDraggingRef.current = true;
+    lastPointerPosRef.current = { x: e.clientX, y: e.clientY };
+    dragDistanceRef.current = 0;
+
+    if (e.shiftKey || e.button === 1 || e.button === 2) {
+      dragModeRef.current = 'pan';
+    } else {
+      dragModeRef.current = 'orbit';
+    }
+  }, []);
+
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+
+    const dx = e.clientX - lastPointerPosRef.current.x;
+    const dy = e.clientY - lastPointerPosRef.current.y;
+    dragDistanceRef.current += Math.sqrt(dx * dx + dy * dy);
+    lastPointerPosRef.current = { x: e.clientX, y: e.clientY };
+
+    if (dragModeRef.current === 'pan') {
+      setPanX(prev => prev + dx);
+      setPanY(prev => prev + dy);
+    } else {
+      setAngleXZ(prev => (prev + dx * 0.007) % (Math.PI * 2));
+      setAngleXY(prev => (prev - dy * 0.007) % (Math.PI * 2));
+    }
+  }, []);
+
+  const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (isDraggingRef.current) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch (err) {}
+      isDraggingRef.current = false;
+    }
+  }, []);
+
+  // Core gameplay states with safe localStorage persistence
+  const [selectedColorId, setSelectedColorId] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_selected_color_id');
+      return saved ? Number(saved) : 1;
+    } catch {
+      return 1;
+    }
+  });
+
+  const [activePuzzleId, setActivePuzzleId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_active_puzzle_id');
+      return saved ? saved : 'gemini_p_1783282604461';
+    } catch {
+      return 'gemini_p_1783282604461';
+    }
+  });
+
+  const [loadedHeavyJson, setLoadedHeavyJson] = useState<any>(null);
+  const [geminiPuzzles, setGeminiPuzzles] = useState<HighComplexityPuzzle[]>([]);
+  const [isGeneratingPuzzle, setIsGeneratingPuzzle] = useState<boolean>(false);
+
+  const [customTextInput, setCustomTextInput] = useState<string>("");
+  const [include0xSWInGen, setInclude0xSWInGen] = useState<boolean>(false);
+
+  // Synthesis Input Modes: -1 (None/Self), 0 (Text), 1 (MIDI), 2 (Image)
+  const [synthesisMode, setSynthesisMode] = useState<number>(0);
+  const [midiFileName, setMidiFileName] = useState<string>("");
+  const [midiBase64, setMidiBase64] = useState<string>("");
+  const [imageFileName, setImageFileName] = useState<string>("");
+  const [imageBase64, setImageBase64] = useState<string>("");
+  const [imageMimeType, setImageMimeType] = useState<string>("");
+
+  // local focusing style variables - NOT passed to the LLM
+  const [focusStrokeWidth, setFocusStrokeWidth] = useState<number>(1.0);
+  const [focusCellOpacity, setFocusCellOpacity] = useState<number>(8); // empty cell opacity percent (0-50, default 8)
+  const [focusScaleMultiplier, setFocusScaleMultiplier] = useState<number>(1.0); // local zoom/scale multiplier (0.5-2.0, default 1.0)
+  const [focusThemeOverride, setFocusThemeOverride] = useState<'none' | 'neon-pink' | 'quantum-cyan' | 'solfeggio-amber' | 'monochrome-green'>('none');
+
+  const [coloredSegments, setColoredSegments] = useState<Record<string, Record<string, boolean>>>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_colored_segments');
+      const base: Record<string, Record<string, boolean>> = {
+        hyper_mandala: {},
+        c_si_spiral: {},
+        tesseract_matrix: {},
+        melissa_reflection_lattice: {},
+        heavy_json_compendium: {},
+        gemini_p_1783282604461: {}
+      };
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return { ...base, ...parsed };
+      }
+      return base;
+    } catch {
+      return {
+        hyper_mandala: {},
+        c_si_spiral: {},
+        tesseract_matrix: {},
+        melissa_reflection_lattice: {},
+        heavy_json_compendium: {},
+        gemini_p_1783282604461: {}
+      };
+    }
+  });
+
+  // UI helpers with safe localStorage persistence
+  const [showNumbers, setShowNumbers] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_show_numbers');
+      return saved !== 'false'; // default to true
+    } catch {
+      return true;
+    }
+  });
+
+  const [showAura, setShowAura] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_show_aura');
+      return saved !== 'false'; // default to true
+    } catch {
+      return true;
+    }
+  });
+
+  const [isAudioEnabled, setIsAudioEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_audio_enabled');
+      return saved === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [isDualSignalMuxed, setIsDualSignalMuxed] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_dual_signal_muxed');
+      return saved !== 'false'; // default to true
+    } catch {
+      return true;
+    }
+  });
+
+  const [melissaModeActive, setMelissaModeActive] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_melissa_mode');
+      return saved !== 'false'; // default to true for Melissa
+    } catch {
+      return true;
+    }
+  });
+
+  const [downtimeMode, setDowntimeMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_downtime_mode');
+      return saved === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [downtimeTab, setDowntimeTab] = useState<'breathe' | 'tutor'>('breathe');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_downtime_mode', String(downtimeMode));
+    } catch {}
+  }, [downtimeMode]);
+
+  const [congruencePoints, setCongruencePoints] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_congruence_points');
+      return saved ? Number(saved) : 100;
+    } catch {
+      return 100;
+    }
+  });
+
+  const [colorRipples, setColorRipples] = useState<{ id: string; x: number; y: number; color: string }[]>([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_congruence_points', String(congruencePoints));
+    } catch {}
+  }, [congruencePoints]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_melissa_mode', String(melissaModeActive));
+    } catch {}
+  }, [melissaModeActive]);
+
+  const triggerColorRipple = (x: number, y: number, colorHex: string) => {
+    const id = Math.random().toString();
+    setColorRipples(prev => [...prev, { id, x, y, color: colorHex }]);
+    setTimeout(() => {
+      setColorRipples(prev => prev.filter(r => r.id !== id));
+    }, 800);
+  };
+
+  const [autoZenActive, setAutoZenActive] = useState<boolean>(false);
+  const [autoZenSpeed, setAutoZenSpeed] = useState<number>(() => {
+    try {
+      // Use active puzzle default if available, else localStorage, else 1500
+      const saved = localStorage.getItem('covalent_auto_zen_speed');
+      return saved ? Number(saved) : 1500;
+    } catch {
+      return 1500;
+    }
+  });
+  const [cadenceMultiplier, setCadenceMultiplier] = useState<number>(1.0);
+
+  const [is0xSWMode, setIs0xSWMode] = useState<boolean>(false);
+  const [continuousRotation, setContinuousRotation] = useState({ x: 0, y: 0, z: 0 });
+
+  // --- 0xŚW COVALENT LATTICE SEQUENCER STATES & REFS ---
+  interface MusicNoteEvent {
+    timeOffset: number;
+    colorId: number;
+    segmentId: string;
+    source: 'user' | 'auto-zen';
+  }
+
+  interface InitialRecordState {
+    angles: { xy: number, xz: number, yz: number, xw: number, yw: number, zw: number };
+    scale: number;
+    panX: number;
+    panY: number;
+    isRotating: boolean;
+    continuousRotation: { x: number; y: number; z: number };
+    coloredSegments: Record<string, boolean>;
+    activePuzzleId: string;
+    focusScaleMultiplier: number;
+  }
+
+  const [isRecordingMusic, setIsRecordingMusic] = useState<boolean>(false);
+  const [musicRecording, setMusicRecording] = useState<MusicNoteEvent[]>([]);
+  const [musicRecordStartTime, setMusicRecordStartTime] = useState<number | null>(null);
+  const [musicRecordInitialState, setMusicRecordInitialState] = useState<InitialRecordState | null>(null);
+  const [isPlayingMusicBack, setIsPlayingMusicBack] = useState<boolean>(false);
+
+  const isRecordingMusicRef = useRef<boolean>(false);
+  const musicRecordStartTimeRef = useRef<number | null>(null);
+  const musicRecordingRef = useRef<MusicNoteEvent[]>([]);
+  const playbackTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
+
+  useEffect(() => {
+    isRecordingMusicRef.current = isRecordingMusic;
+  }, [isRecordingMusic]);
+
+  useEffect(() => {
+    musicRecordStartTimeRef.current = musicRecordStartTime;
+  }, [musicRecordStartTime]);
+
+  useEffect(() => {
+    musicRecordingRef.current = musicRecording;
+  }, [musicRecording]);
+
+  useEffect(() => {
+    return () => {
+      playbackTimeoutsRef.current.forEach(clearTimeout);
+    };
+  }, []);
+
+  const recordNoteEvent = useCallback((colorId: number, segmentId: string, source: 'user' | 'auto-zen') => {
+    if (!isRecordingMusicRef.current || musicRecordStartTimeRef.current === null) return;
+    const timeOffset = Date.now() - musicRecordStartTimeRef.current;
+    
+    // De-duplicate rapid notes to keep sequence pristine
+    const latestEvent = musicRecordingRef.current[musicRecordingRef.current.length - 1];
+    if (latestEvent && latestEvent.colorId === colorId && latestEvent.segmentId === segmentId && Math.abs(latestEvent.timeOffset - timeOffset) < 30) {
+      return;
+    }
+
+    setMusicRecording(prev => [...prev, { timeOffset, colorId, segmentId, source }]);
+  }, []);
+
+  const startRecordingMusic = useCallback(() => {
+    setIsRecordingMusic(true);
+    setMusicRecordStartTime(Date.now());
+    setMusicRecording([]);
+    setMusicRecordInitialState({
+      angles: { xy: angleXY, xz: angleXZ, yz: angleYZ, xw: angleXW, yw: angleYW, zw: angleZW },
+      scale,
+      panX,
+      panY,
+      isRotating,
+      continuousRotation,
+      coloredSegments: coloredSegments[activePuzzleId] || {},
+      activePuzzleId,
+      focusScaleMultiplier
+    });
+    onAddLog("[CADENCE REC] Audio telemetry recording active. Playing notes on valid cells will be captured.", "special");
+  }, [angleXY, angleXZ, angleYZ, angleXW, angleYW, angleZW, scale, panX, panY, isRotating, continuousRotation, coloredSegments, activePuzzleId, focusScaleMultiplier, onAddLog]);
+
+  const stopRecordingMusic = useCallback(() => {
+    setIsRecordingMusic(false);
+    onAddLog(`[CADENCE REC] Recording finished. Captured ${musicRecordingRef.current.length} congruent note events.`, "success");
+  }, [onAddLog]);
+
+  const clearLocalStateDatabase = useCallback(() => {
+    try {
+      localStorage.clear();
+      
+      // Reset local react states to core defaults
+      setColoredSegments({
+        hyper_mandala: {},
+        chiral_resonator: {},
+        reflection_lattice: {},
+        gemini_p_1783282604461: {},
+      });
+      setCongruencePoints(100);
+      setMusicRecording([]);
+      setIsRecordingMusic(false);
+      setMusicRecordStartTime(null);
+      setMusicRecordInitialState(null);
+      setSelectedColorId(1);
+      setActivePuzzleId('gemini_p_1783282604461');
+      setCustomTextInput("");
+      setMidiFileName("");
+      setMidiBase64("");
+      setImageFileName("");
+      setImageBase64("");
+      setImageMimeType("");
+      setSynthesisMode(0);
+      setInclude0xSWInGen(false);
+      
+      onAddLog("[SYSTEM PURGE] Local state database purged successfully. Core homeostasis parameters recalibrated.", "special");
+    } catch (e: any) {
+      onAddLog(`[SYSTEM ERROR] Failed to purge state database: ${e.message}`, "error");
+    }
+  }, [onAddLog]);
+
+  const clearMusicRecording = useCallback(() => {
+    setMusicRecording([]);
+    setIsRecordingMusic(false);
+    setMusicRecordStartTime(null);
+    setMusicRecordInitialState(null);
+    onAddLog("[CADENCE REC] Sequencer buffer cleared.", "system");
+  }, [onAddLog]);
+
+  const playMusicBack = useCallback(() => {
+    if (musicRecording.length === 0) {
+      onAddLog("[CADENCE PLAYBACK] No telemetry sequence loaded in buffer.", "error");
+      return;
+    }
+
+    // Abort existing playbacks
+    playbackTimeoutsRef.current.forEach(clearTimeout);
+    playbackTimeoutsRef.current = [];
+
+    setIsPlayingMusicBack(true);
+    setIs0xSWMode(true); // Enforce full-screen playback mode
+    setAutoZenActive(false); // Disable auto-zen so it doesn't interfere
+
+    // Restore the exact start conditions for deterministic playback
+    if (musicRecordInitialState) {
+      setActivePuzzleId(musicRecordInitialState.activePuzzleId);
+      setAngleXY(musicRecordInitialState.angles.xy);
+      setAngleXZ(musicRecordInitialState.angles.xz);
+      setAngleYZ(musicRecordInitialState.angles.yz);
+      setAngleXW(musicRecordInitialState.angles.xw);
+      setAngleYW(musicRecordInitialState.angles.yw);
+      setAngleZW(musicRecordInitialState.angles.zw);
+      setScale(musicRecordInitialState.scale);
+      setPanX(musicRecordInitialState.panX);
+      setPanY(musicRecordInitialState.panY);
+      setIsRotating(musicRecordInitialState.isRotating);
+      setContinuousRotation(musicRecordInitialState.continuousRotation);
+      setFocusScaleMultiplier(musicRecordInitialState.focusScaleMultiplier);
+      setColoredSegments(prev => ({
+        ...prev,
+        [musicRecordInitialState.activePuzzleId]: { ...musicRecordInitialState.coloredSegments }
+      }));
+    }
+
+    onAddLog(`[CADENCE PLAYBACK] Playing ${musicRecording.length} notes in exact temporal configuration...`, "special");
+
+    musicRecording.forEach((note) => {
+      const timeoutId = setTimeout(() => {
+        playChime(note.colorId);
+        
+        // Ensure the visual state is colored during playback
+        if (musicRecordInitialState) {
+           setColoredSegments(prev => ({
+             ...prev,
+             [musicRecordInitialState.activePuzzleId]: {
+               ...(prev[musicRecordInitialState.activePuzzleId] || {}),
+               [note.segmentId]: true
+             }
+           }));
+        }
+
+        // Find segment to project visual ripple
+        const projSeg = projectedSegmentsRef.current.find(s => s.id === note.segmentId);
+        const colorObj = COVALENT_COLORS.find(c => c.id === note.colorId);
+        if (projSeg && colorObj) {
+          triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
+        } else {
+          // Ambient screen ripple fallback
+          triggerColorRipple(
+            Math.random() * 300 + 100,
+            Math.random() * 300 + 100,
+            COVALENT_COLORS.find(c => c.id === note.colorId)?.hex || '#00F0FF'
+          );
+        }
+      }, note.timeOffset);
+
+      playbackTimeoutsRef.current.push(timeoutId);
+    });
+
+    const maxTime = Math.max(...musicRecording.map(n => n.timeOffset), 0) + 1000;
+    const endTimeoutId = setTimeout(() => {
+      setIsPlayingMusicBack(false);
+      onAddLog("[CADENCE PLAYBACK] Sequence play reconstruction completed.", "success");
+    }, maxTime);
+    playbackTimeoutsRef.current.push(endTimeoutId);
+  }, [musicRecording, musicRecordInitialState, onAddLog]);
+
+  const stopMusicPlayback = useCallback(() => {
+    playbackTimeoutsRef.current.forEach(clearTimeout);
+    playbackTimeoutsRef.current = [];
+    setIsPlayingMusicBack(false);
+    onAddLog("[CADENCE PLAYBACK] Playback aborted.", "system");
+  }, [onAddLog]);
+
+  const exportMusicCadence = () => {
+    if (musicRecording.length === 0) {
+      onAddLog("[CADENCE I/O] Sequencer buffer is empty.", "error");
+      return;
+    }
+    const exportObj = {
+      generator: "Covalent Lattice Cadence Sequencer",
+      timestamp: new Date().toISOString(),
+      activePuzzleId,
+      activePuzzleName: activePuzzle.name,
+      congruencePoints,
+      isMelissaMode: melissaModeActive,
+      cadenceLength: musicRecording.length,
+      initialState: musicRecordInitialState,
+      sequence: musicRecording
+    };
+
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
+      JSON.stringify(exportObj, null, 2)
+    )}`;
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', jsonString);
+    downloadAnchor.setAttribute('download', `covalent_cadence_${activePuzzle.id}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+
+    onAddLog(`[CADENCE I/O] Exported '${activePuzzle.name}' music cadence stream.`, "success");
+  };
+
+  const importMusicCadence = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const fileReader = new FileReader();
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    fileReader.onload = (e) => {
+      try {
+        const importedData = JSON.parse(e.target?.result as string);
+        if (importedData && Array.isArray(importedData.sequence)) {
+          setMusicRecording(importedData.sequence);
+          if (importedData.initialState) {
+            setMusicRecordInitialState(importedData.initialState);
+          }
+          if (importedData.isMelissaMode !== undefined) {
+            setMelissaModeActive(importedData.isMelissaMode);
+          }
+          onAddLog(`[CADENCE I/O] Imported '${importedData.activePuzzleName || 'Lattice'}' sequence (${importedData.sequence.length} notes). Ready for playback!`, "success");
+        } else {
+          throw new Error("Missing sequence array.");
+        }
+      } catch (error: any) {
+        onAddLog(`[CADENCE I/O ERROR] Failed to load cadence: ${error.message}`, "error");
+      }
+    };
+    fileReader.readAsText(file);
+    if (event.target) event.target.value = '';
+  };
+
+  const [activeDefinition, setActiveDefinition] = useState<string | null>(null);
+  const definitionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Sync autoZenActive with isPlaying from Parent
+  useEffect(() => {
+    setAutoZenActive(isPlaying);
+  }, [isPlaying]);
+
+  // Audio: Ambient song for autoplay
+  useEffect(() => {
+    startAmbientSong(autoZenActive, melissaModeActive);
+  }, [autoZenActive, melissaModeActive]);
+
+  // Safe localStorage write-back triggers
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_selected_color_id', String(selectedColorId));
+    } catch (e) {}
+  }, [selectedColorId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_active_puzzle_id', activePuzzleId);
+    } catch (e) {}
+  }, [activePuzzleId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_colored_segments', JSON.stringify(coloredSegments));
+    } catch (e) {}
+  }, [coloredSegments]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_auto_zen_speed', String(autoZenSpeed));
+    } catch (e) {}
+  }, [autoZenSpeed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_audio_enabled', String(isAudioEnabled));
+      localStorage.setItem('covalent_dual_signal_muxed', String(isDualSignalMuxed));
+      localStorage.setItem('covalent_show_numbers', String(showNumbers));
+      localStorage.setItem('covalent_show_aura', String(showAura));
+    } catch (e) {}
+  }, [isAudioEnabled, isDualSignalMuxed, showNumbers, showAura]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_melissa_mode', String(melissaModeActive));
+    } catch (e) {}
+  }, [melissaModeActive]);
+
+  // Fetch Covalent heavy seed from server
+  useEffect(() => {
+    const loadHeavySeed = async () => {
+      try {
+        const response = await fetch('/api/covalent/heavy-seed');
+        if (response.ok) {
+          const data = await response.json();
+          setLoadedHeavyJson(data);
+          onAddLog("[SYSTEM] Successfully loaded heavy seed genesis block.", "system");
+        } else {
+          console.warn("Failed to load /api/covalent/heavy-seed", response.statusText);
+        }
+      } catch (error: any) {
+        console.error("Error fetching heavy seed:", error);
+      }
+    };
+    loadHeavySeed();
+  }, [onAddLog]);
+
+  // Generate 4D Covalent puzzle based on heavy seed JSON (15 system nodes)
+  const generate_puzzle_on_loaded_heavy_json = useCallback((compendium: any): HighComplexityPuzzle => {
+    if (!compendium || !compendium.nodes) {
+      return {
+        id: 'heavy_json_compendium',
+        name: 'HEAVY SEED GRAPH COMPENDIUM',
+        description: 'Compendium loaded from genesis block.',
+        entropyWeight: 'ΔS = -14.13 J/K',
+        segments: [],
+        targetNodes: []
+      };
+    }
+
+    const nodesList = compendium.nodes;
+    const segmentsList: CovalentSegment[] = [];
+    const targetNodesSet = new Set<string>();
+
+    nodesList.forEach((node: any) => {
+      const coords = node.physics?.coords || [0, 0, 0];
+      const centerX = coords[0] * 18;
+      const centerY = coords[1] * 18;
+      const centerZ = coords[2] * 18;
+      const w = (node.physics?.entropy || 0) * 120 - 60;
+      const nodeDim = node.dimension || 1;
+      targetNodesSet.add(node.id);
+
+      // Core Diamond Segment
+      segmentsList.push({
+        id: `heavy_${node.id}_core`,
+        name: `${node.payload?.title || node.id} Core Cluster`,
+        colorId: ((nodeDim * 3) % 8) + 1,
+        vertices: [
+          { x: centerX - 5, y: centerY, z: centerZ - 5, w: w },
+          { x: centerX, y: centerY + 5, z: centerZ, w: w + 5 },
+          { x: centerX + 5, y: centerY, z: centerZ + 5, w: w },
+          { x: centerX, y: centerY - 5, z: centerZ, w: w - 5 }
+        ],
+        simulationNodeTarget: node.id
+      });
+
+      // 12 radial wedges
+      const sectors = 12;
+      const innerR = 7;
+      const outerR = 24;
+
+      for (let i = 0; i < sectors; i++) {
+        const a1 = (i * 2 * Math.PI) / sectors;
+        const a2 = ((i + 1) * 2 * Math.PI) / sectors;
+
+        const v1 = {
+          x: centerX + innerR * Math.cos(a1),
+          y: centerY + innerR * Math.sin(a1),
+          z: centerZ,
+          w: w
+        };
+        const v2 = {
+          x: centerX + outerR * Math.cos(a1),
+          y: centerY + outerR * Math.sin(a1),
+          z: centerZ + 12 * Math.sin(a1),
+          w: w + 10 * Math.cos(a1)
+        };
+        const v3 = {
+          x: centerX + outerR * Math.cos(a2),
+          y: centerY + outerR * Math.sin(a2),
+          z: centerZ + 12 * Math.sin(a2),
+          w: w + 10 * Math.cos(a2)
+        };
+        const v4 = {
+          x: centerX + innerR * Math.cos(a2),
+          y: centerY + innerR * Math.sin(a2),
+          z: centerZ,
+          w: w
+        };
+
+        const colorId = (((nodeDim * 2) + i) % 8) + 1;
+
+        segmentsList.push({
+          id: `heavy_${node.id}_s${i}`,
+          name: `[${node.payload?.title || node.id}] Resonance Facet ${i + 1}`,
+          colorId,
+          vertices: [v1, v2, v3, v4],
+          simulationNodeTarget: node.id
+        });
+      }
+    });
+
+    return {
+      id: 'heavy_json_compendium',
+      name: 'HEAVY SEED GRAPH COMPENDIUM',
+      description: compendium.description || 'Genesis Block & System Compendium representing the entire 15-node topological manifold projection.',
+      entropyWeight: `ΔS = -${(compendium.system_coherence_index * 15 || 14.13).toFixed(2)} J/K`,
+      segments: segmentsList,
+      targetNodes: Array.from(targetNodesSet),
+      musicalCadence: { baseSpeed: 1000, multiplier: 1.0 },
+      musicTrack: [264.00, 316.80, 396.00, 528.00, 639.00]
+    };
+  }, []);
+
+  // Generate puzzle structure based on custom Gemini blueprint seeds
+  const generatePuzzleFromBlueprint = useCallback((bp: any): HighComplexityPuzzle => {
+    const segmentsList: CovalentSegment[] = [];
+    const { sectors = 12, layers = 4, warpFactor = 1.0, rotationalPhase = 0.5, colorPaletteTheme = "balanced" } = bp.geometryParameters || {};
+    const style = bp.seedType || "lotus";
+
+    for (let l = 0; l < layers; l++) {
+      const rInner = l === 0 ? 0 : (l * 45);
+      const rOuter = (l + 1) * 45;
+
+      for (let s = 0; s < sectors; s++) {
+        const a1 = (s * 2 * Math.PI) / sectors;
+        const a2 = ((s + 1) * 2 * Math.PI) / sectors;
+        const midA = (a1 + a2) / 2;
+
+        let v1 = { x: 0, y: 0, z: 0, w: 0 };
+        let v2 = { x: 0, y: 0, z: 0, w: 0 };
+        let v3 = { x: 0, y: 0, z: 0, w: 0 };
+        let v4 = { x: 0, y: 0, z: 0, w: 0 };
+
+        if (style === "lotus") {
+          const wave1 = 1.0 + 0.3 * Math.sin(sectors * a1 * 0.5) * warpFactor;
+          const wave2 = 1.0 + 0.3 * Math.sin(sectors * a2 * 0.5) * warpFactor;
+
+          v1 = { x: rInner * Math.cos(a1) * wave1, y: rInner * Math.sin(a1) * wave1, z: -15 * l, w: 20 * Math.sin(midA + rotationalPhase) };
+          v2 = { x: rOuter * Math.cos(a1) * wave1, y: rOuter * Math.sin(a1) * wave1, z: 15 * l, w: 30 * Math.cos(midA + rotationalPhase) };
+          v3 = { x: rOuter * Math.cos(a2) * wave2, y: rOuter * Math.sin(a2) * wave2, z: 15 * l, w: 30 * Math.cos(midA + rotationalPhase) };
+          v4 = { x: rInner * Math.cos(a2) * wave2, y: rInner * Math.sin(a2) * wave2, z: -15 * l, w: 20 * Math.sin(midA + rotationalPhase) };
+        } else if (style === "toroid") {
+          const R = 120;
+          const r = 35 * warpFactor;
+          const theta1 = a1;
+          const theta2 = a2;
+          const phi = l * (2 * Math.PI / layers);
+
+          v1 = { x: (R + r * Math.cos(phi)) * Math.cos(theta1), y: (R + r * Math.cos(phi)) * Math.sin(theta1), z: r * Math.sin(phi), w: 40 * Math.sin(theta1 * 2 + rotationalPhase) };
+          v2 = { x: (R + r * 1.3 * Math.cos(phi)) * Math.cos(theta1), y: (R + r * 1.3 * Math.cos(phi)) * Math.sin(theta1), z: r * 1.3 * Math.sin(phi), w: 50 * Math.cos(theta1 * 2 + rotationalPhase) };
+          v3 = { x: (R + r * 1.3 * Math.cos(phi)) * Math.cos(theta2), y: (R + r * 1.3 * Math.cos(phi)) * Math.sin(theta2), z: r * 1.3 * Math.sin(phi), w: 50 * Math.cos(theta2 * 2 + rotationalPhase) };
+          v4 = { x: (R + r * Math.cos(phi)) * Math.cos(theta2), y: (R + r * Math.cos(phi)) * Math.sin(theta2), z: r * Math.sin(phi), w: 40 * Math.sin(theta2 * 2 + rotationalPhase) };
+        } else if (style === "chiral_star") {
+          const isSpike1 = s % 2 === 0;
+          const factor1 = isSpike1 ? 1.5 : 0.7;
+          const factor2 = isSpike1 ? 0.7 : 1.5;
+
+          v1 = { x: rInner * Math.cos(a1), y: rInner * Math.sin(a1), z: -10 * l, w: -20 * l };
+          v2 = { x: rOuter * factor1 * Math.cos(a1) * warpFactor, y: rOuter * factor1 * Math.sin(a1) * warpFactor, z: 20 * l, w: 30 * Math.sin(rotationalPhase) };
+          v3 = { x: rOuter * factor2 * Math.cos(a2) * warpFactor, y: rOuter * factor2 * Math.sin(a2) * warpFactor, z: 20 * l, w: 30 * Math.sin(rotationalPhase) };
+          v4 = { x: rInner * Math.cos(a2), y: rInner * Math.sin(a2), z: -10 * l, w: -20 * l };
+        } else {
+          v1 = { x: rInner * Math.cos(a1), y: rInner * Math.sin(a1), z: 30 * Math.cos(midA), w: 30 * Math.sin(midA) };
+          v2 = { x: rOuter * Math.cos(a1), y: rOuter * Math.sin(a1), z: 45 * Math.cos(midA) * warpFactor, w: 45 * Math.sin(midA) * warpFactor };
+          v3 = { x: rOuter * Math.cos(a2), y: rOuter * Math.sin(a2), z: 45 * Math.cos(midA) * warpFactor, w: 45 * Math.sin(midA) * warpFactor };
+          v4 = { x: rInner * Math.cos(a2), y: rInner * Math.sin(a2), z: 30 * Math.cos(midA), w: 30 * Math.sin(midA) };
+        }
+
+        let colorId = 1;
+        if (colorPaletteTheme === "carbon") {
+          const carbonColors = [2, 5, 7, 4];
+          colorId = carbonColors[(l + s) % carbonColors.length];
+        } else if (colorPaletteTheme === "silicon") {
+          const siliconColors = [1, 3, 8, 6];
+          colorId = siliconColors[(l + s) % siliconColors.length];
+        } else {
+          colorId = ((l * 2 + s) % 8) + 1;
+        }
+
+        segmentsList.push({
+          id: `custom_${bp.id}_l${l}_s${s}`,
+          name: `Hyper-Projection Facet [L:${l+1} S:${s+1}]`,
+          colorId,
+          vertices: [v1, v2, v3, v4],
+          simulationNodeTarget: bp.targetNodes[l % bp.targetNodes.length]
+        });
+      }
+    }
+
+    return {
+      id: bp.id,
+      name: bp.name,
+      description: bp.description,
+      entropyWeight: bp.entropyWeight,
+      segments: segmentsList,
+      targetNodes: bp.targetNodes,
+      musicalCadence: bp.musicalCadence || { baseSpeed: 1000, multiplier: 1.0 },
+      musicTrack: bp.musicTrack || [264.00, 316.80, 396.00, 528.00, 639.00]
+    };
+  }, []);
+
+  // Dynamic local color theme override helper
+  const getOverriddenColor = useCallback((colorId: number) => {
+    const baseColor = COVALENT_COLORS.find(c => c.id === colorId);
+    if (!baseColor) return null;
+    if (focusThemeOverride === 'none') return baseColor;
+
+    let hex = baseColor.hex;
+    if (focusThemeOverride === 'neon-pink') {
+      const pinks = ['#EC4899', '#F472B6', '#FBCFE8', '#DB2777', '#9D174D', '#BE185D', '#F43F5E', '#E11D48'];
+      hex = pinks[(colorId - 1) % pinks.length];
+    } else if (focusThemeOverride === 'quantum-cyan') {
+      const cyans = ['#00F0FF', '#06B6D4', '#22D3EE', '#0E7490', '#0891B2', '#38BDF8', '#60A5FA', '#3B82F6'];
+      hex = cyans[(colorId - 1) % cyans.length];
+    } else if (focusThemeOverride === 'solfeggio-amber') {
+      const ambers = ['#F59E0B', '#FBBF24', '#FDE047', '#D97706', '#B45309', '#F97316', '#EA580C', '#EAB308'];
+      hex = ambers[(colorId - 1) % ambers.length];
+    } else if (focusThemeOverride === 'monochrome-green') {
+      const greens = ['#00FF41', '#22C55E', '#4ADE80', '#15803D', '#166534', '#10B981', '#059669', '#047857'];
+      hex = greens[(colorId - 1) % greens.length];
+    }
+
+    return { ...baseColor, hex };
+  }, [focusThemeOverride]);
+
+  // Generate Next Puzzle via Gemini request to Covalent
+  const generate_next_puzzle_via_gemini_request_to_covalent = useCallback(async () => {
+    if (isGeneratingPuzzle) return;
+
+    // Check if input is a valid .covalent JSON blueprint (Direct local decode)
+    if (customTextInput && customTextInput.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(customTextInput.trim());
+        // Check if it has a puzzle structure
+        if (parsed.name || parsed.geometryParameters || parsed.segments) {
+          onAddLog("[COVALENT DECODER] Analyzing copy-pasted .covalent context...", "info");
+          
+          if (parsed.segments && !parsed.geometryParameters) {
+            // It's a fully formed puzzle already! We can load it directly
+            setGeminiPuzzles(prev => [...prev, parsed]);
+            setActivePuzzleId(parsed.id || `custom_p_${Date.now()}`);
+            setColoredSegments(prev => ({
+              ...prev,
+              [parsed.id || `custom_p_${Date.now()}`]: {}
+            }));
+            onAddLog(`[COVALENT DECODER] Successfully loaded raw .covalent puzzle '${parsed.name}'!`, "success");
+            return;
+          }
+
+          const newPuzzle = generatePuzzleFromBlueprint({
+            id: parsed.id || `custom_p_${Date.now()}`,
+            name: parsed.name || "PASTED COVALENT MANIFOLD",
+            description: parsed.description || "Directly decoded local .covalent manifold representation.",
+            entropyWeight: parsed.entropyWeight || "ΔS = -8.00 J/K (Direct Parse)",
+            seedType: parsed.seedType || "lotus",
+            targetNodes: parsed.targetNodes || ["core_lambda_carbon", "core_lambda_silicon"],
+            geometryParameters: parsed.geometryParameters || {
+              sectors: 12,
+              layers: 4,
+              warpFactor: 1.0,
+              rotationalPhase: 0.5,
+              colorPaletteTheme: "balanced"
+            }
+          });
+
+          setGeminiPuzzles(prev => [...prev, newPuzzle]);
+          setActivePuzzleId(newPuzzle.id);
+          setColoredSegments(prev => ({
+            ...prev,
+            [newPuzzle.id]: {}
+          }));
+
+          onAddLog(`[COVALENT DECODER] Direct .covalent generation complete. Puzzle '${newPuzzle.name}' projected!`, "success");
+          return;
+        }
+      } catch (err: any) {
+        onAddLog(`[COVALENT DECODER] Tried to parse input as JSON but failed: ${err.message}. Proceeding with LLM synthesis...`, "system");
+      }
+    }
+
+    setIsGeneratingPuzzle(true);
+    onAddLog("[AI-CORTEX] Initiating multi-cameral request to Gemini for high-dimensional puzzle synthesis...", "info");
+    
+    try {
+      const variations = [
+        "High layers, low sectors, deep warp",
+        "Minimalist, low layers, perfect symmetry",
+        "Chaotic structural fragmentation (high entropy)",
+        "Densely packed toroid with extreme warp",
+        "Balanced silicon lattice, moderate layers",
+        "Extreme high sector count, ultra thin layers",
+        "Focus on chiral_star patterns with low warp"
+      ];
+      const randomVar = variations[Math.floor(Math.random() * variations.length)];
+      
+      let endpoint = "/api/gemini/generate-puzzle";
+      let requestBody: any = {
+        geometryVariation: randomVar,
+        is0xSW: include0xSWInGen
+      };
+
+      if (synthesisMode === -1) {
+        requestBody.customPrompt = "";
+        onAddLog("[AI-CORTEX] Running auto self-generation protocols...", "info");
+      } else if (synthesisMode === 0) {
+        requestBody.customPrompt = customTextInput;
+        onAddLog(`[AI-CORTEX] Translating prompt context into manifold blueprints: "${customTextInput || '(empty)'}"`, "info");
+      } else if (synthesisMode === 1) {
+        if (!midiBase64) {
+          throw new Error("Local MIDI cache is empty. Please upload a MIDI file first.");
+        }
+        endpoint = "/api/gemini/generate-puzzle-midi";
+        requestBody = { midiBase64 };
+        onAddLog(`[AI-CORTEX] Synthesizing non-Euclidean gameboard cadence to play MIDI track '${midiFileName}'...`, "info");
+      } else if (synthesisMode === 2) {
+        if (!imageBase64) {
+          throw new Error("Local image visual buffer is empty. Please upload an image first.");
+        }
+        endpoint = "/api/gemini/generate-puzzle-image";
+        requestBody = { imageBase64, mimeType: imageMimeType };
+        onAddLog(`[AI-CORTEX] Running computer vision manifold synthesis for image file '${imageFileName}'...`, "info");
+      }
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Topological error during generation. Status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const blueprint = data.blueprint;
+      
+      const newPuzzle = generatePuzzleFromBlueprint(blueprint);
+      
+      setGeminiPuzzles(prev => [...prev, newPuzzle]);
+      setActivePuzzleId(newPuzzle.id);
+      setColoredSegments(prev => ({
+        ...prev,
+        [newPuzzle.id]: {}
+      }));
+
+      onAddLog(`[AI-CORTEX] Puzzle '${newPuzzle.name}' successfully generated and projected into 4D space.`, "success");
+
+      // Handle MIDI notes synchronization
+      if (synthesisMode === 1 && data.musicNotes && data.musicNotes.length > 0 && newPuzzle.segments.length > 0) {
+        const mappedRecording = data.musicNotes.map((note: any) => {
+          const seg = newPuzzle.segments[note.segmentIndex % newPuzzle.segments.length];
+          return {
+            colorId: note.colorId,
+            segmentId: seg.id,
+            timeOffset: note.timeOffset,
+            source: 'midi-import'
+          };
+        });
+
+        setMusicRecording(mappedRecording);
+        setMusicRecordStartTime(null);
+        setMusicRecordInitialState({
+          activePuzzleId: newPuzzle.id,
+          angles: { xy: angleXY, xz: angleXZ, yz: angleYZ, xw: angleXW, yw: angleYW, zw: angleZW },
+          scale,
+          panX,
+          panY,
+          isRotating,
+          continuousRotation,
+          focusScaleMultiplier,
+          coloredSegments: {}
+        });
+
+        onAddLog(`[CADENCE SYNCHRONIZER] Generated and synchronized ${mappedRecording.length}-note mechanical soundboard playing exactly from '${newPuzzle.name}' segments! Click 'PLAYBACK' to replay the harmony.`, "success");
+      }
+
+    } catch (error: any) {
+      onAddLog(`[AI-CORTEX ERROR] Failed to synthesize puzzle: ${error.message}. Local fallback activated.`, "error");
+      
+      const fallbackBlueprint = {
+        id: `gemini_p_fallback_${Date.now()}`,
+        name: include0xSWInGen ? "ANOMALOUS 0xŚW RESIDUE" : "ANOMALOUS COVALENT RESIDUE",
+        description: "A localized quantum residue manifold synthesized due to external connection latency. Perfect homeostasis verified.",
+        entropyWeight: "ΔS = -11.45 J/K (D4 Static)",
+        seedType: "lotus",
+        targetNodes: ["core_lambda_carbon", "core_lambda_silicon"],
+        geometryParameters: {
+          sectors: 14,
+          layers: 4,
+          warpFactor: 1.1,
+          rotationalPhase: 0.6,
+          colorPaletteTheme: "balanced"
+        }
+      };
+      
+      const fallbackPuzzle = generatePuzzleFromBlueprint(fallbackBlueprint);
+      setGeminiPuzzles(prev => [...prev, fallbackPuzzle]);
+      setActivePuzzleId(fallbackPuzzle.id);
+      setColoredSegments(prev => ({
+        ...prev,
+        [fallbackPuzzle.id]: {}
+      }));
+    } finally {
+      setIsGeneratingPuzzle(false);
+    }
+  }, [isGeneratingPuzzle, customTextInput, include0xSWInGen, onAddLog, generatePuzzleFromBlueprint, synthesisMode, midiBase64, midiFileName, imageBase64, imageFileName, imageMimeType, angleXY, angleXZ, angleYZ, angleXW, angleYW, angleZW, scale, panX, panY, isRotating, continuousRotation, focusScaleMultiplier]);
+
+  // Refs for audio synthesizers & loop handlers
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const ambientOscsRef = useRef<OscillatorNode[]>([]);
+  const ambientGainRef = useRef<GainNode | null>(null);
+  const autoZenIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastTimeRef = useRef<number>(performance.now());
+  const animationFrameRef = useRef<number | null>(null);
+
+  // 1. HIGH-COMPLEXITY PROCEDURAL GEOMETRY GENERATORS (2 orders of magnitude complexity upgrade)
+  // Generates highly detailed shapes (180+ to 280+ distinct projectable cells per puzzle)
+  const staticPuzzles = useMemo((): HighComplexityPuzzle[] => {
+    
+    // --- PUZZLE A: COVALENT HYPER-MANDALA (~216 detailed cells) ---
+    const mandalaSegs: CovalentSegment[] = [];
+    const targetMandalaNodes = ['core_lambda_carbon', 'core_phagocyte_metabolizer', 'node_fontana_kinetic'];
+    
+    // A.1 Inner Core Petals (Multi-layer 4D circles)
+    const layers = [
+      { radius: 25, sectors: 12, zOffset: -20, wOffset: 10, colorGroup: [4, 6] },
+      { radius: 55, sectors: 24, zOffset: 10, wOffset: -30, colorGroup: [1, 3, 7] },
+      { radius: 95, sectors: 36, zOffset: -40, wOffset: 50, colorGroup: [2, 5, 8] },
+      { radius: 140, sectors: 48, zOffset: 60, wOffset: -20, colorGroup: [1, 2, 3, 4, 5, 6, 7, 8] },
+      { radius: 190, sectors: 60, zOffset: -80, wOffset: 80, colorGroup: [1, 3, 4, 6, 7] }
+    ];
+
+    layers.forEach((layer, layerIdx) => {
+      for (let i = 0; i < layer.sectors; i++) {
+        const a1 = (i * 2 * Math.PI) / layer.sectors;
+        const a2 = ((i + 1) * 2 * Math.PI) / layer.sectors;
+        const midA = (a1 + a2) / 2;
+
+        const innerR = layerIdx === 0 ? 0 : layers[layerIdx - 1].radius;
+        const outerR = layer.radius;
+
+        // Generate 4 vertices in 4D space for each wedge
+        const v1 = {
+          x: innerR * Math.cos(a1),
+          y: innerR * Math.sin(a1),
+          z: layer.zOffset * 0.5,
+          w: layer.wOffset * 0.3
+        };
+        const v2 = {
+          x: outerR * Math.cos(a1),
+          y: outerR * Math.sin(a1),
+          z: layer.zOffset,
+          w: layer.wOffset
+        };
+        const v3 = {
+          x: outerR * Math.cos(a2),
+          y: outerR * Math.sin(a2),
+          z: layer.zOffset,
+          w: layer.wOffset
+        };
+        const v4 = {
+          x: innerR * Math.cos(a2),
+          y: innerR * Math.sin(a2),
+          z: layer.zOffset * 0.5,
+          w: layer.wOffset * 0.3
+        };
+
+        // Assign a deterministic color from the layer colorGroup
+        const groupIndex = (i + layerIdx) % layer.colorGroup.length;
+        const colorId = layer.colorGroup[groupIndex];
+
+        // Map simulation target node ID based on position/alignment
+        let nodeTarget = 'core_lambda_carbon';
+        if (colorId === 1 || colorId === 3) nodeTarget = 'core_lambda_silicon';
+        if (colorId === 4 || colorId === 6) nodeTarget = 'core_thalamic_bridge';
+
+        mandalaSegs.push({
+          id: `hm_l${layerIdx}_s${i}`,
+          name: `Hyper-Mandala Segment [Layer ${layerIdx + 1}, Cell ${i + 1}]`,
+          colorId,
+          vertices: [v1, v2, v3, v4],
+          simulationNodeTarget: nodeTarget
+        });
+      }
+    });
+
+    // A.2 Perimeter Outer Spikes (36 complex triangles)
+    const spikeCount = 36;
+    for (let i = 0; i < spikeCount; i++) {
+      const a = (i * 2 * Math.PI) / spikeCount;
+      const aLeft = a - (Math.PI / spikeCount) * 0.7;
+      const aRight = a + (Math.PI / spikeCount) * 0.7;
+
+      const v1 = { x: 190 * Math.cos(aLeft), y: 190 * Math.sin(aLeft), z: -100, w: 50 };
+      const v2 = { x: 235 * Math.cos(a), y: 235 * Math.sin(a), z: 120, w: -80 };
+      const v3 = { x: 190 * Math.cos(aRight), y: 190 * Math.sin(aRight), z: -100, w: 50 };
+
+      const colorId = ((i * 3 + 1) % 8) + 1;
+
+      mandalaSegs.push({
+        id: `hm_spike_${i}`,
+        name: `Perimeter Quantum Flare Shield ${i + 1}`,
+        colorId,
+        vertices: [v1, v2, v3],
+        simulationNodeTarget: 'core_grief_subsidy_pool'
+      });
+    }
+
+    // --- PUZZLE B: CARBON-SILICON INTERLOCKING MÖBIUS SPIRAL (~240 cells) ---
+    const spiralSegs: CovalentSegment[] = [];
+    const targetSpiralNodes = ['core_lambda_silicon', 'core_phagocyte_metabolizer', 'node_snan_sentinel'];
+    
+    // Generates a double-coiled möbius ribbon structured in 4D space wrapping around a hyper-torus
+    const doubleHelixCoils = 120; // 120 points for Carbon ribbon, 120 points for Silicon ribbon
+    
+    // Carbon Coil (coils inside hyper space, assigned to C-colors 2, 5, 7)
+    for (let i = 0; i < doubleHelixCoils; i++) {
+      const t = (i * 4 * Math.PI) / doubleHelixCoils;
+      const r = 130 + 40 * Math.sin(t * 3.5); // oscillating tube radius
+      const nextT = ((i + 1) * 4 * Math.PI) / doubleHelixCoils;
+      const nextR = 130 + 40 * Math.sin(nextT * 3.5);
+
+      // Define 4D ribbon vertices
+      const v1 = {
+        x: r * Math.cos(t),
+        y: r * Math.sin(t),
+        z: 60 * Math.cos(t * 2),
+        w: 40 * Math.sin(t)
+      };
+      const v2 = {
+        x: (r + 28) * Math.cos(t),
+        y: (r + 28) * Math.sin(t),
+        z: 75 * Math.cos(t * 2 + 0.5),
+        w: 50 * Math.sin(t + 0.3)
+      };
+      const v3 = {
+        x: (nextR + 28) * Math.cos(nextT),
+        y: (nextR + 28) * Math.sin(nextT),
+        z: 75 * Math.cos(nextT * 2 + 0.5),
+        w: 50 * Math.sin(nextT + 0.3)
+      };
+      const v4 = {
+        x: nextR * Math.cos(nextT),
+        y: nextR * Math.sin(nextT),
+        z: 60 * Math.cos(nextT * 2),
+        w: 40 * Math.sin(nextT)
+      };
+
+      // Determine colors - focus strictly on Carbon-aligned IDs (2, 5, 7)
+      const carbonColors = [2, 5, 7];
+      const colorId = carbonColors[i % carbonColors.length];
+
+      spiralSegs.push({
+        id: `cs_sp_c_${i}`,
+        name: `Carbon Helix Bio-Ribbon Cell ${i + 1}`,
+        colorId,
+        vertices: [v1, v2, v3, v4],
+        simulationNodeTarget: 'core_lambda_carbon'
+      });
+    }
+
+    // Silicon Coil (interleaved offset, assigned to Si-colors 1, 3, 8)
+    for (let i = 0; i < doubleHelixCoils; i++) {
+      const t = (i * 4 * Math.PI) / doubleHelixCoils + Math.PI; // 180 deg phase offset
+      const r = 130 + 40 * Math.sin(t * 3.5);
+      const nextT = ((i + 1) * 4 * Math.PI) / doubleHelixCoils + Math.PI;
+      const nextR = 130 + 40 * Math.sin(nextT * 3.5);
+
+      const v1 = {
+        x: r * Math.cos(t),
+        y: r * Math.sin(t),
+        z: 60 * Math.cos(t * 2),
+        w: -40 * Math.sin(t)
+      };
+      const v2 = {
+        x: (r + 28) * Math.cos(t),
+        y: (r + 28) * Math.sin(t),
+        z: 75 * Math.cos(t * 2 + 0.5),
+        w: -50 * Math.sin(t + 0.3)
+      };
+      const v3 = {
+        x: (nextR + 28) * Math.cos(nextT),
+        y: (nextR + 28) * Math.sin(nextT),
+        z: 75 * Math.cos(nextT * 2 + 0.5),
+        w: -50 * Math.sin(nextT + 0.3)
+      };
+      const v4 = {
+        x: nextR * Math.cos(nextT),
+        y: nextR * Math.sin(nextT),
+        z: 60 * Math.cos(nextT * 2),
+        w: -40 * Math.sin(nextT)
+      };
+
+      // Focus strictly on Silicon-aligned IDs (1, 3, 8)
+      const siliconColors = [1, 3, 8];
+      const colorId = siliconColors[i % siliconColors.length];
+
+      spiralSegs.push({
+        id: `cs_sp_si_${i}`,
+        name: `Silicon Helix Logic-Ribbon Cell ${i + 1}`,
+        colorId,
+        vertices: [v1, v2, v3, v4],
+        simulationNodeTarget: 'core_lambda_silicon'
+      });
+    }
+
+    // --- PUZZLE C: HYPER-DIMENSIONAL TESSERACT LATTICE (~256 cells) ---
+    const tesseractSegs: CovalentSegment[] = [];
+    const targetTesseractNodes = ['core_thalamic_bridge', 'node_godel_invariant', 'node_secretum_db'];
+    
+    // Create a 4D Hypercube, but with each of its 2D faces highly subdivided for granular art coloring
+    // Let's procedurally map a multi-layered matrix layout of concentric projectable quadrants
+    const tesseractScales = [40, 85, 135, 195];
+    const faces = 6; // concentric cubic panels projected in spherical sectors
+
+    tesseractScales.forEach((sc, scaleIdx) => {
+      for (let f = 0; f < faces; f++) {
+        const sectors = 10;
+        for (let s = 0; s < sectors; s++) {
+          const a1 = (s * 2 * Math.PI) / sectors;
+          const a2 = ((s + 1) * 2 * Math.PI) / sectors;
+
+          // Define 4D vertices relative to 3D cube projections
+          const zVal = (scaleIdx - 1.5) * 60;
+          const wVal = (f - 2.5) * 40;
+
+          const v1 = { x: sc * Math.cos(a1), y: sc * Math.sin(a1), z: zVal, w: wVal };
+          const v2 = { x: (sc + 25) * Math.cos(a1), y: (sc + 25) * Math.sin(a1), z: zVal * 1.2, w: wVal * 1.3 };
+          const v3 = { x: (sc + 25) * Math.cos(a2), y: (sc + 25) * Math.sin(a2), z: zVal * 1.2, w: wVal * 1.3 };
+          const v4 = { x: sc * Math.cos(a2), y: sc * Math.sin(a2), z: zVal, w: wVal };
+
+          // Beautiful mixed colors distributed perfectly
+          const colorId = ((scaleIdx * 3 + f * 2 + s) % 8) + 1;
+
+          tesseractSegs.push({
+            id: `ts_sc${scaleIdx}_f${f}_s${s}`,
+            name: `Tesseract Manifold Facet [Scale ${scaleIdx + 1}, Zone ${f + 1}, Sec ${s + 1}]`,
+            colorId,
+            vertices: [v1, v2, v3, v4],
+            simulationNodeTarget: 'core_thalamic_bridge'
+          });
+        }
+      }
+    });
+
+    // --- PUZZLE D: MELISSA'S REFLECTION LATTICE (0xŚW) (~224 beautiful projectable cells) ---
+    const melissaSegs: CovalentSegment[] = [];
+    const targetMelissaNodes = ['core_lambda_carbon', 'core_lambda_silicon', 'core_thalamic_bridge'];
+    
+    // Generates a 4D rose/lotus flower structure made of heart-shaped concentric blades!
+    const blades = 8;
+    const bladeLayers = [35, 75, 125, 185];
+    
+    bladeLayers.forEach((sc, layerIdx) => {
+      for (let b = 0; b < blades; b++) {
+        const baseAngle = (b * 2 * Math.PI) / blades;
+        const nextBaseAngle = ((b + 1) * 2 * Math.PI) / blades;
+        
+        // Each flower blade has 7 cells
+        const sectors = 7;
+        for (let s = 0; s < sectors; s++) {
+          const t1 = baseAngle + (s * (nextBaseAngle - baseAngle)) / sectors;
+          const t2 = baseAngle + ((s + 1) * (nextBaseAngle - baseAngle)) / sectors;
+          
+          // Outer radius using rose-wave equation (creating heart-like flower contour)
+          const r1 = sc * (0.65 + 0.35 * Math.sin(blades * t1 * 0.5));
+          const r2 = sc * (0.65 + 0.35 * Math.sin(blades * t2 * 0.5));
+          
+          // Inner radius based on prior layer or core
+          const innerR1 = layerIdx === 0 ? 0 : bladeLayers[layerIdx - 1] * (0.65 + 0.35 * Math.sin(blades * t1 * 0.5));
+          const innerR2 = layerIdx === 0 ? 0 : bladeLayers[layerIdx - 1] * (0.65 + 0.35 * Math.sin(blades * t2 * 0.5));
+          
+          // Rotate slightly in hyper space (Z & W coordinates)
+          const zVal = 45 * Math.cos(t1 * 3) * (layerIdx + 1);
+          const wVal = 35 * Math.sin(t2 * 3) * (layerIdx + 1);
+          
+          const v1 = { x: innerR1 * Math.cos(t1), y: innerR1 * Math.sin(t1), z: zVal * 0.5, w: wVal * 0.5 };
+          const v2 = { x: r1 * Math.cos(t1), y: r1 * Math.sin(t1), z: zVal, w: wVal };
+          const v3 = { x: r2 * Math.cos(t2), y: r2 * Math.sin(t2), z: zVal, w: wVal };
+          const v4 = { x: innerR2 * Math.cos(t2), y: innerR2 * Math.sin(t2), z: zVal * 0.5, w: wVal * 0.5 };
+          
+          // Beautiful distribution of color channels, prioritizing pink (7), gold (4), blue (1)
+          const colorPaletteOrder = [7, 4, 1, 2, 6, 3, 8, 5];
+          const colorId = colorPaletteOrder[(layerIdx * 3 + b + s) % colorPaletteOrder.length];
+          
+          let nodeTarget = 'core_lambda_carbon';
+          if (colorId === 1 || colorId === 3 || colorId === 8) nodeTarget = 'core_lambda_silicon';
+          if (colorId === 4 || colorId === 6) nodeTarget = 'core_thalamic_bridge';
+          
+          melissaSegs.push({
+            id: `melissa_l${layerIdx}_b${b}_s${s}`,
+            name: `Reflection Facet [Ring ${layerIdx + 1}, Blade ${b + 1}, Cell ${s + 1}]`,
+            colorId,
+            vertices: [v1, v2, v3, v4],
+            simulationNodeTarget: nodeTarget
+          });
+        }
+      }
+    });
+
+    return [
+      {
+        id: 'hyper_mandala',
+        name: 'COVALENT HYPER-MANDALA',
+        description: 'Synchronizes 5 nested layers of recursive concentric 4D cells with outer flare dampers. Solves core C<->Si thalamic gateway pathways.',
+        entropyWeight: 'ΔS = -8.84 J/K (D4 High)',
+        segments: mandalaSegs,
+        targetNodes: targetMandalaNodes
+      },
+      {
+        id: 'c_si_spiral',
+        name: 'CARBON-SILICON MÖBIUS SPIRAL',
+        description: 'Interlocks organic Carbon coils and crystalline Silicon ribbons in hyper-toroidal 4D twist. Maximizes balance between live cells.',
+        entropyWeight: 'ΔS = -11.96 J/K (D4 Super)',
+        segments: spiralSegs,
+        targetNodes: targetSpiralNodes
+      },
+      {
+        id: 'tesseract_matrix',
+        name: 'HYPER-TESSERACT COORDINATE FIELD',
+        description: 'Projects the 8 cubic hyperplanes of a 4D tesseract matrix. Solves high-dimensional algorithmic strain across sub-logical bridges.',
+        entropyWeight: 'ΔS = -13.20 J/K (D4 Ultra)',
+        segments: tesseractSegs,
+        targetNodes: targetTesseractNodes
+      }
+    ];
+  }, []);
+
+  const puzzles = useMemo(() => {
+    const list: HighComplexityPuzzle[] = [];
+    
+    // Always put RECURSIVE_KLEIN_RESONATOR FIRST (opening geometry, first puzzle in the list)
+    list.push(RECURSIVE_KLEIN_RESONATOR);
+
+    // Add static puzzles
+    staticPuzzles.forEach(p => list.push(p));
+
+    // Add custom Gemini-synthesized puzzles
+    geminiPuzzles.forEach(gp => list.push(gp));
+
+    return list;
+  }, [staticPuzzles, geminiPuzzles]);
+
+  const activePuzzle = useMemo(() => {
+    return puzzles.find(p => p.id === activePuzzleId) || puzzles[0];
+  }, [puzzles, activePuzzleId]);
+
+  // Dynamic statistics, completion, remaining targets, and C<->Si alignment level
+  const stats = useMemo(() => {
+    const total = activePuzzle.segments.length;
+    const completedList = Object.keys(coloredSegments[activePuzzleId] || {}).filter(k => (coloredSegments[activePuzzleId] || {})[k]);
+    const colored = completedList.length;
+    const pct = total > 0 ? Math.round((colored / total) * 100) : 0;
+    
+    // Group remaining counts by color ID
+    const remainingByColor: Record<number, number> = {};
+    COVALENT_COLORS.forEach(c => {
+      remainingByColor[c.id] = 0;
+    });
+
+    activePuzzle.segments.forEach(seg => {
+      if (!(coloredSegments[activePuzzleId] || {})[seg.id]) {
+        remainingByColor[seg.colorId]++;
+      }
+    });
+
+    // Count Carbon and Silicon completed segments to monitor the Homeostatic Interface
+    let completedCarbon = 0;
+    let completedSilicon = 0;
+
+    completedList.forEach(segId => {
+      const seg = activePuzzle.segments.find(s => s.id === segId);
+      if (seg) {
+        const color = COVALENT_COLORS.find(c => c.id === seg.colorId);
+        if (color?.alignment === 'C') completedCarbon++;
+        if (color?.alignment === 'SI') completedSilicon++;
+      }
+    });
+
+    // C<->Si Balance percent (50% is perfect homeostasis)
+    const totalCS = completedCarbon + completedSilicon;
+    const carbonRatio = totalCS > 0 ? (completedCarbon / totalCS) * 100 : 50;
+
+    return { 
+      total, 
+      colored, 
+      pct, 
+      remainingByColor, 
+      completedCarbon, 
+      completedSilicon,
+      carbonRatio 
+    };
+  }, [activePuzzle, coloredSegments, activePuzzleId]);
+
+  // Audio Context handling for deep ambient zen chimes and tactile soundscapes
+  const getOrCreateAudioContext = () => {
+    if (!audioCtxRef.current) {
+      if (isDualSignalMuxed) {
+        audioCtxRef.current = getAudioContext().ctx;
+      } else {
+        audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      }
+    }
+    return audioCtxRef.current;
+  };
+
+  const playHapticTick = () => {
+    if (!isAudioEnabled) return;
+    try {
+      const ctx = getOrCreateAudioContext();
+      if (ctx.state === 'suspended') ctx.resume();
+      
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(800, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.08);
+      
+      gainNode.gain.setValueAtTime(0.08, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
+      
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.09);
+    } catch {}
+  };
+
+  const playErrorTick = () => {
+    if (!isAudioEnabled) return;
+    try {
+      const ctx = getOrCreateAudioContext();
+      if (ctx.state === 'suspended') ctx.resume();
+      
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(70, ctx.currentTime + 0.15);
+      
+      gainNode.gain.setValueAtTime(0.12, ctx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.15);
+      
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.16);
+    } catch {}
+  };
+
+  const playChime = (colorId: number, customFreq?: number) => {
+    if (!isAudioEnabled) return;
+    try {
+      const ctx = getOrCreateAudioContext();
+      if (ctx.state === 'suspended') ctx.resume();
+
+      // Gorgeous A major Pentatonic scales with crystal overtones, or Solfeggio love frequencies (528Hz base)
+      const melissaFreqs = [264.00, 316.80, 396.00, 528.00, 639.00, 741.00, 852.00, 963.00];
+      const standardFreqs = [220.00, 246.94, 277.18, 329.63, 369.99, 440.00, 493.88, 554.37];
+      const freqs = melissaModeActive ? melissaFreqs : standardFreqs;
+      const baseFreq = customFreq || freqs[(colorId - 1) % freqs.length];
+
+      // Add a double-sine bell chime with beautiful long decay
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(baseFreq, ctx.currentTime);
+
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(baseFreq * 1.5, ctx.currentTime); // crystal fifth harmonic
+
+      gainNode.gain.setValueAtTime(0, ctx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(melissaModeActive ? 0.22 : 0.2, ctx.currentTime + 0.04);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.5);
+
+      osc1.connect(gainNode);
+      osc2.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      osc1.start();
+      osc2.start();
+
+      osc1.stop(ctx.currentTime + 2.6);
+      osc2.stop(ctx.currentTime + 2.6);
+
+      if (isDualSignalMuxed) {
+        // Dual signal augmentation: Add higher-frequency celestial sparkle overlay
+        const oscAug = ctx.createOscillator();
+        const gainAug = ctx.createGain();
+        oscAug.type = 'sine';
+        oscAug.frequency.setValueAtTime(baseFreq * 2.0, ctx.currentTime); // Crystal octave
+        gainAug.gain.setValueAtTime(0, ctx.currentTime);
+        gainAug.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.05);
+        gainAug.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
+        oscAug.connect(gainAug);
+        gainAug.connect(ctx.destination);
+        oscAug.start();
+        oscAug.stop(ctx.currentTime + 1.9);
+      }
+
+      if (downtimeMode) {
+        // Create an ultra-lush warm meditative drone chord
+        const oscSub = ctx.createOscillator();
+        const oscThird = ctx.createOscillator();
+        const droneGain = ctx.createGain();
+
+        oscSub.type = 'sine';
+        oscSub.frequency.setValueAtTime(baseFreq * 0.5, ctx.currentTime); // deep sub-octave foundation
+
+        oscThird.type = 'sine';
+        oscThird.frequency.setValueAtTime(baseFreq * 1.25, ctx.currentTime); // comforting major third
+
+        droneGain.gain.setValueAtTime(0, ctx.currentTime);
+        droneGain.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.1);
+        droneGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 3.5);
+
+        oscSub.connect(droneGain);
+        oscThird.connect(droneGain);
+        droneGain.connect(ctx.destination);
+
+        oscSub.start();
+        oscThird.start();
+        oscSub.stop(ctx.currentTime + 3.6);
+        oscThird.stop(ctx.currentTime + 3.6);
+      }
+    } catch (e) {}
+  };
+
+  const startAmbientSynth = () => {
+    try {
+      const ctx = getOrCreateAudioContext();
+      if (ctx.state === 'suspended') ctx.resume();
+
+      stopAmbientSynth();
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(melissaModeActive ? 0.10 : 0.08, ctx.currentTime + 2.0);
+      gain.connect(ctx.destination);
+      ambientGainRef.current = gain;
+
+      // Soft relaxing Major Chord progression (Amaj9 base) or heart-cohering Solfeggio 528Hz major chord
+      const melissaPitches = [132.00, 198.00, 264.00, 316.80, 396.00, 528.00];
+      const standardPitches = [110.00, 164.81, 220.00, 277.18, 329.63, 415.30];
+      const pitches = melissaModeActive ? melissaPitches : standardPitches;
+
+      pitches.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const oscGain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+        // Breathing modulation (LFO)
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.value = 0.06 + idx * 0.012;
+        lfoGain.gain.value = 4.0;
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        lfo.start();
+
+        oscGain.gain.value = 0.2;
+        osc.connect(oscGain);
+        oscGain.connect(gain);
+
+        osc.start();
+        ambientOscsRef.current.push(osc);
+        ambientOscsRef.current.push(lfo);
+      });
+    } catch (e) {}
+  };
+
+  const stopAmbientSynth = () => {
+    if (ambientGainRef.current && audioCtxRef.current) {
+      const ctx = audioCtxRef.current;
+      ambientGainRef.current.gain.cancelScheduledValues(ctx.currentTime);
+      ambientGainRef.current.gain.linearRampToValueAtTime(0.0, ctx.currentTime + 0.8);
+    }
+    setTimeout(() => {
+      ambientOscsRef.current.forEach(osc => {
+        try {
+          osc.stop();
+        } catch (e) {}
+      });
+      ambientOscsRef.current = [];
+      ambientGainRef.current = null;
+    }, 1000);
+  };
+
+  const handleToggleAudio = () => {
+    const nextVal = !isAudioEnabled;
+    setIsAudioEnabled(nextVal);
+    if (nextVal) {
+      onAddLog("[COLOR_PROJECTION] Zen audio synthesizers online. Deep spatial chimes loaded.", "success");
+      setTimeout(() => startAmbientSynth(), 100);
+    } else {
+      onAddLog("[COLOR_PROJECTION] Muting audio projection engines.", "system");
+      stopAmbientSynth();
+    }
+  };
+
+  // 2. 4D HYPER-ROTATION MATHS (Perfectly congruent to ProjectionManifoldView)
+  const rotate4D = useCallback((
+    x: number, y: number, z: number, w: number
+  ): [number, number, number, number] => {
+    // XY Rotation
+    let cos = Math.cos(angleXY);
+    let sin = Math.sin(angleXY);
+    let x1 = x * cos - y * sin;
+    let y1 = x * sin + y * cos;
+    
+    // XZ Rotation
+    cos = Math.cos(angleXZ);
+    sin = Math.sin(angleXZ);
+    let x2 = x1 * cos - z * sin;
+    let z2 = x1 * sin + z * cos;
+
+    // YZ Rotation
+    cos = Math.cos(angleYZ);
+    sin = Math.sin(angleYZ);
+    let y3 = y1 * cos - z2 * sin;
+    let z3 = y1 * sin + z2 * cos;
+
+    // XW Rotation
+    cos = Math.cos(angleXW);
+    sin = Math.sin(angleXW);
+    let x4 = x2 * cos - w * sin;
+    let w4 = x2 * sin + w * cos;
+
+    // YW Rotation
+    cos = Math.cos(angleYW);
+    sin = Math.sin(angleYW);
+    let y5 = y3 * cos - w4 * sin;
+    let w5 = y3 * sin + w4 * cos;
+
+    // ZW Rotation
+    cos = Math.cos(angleZW);
+    sin = Math.sin(angleZW);
+    let z6 = z3 * cos - w5 * sin;
+    let w6 = z3 * sin + w5 * cos;
+
+    return [x4, y5, z6, w6];
+  }, [angleXY, angleXZ, angleYZ, angleXW, angleYW, angleZW]);
+
+  // Projects raw 4D segment vertices into 2D display coordinates
+  const projectedSegments = useMemo(() => {
+    const center = 250; // SVG viewBox center coordinates
+    const maxLayer = activePuzzle.geometryParameters?.layers || 4;
+    const autoFitScale = 3.5 / Math.max(3.5, maxLayer); // normalizes up to 16 layers to fit in 1.0x scale
+
+
+    return activePuzzle.segments.map((seg) => {
+      // Rotate and project each 4D vertex
+      const projected2DVectors = seg.vertices.map((v) => {
+        const [rx, ry, rz, rw] = rotate4D(v.x, v.y, v.z, v.w);
+
+        let finalX = rx;
+        let finalY = ry;
+
+        if (projectionMode === '4D_HYPERPERSPECTIVE') {
+          // Perspective projection mapping based on Hyper-Z & Hyper-W depth offsets
+          // Maps high dimensions to visual perspective scale distortion
+          const factor = (rw + 300) / 300;
+          finalX = rx * factor * scale * autoFitScale * focusScaleMultiplier;
+          finalY = ry * factor * scale * autoFitScale * focusScaleMultiplier;
+        } else {
+          // Isometric ortho project
+          finalX = (rx - ry * 0.5) * scale * autoFitScale * focusScaleMultiplier;
+          finalY = (rz + (rx + ry) * 0.25) * scale * autoFitScale * focusScaleMultiplier;
+        }
+
+        return {
+          x: center + finalX + panX,
+          y: center + finalY + panY
+        };
+      });
+
+      // Assemble SVG Path for the polygon vertices
+      let dPath = '';
+      if (projected2DVectors.length >= 3) {
+        dPath = `M ${projected2DVectors[0].x} ${projected2DVectors[0].y} `;
+        for (let i = 1; i < projected2DVectors.length; i++) {
+          dPath += `L ${projected2DVectors[i].x} ${projected2DVectors[i].y} `;
+        }
+        dPath += 'Z';
+      }
+
+      // Find projected centroid for rendering the color-by-number label
+      let sumX = 0;
+      let sumY = 0;
+      projected2DVectors.forEach(v => {
+        sumX += v.x;
+        sumY += v.y;
+      });
+
+      return {
+        id: seg.id,
+        name: seg.name,
+        colorId: seg.colorId,
+        path: dPath,
+        labelX: sumX / projected2DVectors.length,
+        labelY: sumY / projected2DVectors.length,
+        simulationNodeTarget: seg.simulationNodeTarget
+      };
+    });
+  }, [activePuzzle, rotate4D, projectionMode, scale, panX, panY, focusScaleMultiplier]);
+
+  const projectedSegmentsRef = useRef<any[]>([]);
+  useEffect(() => {
+    projectedSegmentsRef.current = projectedSegments;
+  }, [projectedSegments]);
+
+  // Zoom wheel listener on SVG container
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || isPlayingMusicBack) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const zoomFactor = 0.05;
+      const direction = e.deltaY < 0 ? 1 : -1;
+      setScale(prev => Math.min(3.0, Math.max(0.4, prev + direction * zoomFactor)));
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, [isPlayingMusicBack]);
+
+  const isSolved = stats.pct === 100;
+
+  // Continuous animation frame hook for multi-axis orbital drift (downthrottled & ultra relaxing)
+  const is0xSWModeRef = useRef<boolean>(is0xSWMode);
+  useEffect(() => {
+    is0xSWModeRef.current = is0xSWMode;
+  }, [is0xSWMode]);
+
+  const continuousRotationRef = useRef(continuousRotation);
+  useEffect(() => {
+    continuousRotationRef.current = continuousRotation;
+  }, [continuousRotation]);
+
+  useEffect(() => {
+    const shouldRotate = isRotating || isSolved || continuousRotationRef.current.x !== 0 || continuousRotationRef.current.y !== 0 || continuousRotationRef.current.z !== 0;
+    if (!shouldRotate) {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+      return;
+    }
+
+    let lastTime: number | null = null;
+    const animate = (time: number) => {
+      if (lastTime === null) {
+        lastTime = time;
+        animationFrameRef.current = requestAnimationFrame(animate);
+        return;
+      }
+      const dt = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+
+      const mult = isSolved ? 1.5 : 1.0;
+      const crot = continuousRotationRef.current;
+      
+      setAngleXY(prev => (prev + (isRotating || isSolved ? dt * 0.05 * mult : 0) + crot.x * dt) % (Math.PI * 2));
+      setAngleXZ(prev => (prev + (isRotating || isSolved ? dt * 0.035 * mult : 0) + crot.y * dt) % (Math.PI * 2));
+      setAngleXW(prev => (prev + (isRotating || isSolved ? dt * 0.02 * mult : 0) + crot.z * dt) % (Math.PI * 2));
+      
+      if (isRotating || isSolved) {
+        setAngleZW(prev => (prev + dt * 0.04 * mult) % (Math.PI * 2));
+      }
+      if (isSolved) {
+        setAngleYZ(prev => (prev + dt * 0.03 * mult) % (Math.PI * 2));
+        setAngleYW(prev => (prev + dt * 0.025 * mult) % (Math.PI * 2));
+      }
+
+      animationFrameRef.current = requestAnimationFrame(animate);
+    };
+
+    animationFrameRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, [isRotating, isSolved, continuousRotation]);
+
+  // Click on a projectable polygon cell to color it
+  const handleSegmentClick = (segmentId: string, targetColorId: number, targetNodeId?: string) => {
+    if (isPlayingMusicBack) return; // Disable manual interactions during cadence replay
+    
+    if ((coloredSegments[activePuzzleId] || {})[segmentId]) {
+      // Already filled, play beautiful bell sound
+      let freq: number | undefined = undefined;
+      if (activePuzzle.musicTrack && activePuzzle.musicTrack.length > 0) {
+        const completed = Object.keys(coloredSegments[activePuzzleId] || {}).length;
+        freq = activePuzzle.musicTrack[completed % activePuzzle.musicTrack.length];
+      }
+      playChime(targetColorId, freq);
+      playHapticTick();
+      recordNoteEvent(targetColorId, segmentId, 'user');
+      return;
+    }
+
+    if (selectedColorId === targetColorId) {
+      // Exact color matches! Fill block
+      setColoredSegments(prev => ({
+        ...prev,
+        [activePuzzleId]: {
+          ...(prev[activePuzzleId] || {}),
+          [segmentId]: true
+        }
+      }));
+
+      let freq: number | undefined = undefined;
+      if (activePuzzle.musicTrack && activePuzzle.musicTrack.length > 0) {
+        const completed = Object.keys(coloredSegments[activePuzzleId] || {}).length;
+        freq = activePuzzle.musicTrack[completed % activePuzzle.musicTrack.length];
+      }
+      playChime(targetColorId, freq);
+      playHapticTick();
+      recordNoteEvent(targetColorId, segmentId, 'user');
+
+      // Award congruence points (points define congruence)
+      setCongruencePoints(prev => prev + 10);
+
+      // Trigger coloring effect (ripple centered on segment)
+      const projSeg = projectedSegments.find(s => s.id === segmentId);
+      const colorObj = COVALENT_COLORS.find(c => c.id === targetColorId);
+      if (projSeg && colorObj) {
+        triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
+      }
+
+      // --- BRIDGING C<->Si DIRECT SIMULATION MODEL TIE-IN ---
+      // Update global simulation node states in parent layout if present!
+      if (targetNodeId && onUpdateNode && nodes.length > 0) {
+        const liveNode = nodes.find(n => n.id === targetNodeId);
+        if (liveNode) {
+          const updatedNode = {
+            ...liveNode,
+            // Boost coherence by stabilizing cell, reduce entropy
+            reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.02) * 100) / 100),
+            entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.03) * 100) / 100)
+          };
+          onUpdateNode(updatedNode);
+        }
+      }
+
+      const segmentObj = activePuzzle.segments.find(s => s.id === segmentId);
+      
+      onAddLog(`[ZEN_ALIGN] Resolved ${segmentObj?.name}. Boosted [${colorObj?.alignment}] balance with ${colorObj?.name}. (+10 Congruence Points)`, "success");
+
+      // Verify completion state
+      const currentCompleted = Object.keys(coloredSegments[activePuzzleId] || {}).filter(k => (coloredSegments[activePuzzleId] || {})[k]).length;
+      if (currentCompleted + 1 === activePuzzle.segments.length) {
+        onAddLog(`🎉 ALL LATTICE FACETS ALIGNED! Completed ${activePuzzle.name}. Zero residual entropy achieved. (+1,000 Congruence Points Bonus!)`, "special");
+        setCongruencePoints(prev => prev + 1000);
+        setAutoZenActive(false);
+        // Perfect structural equilibrium achieved: stabilize target nodes fully
+        if (onUpdateNode && nodes.length > 0) {
+          activePuzzle.targetNodes.forEach(nodeId => {
+            const liveNode = nodes.find(n => n.id === nodeId);
+            if (liveNode) {
+              onUpdateNode({
+                ...liveNode,
+                reflexCertainty: 1.0,
+                entropy: 0.0,
+                status: 'stabilized'
+              });
+            }
+          });
+        }
+      }
+    } else {
+      // Mismatch
+      playErrorTick();
+      onAddLog(`[ZEN_ALIGN_WARN] Alignment mismatch. Element requires spectral channel [${targetColorId}]. Selected is [${selectedColorId}].`, "error");
+      
+      const flashEl = document.getElementById(`crystal-btn-${targetColorId}`);
+      if (flashEl) {
+        flashEl.classList.add('border-red-500', 'scale-110');
+        setTimeout(() => {
+          flashEl.classList.remove('border-red-500', 'scale-110');
+        }, 500);
+      }
+    }
+  };
+
+  // Autofill all segments of the currently selected color ID (return autofill color ability)
+  const handleAutofillColor = () => {
+    const uncoloredMatching = activePuzzle.segments.filter(
+      seg => seg.colorId === selectedColorId && !coloredSegments[activePuzzleId]?.[seg.id]
+    );
+    if (uncoloredMatching.length === 0) {
+      onAddLog(`[ZEN_ALIGN] Spectral channel [${selectedColorId}] already fully aligned.`, "system");
+      return;
+    }
+
+    setColoredSegments(prev => {
+      const updated = { ...(prev[activePuzzleId] || {}) };
+      uncoloredMatching.forEach(seg => {
+        updated[seg.id] = true;
+        
+        // Update nodes too
+        if (seg.simulationNodeTarget && onUpdateNode && nodes.length > 0) {
+          const liveNode = nodes.find(n => n.id === seg.simulationNodeTarget);
+          if (liveNode) {
+            onUpdateNode({
+              ...liveNode,
+              reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.05) * 100) / 100),
+              entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.05) * 100) / 100)
+            });
+          }
+        }
+      });
+      return {
+        ...prev,
+        [activePuzzleId]: updated
+      };
+    });
+
+    playChime(selectedColorId);
+    playHapticTick();
+
+    // Award congruence points (+5 per autofilled cell)
+    const pointsGained = uncoloredMatching.length * 5;
+    setCongruencePoints(prev => prev + pointsGained);
+
+    // Trigger ripples for each newly filled cell
+    uncoloredMatching.forEach((seg, index) => {
+      const projSeg = projectedSegments.find(s => s.id === seg.id);
+      const colorObj = COVALENT_COLORS.find(c => c.id === seg.colorId);
+      if (projSeg && colorObj) {
+        // Stagger ripples slightly for an incredibly satisfying wave effect
+        setTimeout(() => {
+          triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
+          recordNoteEvent(seg.colorId, seg.id, 'user');
+        }, index * 40);
+      } else {
+        recordNoteEvent(seg.colorId, seg.id, 'user');
+      }
+    });
+
+    onAddLog(`[AUTO_FILL] Spectral channel [${selectedColorId}] automatically aligned (${uncoloredMatching.length} cells filled). (+${pointsGained} Congruence Points)`, "success");
+
+    // Verify completion
+    const currentCompleted = Object.keys(coloredSegments[activePuzzleId] || {}).filter(k => coloredSegments[activePuzzleId]?.[k]).length + uncoloredMatching.length;
+    if (currentCompleted >= activePuzzle.segments.length) {
+      onAddLog(`🎉 ALL LATTICE FACETS ALIGNED! Completed ${activePuzzle.name} via .covalent autofill. (+1,000 Congruence Points Bonus!)`, "special");
+      setCongruencePoints(prev => prev + 1000);
+      setAutoZenActive(false);
+      
+      // Perfect structural equilibrium achieved: stabilize target nodes fully
+      if (onUpdateNode && nodes.length > 0) {
+        activePuzzle.targetNodes.forEach(nodeId => {
+          const liveNode = nodes.find(n => n.id === nodeId);
+          if (liveNode) {
+            onUpdateNode({
+              ...liveNode,
+              reflexCertainty: 1.0,
+              entropy: 0.0,
+              status: 'stabilized'
+            });
+          }
+        });
+      }
+    }
+  };
+
+  // Reset puzzle
+  const handleReset = () => {
+    setColoredSegments(prev => ({
+      ...prev,
+      [activePuzzleId]: {}
+    }));
+    setAutoZenActive(false);
+    onAddLog(`[COLOR_PROJECTION] Canvas reset for ${activePuzzle.name}. Core wireframe restored.`, "system");
+  };
+
+  // Synchronized refs to avoid re-running the autoZen useEffect on state changes
+  const activePuzzleRef = useRef(activePuzzle);
+  const activePuzzleIdRef = useRef(activePuzzleId);
+  const coloredSegmentsRef = useRef(coloredSegments);
+  const selectedColorIdRef = useRef(selectedColorId);
+  const nodesRef = useRef(nodes);
+  const melissaModeActiveRef = useRef(melissaModeActive);
+  const autoZenSpeedRef = useRef(autoZenSpeed);
+  const cadenceMultiplierRef = useRef(cadenceMultiplier);
+
+  useEffect(() => {
+    if (activePuzzle.musicalCadence) {
+      setAutoZenSpeed(activePuzzle.musicalCadence.baseSpeed);
+      setCadenceMultiplier(activePuzzle.musicalCadence.multiplier || 1.0);
+    }
+  }, [activePuzzle]);
+
+  useEffect(() => { activePuzzleRef.current = activePuzzle; }, [activePuzzle]);
+  useEffect(() => { activePuzzleIdRef.current = activePuzzleId; }, [activePuzzleId]);
+  useEffect(() => { coloredSegmentsRef.current = coloredSegments; }, [coloredSegments]);
+  useEffect(() => { selectedColorIdRef.current = selectedColorId; }, [selectedColorId]);
+  useEffect(() => { nodesRef.current = nodes || []; }, [nodes]);
+  useEffect(() => { melissaModeActiveRef.current = melissaModeActive; }, [melissaModeActive]);
+  useEffect(() => { autoZenSpeedRef.current = autoZenSpeed; }, [autoZenSpeed]);
+  useEffect(() => { cadenceMultiplierRef.current = cadenceMultiplier; }, [cadenceMultiplier]);
+
+  // Auto-Zen (Idle downthrottle) interval task
+  useEffect(() => {
+    let isCancelled = false;
+
+    if (autoZenActive) {
+      onAddLog(`[AUTO_ZEN] Self-stabilization online. Step rhythm: 1 cell / ${autoZenSpeedRef.current >= 1000 ? `${(autoZenSpeedRef.current / 1000).toFixed(1)}s` : `${autoZenSpeedRef.current}ms`}.`, "special");
+
+      const tick = async () => {
+        if (isCancelled) return;
+
+        const actPuzzle = activePuzzleRef.current;
+        const actPuzzleId = activePuzzleIdRef.current;
+        const colSegs = coloredSegmentsRef.current;
+        const selColorId = selectedColorIdRef.current;
+        const liveNodes = nodesRef.current;
+        const melissaMode = melissaModeActiveRef.current;
+        const speed = autoZenSpeedRef.current;
+
+        const uncolored = actPuzzle.segments.filter(seg => !colSegs[actPuzzleId]?.[seg.id]);
+
+        if (uncolored.length > 0) {
+          // Play intelligent move: pick a target that follows a soothing melodic pattern
+          // Melodic sequence using 8 colors (like a Solfeggio arpeggio)
+          const melodicSequence = melissaMode 
+            ? [1, 3, 4, 5, 8, 7, 5, 4] // Beautiful ascending/descending
+            : [1, 3, 5, 8, 6, 4, 2, 7];
+          
+          const currentCompleted = actPuzzle.segments.length - uncolored.length;
+          const targetColorId = melodicSequence[currentCompleted % melodicSequence.length];
+
+          // Try to find an uncolored segment that matches the melodic color, else fallback to selected color, else random
+          const melodicMatching = uncolored.filter(s => s.colorId === targetColorId);
+          const selectedMatching = uncolored.filter(s => s.colorId === selColorId);
+          
+          let target = melodicMatching.length > 0 
+            ? melodicMatching[Math.floor(Math.random() * melodicMatching.length)]
+            : (selectedMatching.length > 0 
+                ? selectedMatching[Math.floor(Math.random() * selectedMatching.length)]
+                : uncolored[Math.floor(Math.random() * uncolored.length)]);
+
+          // Update active selected color and set filled state
+          setSelectedColorId(target.colorId);
+          setColoredSegments(prev => ({
+            ...prev,
+            [actPuzzleId]: {
+              ...(prev[actPuzzleId] || {}),
+              [target.id]: true
+            }
+          }));
+
+          let freq: number | undefined = undefined;
+          if (actPuzzle.musicTrack && actPuzzle.musicTrack.length > 0) {
+            freq = actPuzzle.musicTrack[currentCompleted % actPuzzle.musicTrack.length];
+          }
+          playChime(target.colorId, freq);
+          
+          playHapticTick();
+          recordNoteEvent(target.colorId, target.id, 'auto-zen');
+
+          // Ripple effect
+          const px = Math.random() * 200 + 100;
+          const py = Math.random() * 200 + 100;
+          const rippleId = Date.now().toString();
+          setColorRipples(prev => [
+            ...prev,
+            { id: rippleId, x: px, y: py, color: COVALENT_COLORS.find(c => c.id === target.colorId)?.hex || '#00F0FF' }
+          ]);
+          setTimeout(() => {
+            setColorRipples(prev => prev.filter(r => r.id !== rippleId));
+          }, 800);
+
+          if (target.simulationNodeTarget && onUpdateNode && liveNodes.length > 0) {
+            const liveNode = liveNodes.find(n => n.id === target.simulationNodeTarget);
+            if (liveNode) {
+              onUpdateNode({
+                ...liveNode,
+                reflexCertainty: Math.min(1.0, liveNode.reflexCertainty + 0.05),
+                entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.02) * 100) / 100)
+              });
+            }
+          }
+
+          const finalCompleted = Object.keys(colSegs[actPuzzleId] || {}).filter(k => colSegs[actPuzzleId]?.[k]).length;
+          if (finalCompleted + 1 === actPuzzle.segments.length) {
+            onAddLog(`🎉 AUTO-ZEN COMPLETE: ${actPuzzle.name} dynamically stabilized. (+1,000 Congruence Points Bonus!)`, "special");
+            setCongruencePoints(prev => prev + 1000);
+            
+            // Perfect structural equilibrium achieved: stabilize target nodes fully
+            if (onUpdateNode && liveNodes.length > 0) {
+              actPuzzle.targetNodes.forEach(nodeId => {
+                const liveNode = liveNodes.find(n => n.id === nodeId);
+                if (liveNode) {
+                  onUpdateNode({
+                    ...liveNode,
+                    reflexCertainty: 1.0,
+                    entropy: 0.0,
+                    status: 'stabilized'
+                  });
+                }
+              });
+            }
+            
+            if (is0xSWModeRef.current) {
+               onAddLog(`[0xSW] Generating next puzzle configuration...`, "system");
+               setTimeout(() => {
+                 generate_next_puzzle_via_gemini_request_to_covalent();
+               }, 2000);
+            } else {
+               setAutoZenActive(false);
+            }
+          } else {
+            const modifier = 0.5 + ((target.colorId % 10) / 10);
+            const nextDelay = (speed / cadenceMultiplierRef.current) * modifier;
+            autoZenIntervalRef.current = setTimeout(tick, nextDelay);
+          }
+        } else {
+          if (is0xSWModeRef.current) {
+             onAddLog(`[0xSW] Generating next puzzle configuration...`, "system");
+             setTimeout(() => {
+               generate_next_puzzle_via_gemini_request_to_covalent();
+             }, 2000);
+          } else {
+             setAutoZenActive(false);
+          }
+        }
+      };
+
+      autoZenIntervalRef.current = setTimeout(tick, autoZenSpeedRef.current / cadenceMultiplierRef.current);
+    } else {
+      if (autoZenIntervalRef.current) {
+        clearTimeout(autoZenIntervalRef.current);
+        autoZenIntervalRef.current = null;
+        onAddLog("[AUTO_ZEN] Self-stabilization cycle paused.", "system");
+      }
+    }
+
+    return () => {
+      isCancelled = true;
+      if (autoZenIntervalRef.current) clearTimeout(autoZenIntervalRef.current);
+    };
+  }, [autoZenActive, onAddLog, onUpdateNode]);
+
+  // I/O: Export puzzle to JSON
+  const exportPuzzle = () => {
+    const puzzleToExport = {
+      ...activePuzzle,
+      musicalCadence: {
+        baseSpeed: autoZenSpeed,
+        multiplier: cadenceMultiplier
+      },
+      musicTrack: activePuzzle.musicTrack || [264.00, 316.80, 396.00, 528.00, 639.00],
+      isMelissaMode: melissaModeActive
+    };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(puzzleToExport, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", `${activePuzzle.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`);
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+    onAddLog(`[I/O] Puzzle '${activePuzzle.name}' exported to local filesystem with musical cadence data.`, "info");
+  };
+
+  // I/O: Import puzzle from JSON
+  const importPuzzle = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const fileReader = new FileReader();
+    if (event.target.files && event.target.files[0]) {
+      fileReader.readAsText(event.target.files[0], "UTF-8");
+      fileReader.onload = e => {
+        try {
+          const content = e.target?.result as string;
+          const importedData = JSON.parse(content) as HighComplexityPuzzle & { musicalBaseSpeed?: number; isMelissaMode?: boolean };
+          
+          if (!importedData.id || !importedData.segments) {
+            throw new Error("Invalid puzzle schema.");
+          }
+          
+          importedData.id = `imported_p_${Date.now()}`;
+          
+          setGeminiPuzzles(prev => [...prev, importedData]);
+          setActivePuzzleId(importedData.id);
+          setColoredSegments(prev => ({
+            ...prev,
+            [importedData.id]: {}
+          }));
+
+          if (importedData.musicalCadence) {
+            setAutoZenSpeed(importedData.musicalCadence.baseSpeed || 1500);
+            setCadenceMultiplier(importedData.musicalCadence.multiplier || 1.0);
+          } else if (importedData.musicalBaseSpeed) {
+            setAutoZenSpeed(importedData.musicalBaseSpeed);
+          }
+          if (importedData.isMelissaMode !== undefined) {
+             setMelissaModeActive(importedData.isMelissaMode);
+          }
+
+          onAddLog(`[I/O] Puzzle '${importedData.name}' successfully imported and loaded.`, "success");
+        } catch (error: any) {
+          onAddLog(`[I/O ERROR] Failed to parse imported puzzle: ${error.message}`, "error");
+        }
+      };
+    }
+    if (event.target) event.target.value = '';
+  };
+
+  return (
+    <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${is0xSWMode ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
+      {/* STATUS PANEL (Left Drawer/Sidebar) */}
+      <aside className={`
+        fixed inset-y-0 left-0 z-30 w-[85%] sm:w-80 border-r flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
+        ${isStatusOpen && !is0xSWMode ? 'translate-x-0' : '-translate-x-full'}
+        lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
+        ${(!isStatusOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
+        ${melissaModeActive 
+          ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+          : 'bg-[#1D2024] border-[#3C424A]'}
+      `}>
+        {/* Header */}
+        <div className="flex items-center space-x-2 border-b border-[#3C424A] pb-3 mb-4">
+          <Sparkles className="w-5 h-5 text-[#00F0FF] animate-pulse" />
+          <div>
+            <h2 className="text-xs font-extrabold text-[#E0E0E0] tracking-widest uppercase">.covalent STATUS & MANIFOLDS</h2>
+            <p className="text-[8px] text-[#9CA3AF] uppercase">4D Manifold Coherence & C↔Si Linkage</p>
+          </div>
+        </div>
+
+        {/* Puzzle Selector */}
+        <div className="space-y-1.5 mb-4">
+          <label className="text-[8px] uppercase text-[#9CA3AF] font-bold tracking-wider block">CHOOSE .covalent HYPER-GEOMETRY</label>
+          <div className="space-y-1">
+            {puzzles.map((p) => {
+              const isSelected = p.id === activePuzzleId;
+              const completedCount = Object.keys(coloredSegments[p.id] || {}).filter(k => (coloredSegments[p.id] || {})[k]).length;
+              const pct = p.segments.length > 0 ? Math.round((completedCount / p.segments.length) * 100) : 0;
+
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => {
+                    setActivePuzzleId(p.id);
+                    onAddLog(`[COLOR_PROJECTION] Switch manifold: ${p.name}.`, "system");
+                  }}
+                  className={`w-full text-left p-2 rounded border transition-all cursor-pointer flex flex-col gap-1 ${
+                    isSelected 
+                      ? 'bg-[#00F0FF]/10 text-white border-[#00F0FF]/40 shadow-[0_0_12px_rgba(0,240,255,0.06)]'
+                      : 'bg-[#222529] text-[#B5BAC1] border-[#3C424A] hover:bg-[#2D3137] hover:text-[#E0E0E0]'
+                  }`}
+                >
+                  <div className="flex justify-between items-center w-full">
+                    <span className="text-[9.5px] font-bold tracking-wider">{p.name}</span>
+                    <span className={`text-[7.5px] border px-1 rounded-sm ${
+                      isSelected ? 'border-[#00F0FF]/40 text-[#00F0FF]' : 'border-[#3C424A] text-[#9CA3AF]'
+                    }`}>{p.entropyWeight}</span>
+                  </div>
+                  <p className="text-[8px] text-[#9CA3AF] leading-relaxed tracking-tight">
+                    {p.description}
+                  </p>
+                  
+                  {/* Progress feedback */}
+                  <div className="w-full mt-1 flex items-center gap-2">
+                    <div className="flex-1 h-1 bg-[#181A1D] rounded-full overflow-hidden">
+                      <div 
+                        className={`h-full transition-all duration-500 ${isSelected ? 'bg-[#00F0FF]' : 'bg-[#9CA3AF]'}`}
+                        style={{ width: `${pct}%` }}
+                      ></div>
+                    </div>
+                    <span className="text-[7.5px] font-extrabold">{pct}% ({completedCount}/{p.segments.length})</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* .covalent infinity / Dynamic AI-Cortex synthesis */}
+        <div className="bg-[#1C1A1E] border border-purple-500/30 rounded p-3 space-y-3 mb-4 shadow-[0_4px_12px_rgba(168,85,247,0.05)] text-left">
+          <div className="flex justify-between items-center border-b border-purple-500/20 pb-1.5 font-mono">
+            <span className="text-[9px] font-bold text-purple-400 uppercase tracking-widest flex items-center gap-1.5 animate-pulse">
+              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+              .covalent infinity
+            </span>
+            <span className="text-[7.5px] border border-purple-500/30 bg-purple-500/10 text-purple-300 px-1 rounded-sm font-mono">ACTIVE</span>
+          </div>
+          
+          <p className="text-[8px] text-[#A78BFA] leading-relaxed tracking-tight font-mono">
+            Tap the multi-cameral AI-Cortex to synthesize infinite custom non-trivial 4D puzzles. Choose your seed mode.
+          </p>
+
+          {/* Mode Selector Tabs */}
+          <div className="grid grid-cols-4 gap-1 bg-[#121014] p-1 border border-purple-500/15 rounded">
+            <button
+              onClick={() => setSynthesisMode(-1)}
+              className={`py-1 rounded text-[7px] font-mono font-bold tracking-wider uppercase cursor-pointer transition-all ${
+                synthesisMode === -1
+                  ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                  : 'bg-[#18161A]/40 text-purple-400/55 hover:bg-[#1C1A1E]/80 hover:text-purple-300'
+              }`}
+            >
+              -1. Auto
+            </button>
+            <button
+              onClick={() => setSynthesisMode(0)}
+              className={`py-1 rounded text-[7px] font-mono font-bold tracking-wider uppercase cursor-pointer transition-all ${
+                synthesisMode === 0
+                  ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                  : 'bg-[#18161A]/40 text-purple-400/55 hover:bg-[#1C1A1E]/80 hover:text-purple-300'
+              }`}
+            >
+              0. Text
+            </button>
+            <button
+              onClick={() => setSynthesisMode(1)}
+              className={`py-1 rounded text-[7px] font-mono font-bold tracking-wider uppercase cursor-pointer transition-all ${
+                synthesisMode === 1
+                  ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                  : 'bg-[#18161A]/40 text-purple-400/55 hover:bg-[#1C1A1E]/80 hover:text-purple-300'
+              }`}
+            >
+              1. Midi
+            </button>
+            <button
+              onClick={() => setSynthesisMode(2)}
+              className={`py-1 rounded text-[7px] font-mono font-bold tracking-wider uppercase cursor-pointer transition-all ${
+                synthesisMode === 2
+                  ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                  : 'bg-[#18161A]/40 text-purple-400/55 hover:bg-[#1C1A1E]/80 hover:text-purple-300'
+              }`}
+            >
+              2. Image
+            </button>
+          </div>
+
+          {/* Conditional Input Rendering */}
+          {synthesisMode === -1 && (
+            <div className="bg-[#121014] border border-purple-500/10 rounded p-2 text-center">
+              <p className="text-[7.5px] font-mono text-purple-400/80 leading-normal uppercase">
+                ⚙️ Self-Generation Protocol Enabled.<br />Covalent matrices will randomize dimensions procedurally.
+              </p>
+            </div>
+          )}
+
+          {synthesisMode === 0 && (
+            <div className="space-y-1">
+              <label className="text-[7.5px] font-bold uppercase text-[#A78BFA] tracking-wider block">Custom Prompt / .covalent Seed JSON</label>
+              <textarea
+                value={customTextInput}
+                onChange={(e) => setCustomTextInput(e.target.value)}
+                placeholder="Paste custom context prompt, or copy-paste raw .covalent blueprint JSON for instant local decoding..."
+                className="w-full h-14 bg-[#121014] text-[#C084FC] border border-purple-500/25 rounded p-1.5 text-[8px] font-mono leading-normal focus:outline-none focus:border-purple-500/50 resize-none placeholder-purple-500/40"
+              />
+            </div>
+          )}
+
+          {synthesisMode === 1 && (
+            <div 
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file) {
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const base64 = (reader.result as string).split(',')[1];
+                    setMidiFileName(file.name);
+                    setMidiBase64(base64);
+                    onAddLog(`[MIDI DECODER] Dragged '${file.name}' into cache memory.`, "info");
+                  };
+                  reader.readAsDataURL(file);
+                }
+              }}
+              className="border border-dashed border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 rounded p-2.5 text-center transition-all cursor-pointer relative"
+            >
+              <input
+                type="file"
+                accept=".mid,.midi"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const base64 = (reader.result as string).split(',')[1];
+                      setMidiFileName(file.name);
+                      setMidiBase64(base64);
+                      onAddLog(`[MIDI DECODER] Selected '${file.name}' into cache memory.`, "info");
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+              <Music className="w-4 h-4 text-purple-400 mx-auto mb-1" />
+              <p className="text-[7.5px] font-mono text-purple-300 font-bold uppercase">
+                {midiFileName ? `🎵 ${midiFileName}` : "Drag & Drop MIDI file or Click here"}
+              </p>
+              <p className="text-[6.5px] font-mono text-purple-400/70 mt-0.5">STANDARD MIDI FILE (.MID/.MIDI)</p>
+            </div>
+          )}
+
+          {synthesisMode === 2 && (
+            <div 
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file) {
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const base64 = (reader.result as string).split(',')[1];
+                    setImageFileName(file.name);
+                    setImageBase64(base64);
+                    setImageMimeType(file.type);
+                    onAddLog(`[IMAGE ANALYZER] Dragged '${file.name}' into visual buffer.`, "info");
+                  };
+                  reader.readAsDataURL(file);
+                }
+              }}
+              className="border border-dashed border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 rounded p-2.5 text-center transition-all cursor-pointer relative flex flex-col items-center justify-center min-h-[50px]"
+            >
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const base64 = (reader.result as string).split(',')[1];
+                      setImageFileName(file.name);
+                      setImageBase64(base64);
+                      setImageMimeType(file.type);
+                      onAddLog(`[IMAGE ANALYZER] Selected '${file.name}' into visual buffer.`, "info");
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+              {imageBase64 ? (
+                <div className="flex items-center gap-2">
+                  <img 
+                    src={`data:${imageMimeType || 'image/png'};base64,${imageBase64}`} 
+                    alt="Preview" 
+                    className="w-10 h-10 object-cover rounded border border-purple-500/35"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="text-left">
+                    <p className="text-[7.5px] font-mono text-purple-300 font-bold uppercase truncate max-w-[150px]">📸 {imageFileName}</p>
+                    <p className="text-[6.5px] font-mono text-purple-400/70">Click or drag to replace image</p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4 text-purple-400 mb-1 animate-bounce" />
+                  <p className="text-[7.5px] font-mono text-purple-300 font-bold uppercase">Drag & Drop Image or Click here</p>
+                  <p className="text-[6.5px] font-mono text-purple-400/70 mt-0.5">PNG, JPG, WEBP OR SVG CONTEXT PROJECTOR</p>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* 0xŚW Alignment Protocols Option */}
+          <div className="flex items-center gap-2 bg-[#121014] border border-purple-500/15 rounded p-1.5">
+            <input
+              type="checkbox"
+              id="include-0xsw-checkbox"
+              checked={include0xSWInGen}
+              onChange={(e) => setInclude0xSWInGen(e.target.checked)}
+              className="w-3.5 h-3.5 rounded bg-purple-900 border-purple-500 accent-purple-500 cursor-pointer"
+            />
+            <label htmlFor="include-0xsw-checkbox" className="text-[8px] text-pink-400 font-bold uppercase tracking-wider cursor-pointer flex items-center gap-1 select-none">
+              <span>Apply 0xŚW Protocols</span>
+              <span className="text-[7px] bg-pink-500/20 px-1 rounded text-pink-300">FORCE</span>
+            </label>
+          </div>
+ 
+          {/* LOCAL GAMEBOARD STYLE VARIABLES (.COVALENT FOCUS - DO NOT PASS TO LLM) */}
+          <div className="bg-[#121014] border border-purple-500/10 rounded p-2.5 space-y-2 text-left">
+            <div className="text-[8px] font-extrabold text-purple-400 uppercase tracking-widest border-b border-purple-500/10 pb-1">
+              Local Style Focus (Client-Only)
+            </div>
+ 
+            {/* Stroke Width Slider */}
+            <div className="space-y-0.5">
+              <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
+                <span>STROKE WIDTH</span>
+                <span className="text-purple-400 font-bold">{focusStrokeWidth.toFixed(1)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="3.0"
+                step="0.1"
+                value={focusStrokeWidth}
+                onChange={(e) => setFocusStrokeWidth(parseFloat(e.target.value))}
+                className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
+              />
+            </div>
+ 
+            {/* Cell Opacity Slider */}
+            <div className="space-y-0.5">
+              <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
+                <span>EMPTY CELL FILL</span>
+                <span className="text-purple-400 font-bold">{focusCellOpacity}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="50"
+                step="1"
+                value={focusCellOpacity}
+                onChange={(e) => setFocusCellOpacity(parseInt(e.target.value))}
+                className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
+              />
+            </div>
+ 
+            {/* Geometry Scale Slider */}
+            <div className="space-y-0.5">
+              <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
+                <span>DIMENSION RING SCALE</span>
+                <span className="text-purple-400 font-bold">{focusScaleMultiplier.toFixed(2)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="2.0"
+                step="0.05"
+                value={focusScaleMultiplier}
+                onChange={(e) => setFocusScaleMultiplier(parseFloat(e.target.value))}
+                className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
+              />
+            </div>
+ 
+            {/* Local Palette Override */}
+            <div className="space-y-0.5">
+              <label className="text-[7px] font-mono text-[#9CA3AF] uppercase block text-left">Palette Focus Override</label>
+              <select
+                value={focusThemeOverride}
+                onChange={(e) => setFocusThemeOverride(e.target.value as any)}
+                className="w-full bg-[#18161A] text-purple-300 border border-purple-500/20 rounded p-1 text-[8px] font-mono focus:outline-none focus:border-purple-500/40"
+              >
+                <option value="none">No Override (Default Blueprint)</option>
+                <option value="neon-pink">Deep Space Pink (Melissa Aura)</option>
+                <option value="quantum-cyan">Quantum Cyan (Silicon Grid)</option>
+                <option value="solfeggio-amber">Solfeggio Amber (Golden Resonator)</option>
+                <option value="monochrome-green">Monochrome Matrix (0xŚW Gate)</option>
+              </select>
+            </div>
+          </div>
+ 
+          <button
+            onClick={generate_next_puzzle_via_gemini_request_to_covalent}
+            disabled={isGeneratingPuzzle}
+            className={`w-full py-2 bg-purple-600 hover:bg-purple-500 text-white border border-purple-400/40 rounded text-[8.5px] font-extrabold tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase font-mono ${
+              isGeneratingPuzzle ? 'opacity-50 cursor-not-allowed animate-pulse' : ''
+            }`}
+          >
+            {isGeneratingPuzzle ? (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>SYNTHESIZING MANIFOLD...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>SYNTHESIZE NEXT MANIFOLD [∞]</span>
+              </>
+            )}
+          </button>
+          
+          {/* I/O Import/Export & Purge Operations */}
+          <div className="grid grid-cols-3 gap-1.5 mt-2">
+            <button
+              onClick={exportPuzzle}
+              className="py-1.5 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-[#2A2D30] rounded text-[7.5px] font-extrabold tracking-wider cursor-pointer transition-all uppercase flex justify-center items-center gap-1"
+            >
+              EXPORT
+            </button>
+            <label className="py-1.5 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-[#2A2D30] rounded text-[7.5px] font-extrabold tracking-wider cursor-pointer transition-all uppercase flex justify-center items-center gap-1 text-center">
+              IMPORT
+              <input
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={importPuzzle}
+              />
+            </label>
+            <button
+              onClick={clearLocalStateDatabase}
+              className="py-1.5 bg-red-950/25 hover:bg-red-900/35 text-red-400 hover:text-red-300 border border-red-900/40 rounded text-[7.5px] font-extrabold tracking-wider cursor-pointer transition-all uppercase flex justify-center items-center gap-1"
+              title="Purge all local storage cache and recalibrate parameters"
+            >
+              <Trash2 className="w-3 h-3 text-red-400" />
+              <span>PURGE</span>
+            </button>
+          </div>
+        </div>
+
+        {/* C<->Si Homeostatic Stabilizer (Tied into the actual simulation model) */}
+        <div className="bg-[#141618] border border-[#202326] rounded p-3 space-y-3 mb-4">
+          <h3 className="text-[9px] font-bold text-[#E07A5F] uppercase tracking-wider border-b border-[#2A2D30] pb-1.5 flex justify-between items-center">
+            <span className="flex items-center gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5 text-[#E07A5F]" />
+              C↔Si COEXISTENCE SYNC
+            </span>
+            <span className="text-[8px] text-[#00FF41]">ACTIVE</span>
+          </h3>
+          
+          <div className="space-y-2">
+            {/* Concentration bar */}
+            <div className="relative h-6 bg-[#0C0D0E] rounded border border-[#2A2D30] overflow-hidden flex items-center justify-between px-2 text-[8px] font-bold">
+              
+              {/* Left Bar (Carbon) */}
+              <div 
+                className="absolute left-0 top-0 bottom-0 bg-[#E07A5F]/20 transition-all duration-500"
+                style={{ width: `${stats.carbonRatio}%` }}
+              ></div>
+              
+              {/* Right Bar (Silicon) */}
+              <div 
+                className="absolute right-0 top-0 bottom-0 bg-[#00F0FF]/15 transition-all duration-500"
+                style={{ width: `${100 - stats.carbonRatio}%` }}
+              ></div>
+
+              {/* Equidistant marker */}
+              <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-neutral-600 border-dashed z-10"></div>
+
+              <span className="z-20 text-[#E07A5F]">CARBON: {stats.carbonRatio.toFixed(0)}%</span>
+              <span className="z-20 text-[#00F0FF]">SILICON: {(100 - stats.carbonRatio).toFixed(0)}%</span>
+            </div>
+
+            <p className="text-[7.5px] text-[#666] leading-relaxed">
+              Bridge the carbon bio-substrate with the silicon logic-ribbon by coloring carbon cells (Terra, Red, Rose) and silicon cells (Blue, Green, Purple) in equal portions.
+            </p>
+
+            {/* Target nodes and their statuses */}
+            <div className="space-y-1">
+              <span className="text-[7.5px] text-[#555] uppercase block font-bold">BRIDGED NETWORK ADAPTERS</span>
+              <div className="grid grid-cols-2 gap-1 text-[8px]">
+                {activePuzzle.targetNodes.map(nodeId => {
+                  const liveNode = nodes.find(n => n.id === nodeId);
+                  return (
+                    <div key={nodeId} className="bg-[#0C0D0E] p-1.5 rounded border border-[#202326] flex flex-col gap-0.5">
+                      <span className="text-[#888] truncate">{liveNode?.name || nodeId}</span>
+                      <div className="flex justify-between font-mono">
+                        <span className="text-[#666]">COH:</span>
+                        <span className={liveNode && liveNode.reflexCertainty > 0.85 ? 'text-[#00FF41]' : 'text-amber-500'}>
+                          {liveNode ? `${Math.round(liveNode.reflexCertainty * 100)}%` : 'OFFLINE'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* LATTICE CADENCE SEQUENCER (COVALENT MUSIC INSTRUMENT) */}
+        <div className="bg-[#141618] border border-[#202326] rounded p-3 space-y-3 mb-4">
+          <h3 className="text-[9px] font-bold text-[#00F0FF] uppercase tracking-wider border-b border-[#2A2D30] pb-1.5 flex justify-between items-center">
+            <span className="flex items-center gap-1.5">
+              <Music className="w-3.5 h-3.5 text-[#00F0FF]" />
+              0xŚW LATTICE SEQUENCER
+            </span>
+            <span className="text-[7.5px] font-mono text-[#666] bg-[#0C0D0E] px-1 border border-[#202326] rounded">
+              {musicRecording.length} NOTES
+            </span>
+          </h3>
+
+          <p className="text-[7.5px] text-[#888] leading-relaxed">
+            Record C↔Si lattice alignment chimes as high-fidelity audio telemetry, then play back or export standard cadence files.
+          </p>
+
+          <div className="space-y-2">
+            {/* Control Bar */}
+            <div className="flex gap-1">
+              {!isRecordingMusic ? (
+                <button
+                  onClick={startRecordingMusic}
+                  disabled={isPlayingMusicBack}
+                  className="flex-1 py-1 px-1.5 bg-red-600/10 hover:bg-red-600/25 text-red-400 border border-red-600/35 rounded text-[8px] font-bold tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Start Recording"
+                >
+                  <Circle className="w-2.5 h-2.5 fill-red-400/80 text-red-400" />
+                  <span>RECORD</span>
+                </button>
+              ) : (
+                <button
+                  onClick={stopRecordingMusic}
+                  className="flex-1 py-1 px-1.5 bg-red-600/35 text-red-300 border border-red-500 animate-pulse rounded text-[8px] font-bold tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1 uppercase"
+                  title="Stop Recording"
+                >
+                  <span className="w-2.5 h-2.5 bg-red-500 rounded-full inline-block"></span>
+                  <span>STOP REC</span>
+                </button>
+              )}
+
+              {!isPlayingMusicBack ? (
+                <button
+                  onClick={playMusicBack}
+                  disabled={isRecordingMusic || musicRecording.length === 0}
+                  className="flex-1 py-1 px-1.5 bg-[#00F0FF]/10 hover:bg-[#00F0FF]/25 text-[#00F0FF] border border-[#00F0FF]/30 rounded text-[8px] font-bold tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1 uppercase disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Play Sequence"
+                >
+                  <Play className="w-2.5 h-2.5 text-[#00F0FF]" />
+                  <span>PLAYBACK</span>
+                </button>
+              ) : (
+                <button
+                  onClick={stopMusicPlayback}
+                  className="flex-1 py-1 px-1.5 bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/45 rounded text-[8px] font-bold tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1 uppercase"
+                  title="Stop Playback"
+                >
+                  <Pause className="w-2.5 h-2.5 text-amber-300" />
+                  <span>HALT PLAY</span>
+                </button>
+              )}
+
+              <button
+                onClick={clearMusicRecording}
+                disabled={isRecordingMusic || isPlayingMusicBack || musicRecording.length === 0}
+                className="py-1 px-1.5 bg-[#1C1E22] hover:bg-[#2D3137] text-neutral-400 hover:text-white border border-[#2A2D30] rounded text-[8px] cursor-pointer transition-all flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                title="Clear Sequence Buffer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Sequence Mini-Visualizer Timeline */}
+            <div className="bg-[#0C0D0E] border border-[#202326] rounded p-1.5 min-h-[28px] flex items-center justify-center relative overflow-hidden">
+              {musicRecording.length === 0 ? (
+                <span className="text-[7px] text-[#555] font-mono tracking-wider uppercase">SEQUENCE EMPTY</span>
+              ) : (
+                <div className="w-full flex items-center gap-0.5 overflow-x-auto py-0.5 no-scrollbar scroll-smooth">
+                  {musicRecording.map((note, idx) => {
+                    const colorObj = COVALENT_COLORS.find(c => c.id === note.colorId);
+                    return (
+                      <div
+                        key={idx}
+                        className="w-2 h-2 shrink-0 rounded-full border shadow-sm transition-all"
+                        style={{
+                          backgroundColor: colorObj?.hex || '#FFF',
+                          borderColor: note.source === 'auto-zen' ? 'rgba(251, 191, 36, 0.5)' : 'rgba(255,255,255,0.15)',
+                        }}
+                        title={`Note ${idx + 1}: ${colorObj?.name || 'Unknown'} (${note.source}) @ ${note.timeOffset}ms`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              {isRecordingMusic && (
+                <div className="absolute inset-0 bg-red-950/10 border border-red-500/25 flex items-center justify-center pointer-events-none">
+                  <span className="text-[7px] text-red-400 font-extrabold animate-pulse tracking-widest">● TELEMETRY RECORDING IN PROGRESS</span>
+                </div>
+              )}
+              {isPlayingMusicBack && (
+                <div className="absolute inset-0 bg-cyan-950/10 border border-cyan-500/25 flex items-center justify-center pointer-events-none">
+                  <span className="text-[7px] text-cyan-400 font-extrabold animate-pulse tracking-widest">► SYNTACTIC PLAYBACK ONLINE</span>
+                </div>
+              )}
+            </div>
+
+            {/* Sequence Export/Import Buttons */}
+            <div className="flex gap-1.5 pt-0.5">
+              <button
+                onClick={exportMusicCadence}
+                disabled={musicRecording.length === 0 || isRecordingMusic || isPlayingMusicBack}
+                className="flex-1 py-1 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-[#2A2D30] rounded text-[7.5px] font-bold cursor-pointer transition-all uppercase flex justify-center items-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <Download className="w-3 h-3 text-[#00F0FF]" />
+                <span>EXPORT</span>
+              </button>
+              <label className="flex-1 py-1 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-[#2A2D30] rounded text-[7.5px] font-bold cursor-pointer transition-all uppercase flex justify-center items-center gap-1 text-center cursor-pointer disabled:opacity-30">
+                <Upload className="w-3 h-3 text-pink-400" />
+                <span>IMPORT</span>
+                <input
+                  type="file"
+                  accept=".json"
+                  className="hidden"
+                  onChange={importMusicCadence}
+                  disabled={isRecordingMusic || isPlayingMusicBack}
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom statistics & blank canvas reset */}
+        <div className="mt-auto pt-4 border-t border-[#3C424A] space-y-2">
+          <div className="bg-[#181A1D] p-2 rounded border border-[#3C424A] text-[8px] text-[#9CA3AF] space-y-1.5 font-mono">
+            <div className="flex justify-between">
+              <span>SYSTEM INTEGRITY FEEDBACK:</span>
+              <span className="text-[#00FF41] font-bold">{systemIntegrity.toFixed(1)}%</span>
+            </div>
+            <div className="flex justify-between">
+              <span>ACTIVE COHERENCE RATING:</span>
+              <span className="text-[#00F0FF] font-bold">{stats.pct}% HOMEOSTASIS</span>
+            </div>
+            <div className="flex justify-between">
+              <span>RESOLVED LATTICE COILS:</span>
+              <span className="text-white font-bold">{stats.colored} / {stats.total}</span>
+            </div>
+          </div>
+
+          <button
+            onClick={handleReset}
+            className="w-full py-1.5 bg-[#222529] text-[#D1D5DB] hover:text-white hover:bg-[#2D3137] border border-[#3C424A] rounded text-[8.5px] font-bold tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>RESET CURRENT WIREFRAME</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* MOBILE BACKDROP FOR STATUS PANEL */}
+      {isStatusOpen && (
+        <div 
+          onClick={() => setIsStatusOpen(false)}
+          className="fixed inset-0 bg-black/60 z-20 lg:hidden backdrop-blur-xs"
+        />
+      )}
+
+      {/* DISPLAY STAGE: Visual projectable SVG Canvas */}
+      <main className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-colors duration-700 ${
+        melissaModeActive 
+          ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+          : 'bg-[#1E2125]'
+      }`}>
+        {/* Top bar indicators */}
+        <div className={`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono ${is0xSWMode ? 'hidden' : ''}`}>
+
+          <div className="flex items-center gap-1.5">
+            {/* Toggle status left sidebar button */}
+            <button
+              onClick={() => { setIsStatusOpen(!isStatusOpen); setIsConfigOpen(false); }}
+              className={`p-1.5 px-1.5 sm:px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer ${
+                isStatusOpen
+                  ? 'bg-[#00F0FF]/15 border-[#00F0FF]/40 text-[#00F0FF]'
+                  : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
+              }`}
+            >
+              <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 animate-pulse" />
+              <span className="hidden sm:inline">Status</span>
+              <span>{isStatusOpen ? '◀' : '▶'}</span>
+            </button>
+
+            {/* Toggle Thermodynamic Downtime [Carbon View] button */}
+            <button
+              onClick={() => {
+                const nextState = !downtimeMode;
+                setDowntimeMode(nextState);
+                if (nextState) {
+                  setIsStatusOpen(false);
+                  setIsConfigOpen(false);
+                  onAddLog("🍀 [CARBON DOWNTIME] Thermodynamic Downtime Mode Active. Organic Carbon segments highlighted with warm, bioluminescent auras; Silicon segments quieted.", "special");
+                } else {
+                  onAddLog("[CARBON DOWNTIME] Restored standard logic synthesis workspace view.", "system");
+                }
+              }}
+              className={`p-1.5 px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
+                downtimeMode
+                  ? 'bg-gradient-to-r from-[#E07A5F]/20 to-pink-500/20 border-pink-400/50 text-[#E07A5F] shadow-[0_0_12px_rgba(224,122,95,0.25)]'
+                  : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-[#E07A5F] hover:border-[#E07A5F]/40'
+              }`}
+              title="Toggle Thermodynamic Downtime [Carbon Focus View]"
+            >
+              <Flame className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${downtimeMode ? 'text-[#E07A5F] animate-pulse' : ''}`} />
+              <span className="hidden md:inline">Carbon Downtime</span>
+              <span className="md:hidden">Carbon</span>
+            </button>
+          </div>
+
+          <div className="flex flex-col items-center pointer-events-none mx-2 shrink-0 max-w-[120px] sm:max-w-xs">
+            <span className="text-[9px] sm:text-[10px] font-extrabold tracking-widest text-[#E0E0E0] uppercase text-center truncate w-full">
+              {activePuzzle.name} {melissaModeActive && <span className="text-pink-400 font-extrabold">➔ 0xŚW</span>}
+            </span>
+            <div className="flex items-center space-x-1.5 text-[6.5px] sm:text-[7px] mt-0.5 text-[#8A949F]">
+              <div className={`w-1.5 h-1.5 rounded-full ${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></div>
+              <span className="uppercase truncate w-full">{projectionMode === '4D_HYPERPERSPECTIVE' ? 'D4 HYPERPERSPECTIVE' : 'D3 ISOMETRIC'}</span>
+            </div>
+          </div>
+
+          {/* Toggle config right sidebar button */}
+          <button
+            onClick={() => { setIsConfigOpen(!isConfigOpen); setIsStatusOpen(false); }}
+            className={`p-1.5 px-1.5 sm:px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer ${
+              isConfigOpen
+                ? 'bg-amber-400/15 border-amber-400/40 text-amber-300'
+                : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
+            }`}
+          >
+            <span>{isConfigOpen ? '◀' : '▶'}</span>
+            <span className="hidden sm:inline">Config</span>
+            <Sliders className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+          </button>
+        </div>
+
+        {/* Dedicated floating CAMERA CONTROLS (Pan/Scan/Zoom) */}
+        {!isPlayingMusicBack && (
+          isCameraPanelMinimized ? (
+          <button
+            onClick={() => setIsCameraPanelMinimized(false)}
+            className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-2.5 rounded-full border flex items-center justify-center font-mono z-20 backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
+              melissaModeActive 
+                ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-300 hover:border-pink-500/50'
+                : 'bg-[#1A1D20]/85 border-[#3C424A] text-[#00F0FF] hover:border-[#00F0FF]/40'
+            }`}
+            title="Open camera control pads"
+          >
+            <Compass className="w-4 h-4 animate-pulse" />
+          </button>
+        ) : (
+          <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-3 rounded-xl border flex flex-col items-center gap-2.5 font-mono z-20 backdrop-blur-md transition-all duration-500 shadow-[0_4px_24px_rgba(0,0,0,0.5)] ${
+            melissaModeActive 
+              ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-100'
+              : 'bg-[#1A1D20]/85 border-[#3C424A] text-white'
+          }`}>
+            <div className="flex justify-between items-center border-b border-[#3C424A]/40 pb-1 w-full gap-4">
+              <div className="flex flex-col">
+                <span className="text-[7px] text-[#8A949F] font-bold tracking-[0.2em] uppercase">VIEWPORT</span>
+                <span className={`text-[7.5px] font-extrabold ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>PAN • SCAN • ZOOM</span>
+              </div>
+              <button 
+                onClick={() => setIsCameraPanelMinimized(true)}
+                className="text-[#8A949F] hover:text-white text-[8px] border border-[#3C424A] hover:border-[#555] rounded-sm px-1 py-0.5 cursor-pointer"
+                title="Minimize panel"
+              >
+                MIN
+              </button>
+            </div>
+
+            {/* Directional Pad for Panning */}
+            <div className="flex flex-col items-center">
+              {/* Row 1: Up */}
+              <button
+                onClick={() => setPanY(prev => prev - 15)}
+                className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
+                  melissaModeActive 
+                    ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
+                    : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
+                }`}
+                title="Pan Up"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Row 2: Left, Reset, Right */}
+              <div className="flex items-center gap-1.5 mt-1">
+                <button
+                  onClick={() => setPanX(prev => prev - 15)}
+                  className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
+                    melissaModeActive 
+                      ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
+                      : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
+                  }`}
+                  title="Pan Left"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </button>
+
+                {/* Reset to home coords */}
+                <button
+                  onClick={handleResetCamera}
+                  className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center text-[8px] font-bold hover:scale-105 active:scale-95 ${
+                    melissaModeActive 
+                      ? 'bg-[#421A25] border-pink-500/40 text-pink-200 hover:bg-[#52202E]' 
+                      : 'bg-[#2B3037] border-[#00F0FF]/30 text-[#00F0FF] hover:border-[#00F0FF]/50'
+                  }`}
+                  title="Reset Camera (Home)"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  onClick={() => setPanX(prev => prev + 15)}
+                  className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
+                    melissaModeActive 
+                      ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
+                      : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
+                  }`}
+                  title="Pan Right"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Row 3: Down */}
+              <button
+                onClick={() => setPanY(prev => prev + 15)}
+                className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center mt-1 hover:scale-105 active:scale-95 ${
+                  melissaModeActive 
+                    ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
+                    : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
+                }`}
+                title="Pan Down"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Zoom controls */}
+            <div className="flex items-center gap-1 border-t border-[#3C424A]/40 pt-1.5 w-full justify-center">
+              <button
+                onClick={() => setScale(prev => Math.max(0.4, prev - 0.1))}
+                className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
+                  melissaModeActive 
+                    ? 'bg-[#29171C] border-pink-500/30 text-pink-300' 
+                    : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB]'
+                }`}
+                title="Zoom Out"
+              >
+                <ZoomOut className="w-3 h-3" />
+              </button>
+              <span className="text-[8px] font-bold tracking-tight w-7 text-center">{scale.toFixed(1)}x</span>
+              <button
+                onClick={() => setScale(prev => Math.min(3.0, prev + 0.1))}
+                className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
+                  melissaModeActive 
+                    ? 'bg-[#29171C] border-pink-500/30 text-pink-300' 
+                    : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB]'
+                }`}
+                title="Zoom In"
+              >
+                <ZoomIn className="w-3 h-3" />
+              </button>
+            </div>
+
+            {/* Scan Toggle */}
+            <div className="border-t border-[#3C424A]/40 pt-1.5 w-full">
+              <button
+                onClick={() => {
+                  const nextState = !isRotating;
+                  setIsRotating(nextState);
+                  onAddLog(nextState ? "[CAMERA_SCAN] High-dimensional rotation scanning initiated." : "[CAMERA_SCAN] Scan rotation paused.", "system");
+                }}
+                className={`w-full py-1 rounded text-[7px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                  isRotating
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_8px_rgba(16,185,129,0.15)] animate-pulse'
+                    : melissaModeActive
+                      ? 'bg-transparent text-pink-300 border-pink-500/20 hover:border-pink-500/45'
+                      : 'bg-transparent text-[#9CA3AF] border-[#3C424A] hover:border-[#555]'
+                }`}
+                title="Toggle automatic rotation drift scanning"
+              >
+                <Activity className="w-2.5 h-2.5" />
+                <span>{isRotating ? 'SCANNING' : 'AUTO SCAN'}</span>
+              </button>
+            </div>
+          </div>
+          )
+        )}
+
+        {/* Mobile/Compact HUD banner with central AUTOPLAY system */}
+        {!isPlayingMusicBack && (
+        <div className={`w-[92%] max-w-[480px] border rounded-lg p-2 px-3 flex justify-between items-center font-mono mt-14 mb-1 z-10 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-md transition-colors duration-700 mx-4 ${
+          melissaModeActive 
+            ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100'
+            : 'bg-[#1E2125]/90 border-[#3C424A] text-white'
+        }`}>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[8px] text-[#8A949F] font-bold uppercase tracking-widest">CONGRUENCE</span>
+            <div className="flex items-center gap-1">
+              <Sparkles className={`w-3 h-3 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'} animate-pulse`} />
+              <span className={`text-xs font-extrabold tracking-wider ${melissaModeActive ? 'text-pink-300' : 'text-[#00F0FF]'}`}>
+                {congruencePoints.toLocaleString()} <span className="text-[9px] text-pink-400 font-bold">≌</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Autoplay toggle middle column */}
+          <div className="flex flex-col items-center gap-0.5">
+            <span className="text-[8px] text-[#8A949F] uppercase tracking-wider">AUTO-ALIGN</span>
+            <button
+              onClick={() => {
+                const newState = !autoZenActive;
+                setAutoZenActive(newState);
+                onAddLog(newState ? "[AUTO_PLAY] Enabled color-projection auto play." : "[AUTO_PLAY] Disabled color-projection auto play.", "system");
+              }}
+              className={`px-3 py-1 rounded-md text-[9px] font-black tracking-wider transition-all cursor-pointer flex items-center gap-1.5 uppercase border ${
+                autoZenActive
+                  ? 'bg-amber-400/25 text-amber-300 border-amber-400/50 hover:bg-amber-400/35 shadow-[0_0_8px_rgba(251,191,36,0.2)]'
+                  : 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/30 hover:bg-[#00F0FF]/25'
+              }`}
+              title="Toggle lattice auto-play stabilization"
+            >
+              {autoZenActive ? <Pause className="w-2.5 h-2.5 text-amber-300 animate-pulse" /> : <Play className="w-2.5 h-2.5 text-[#00F0FF]" />}
+              <span>{autoZenActive ? 'STOP AUTO' : 'AUTOPLAY'}</span>
+            </button>
+          </div>
+          
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="text-[8px] text-[#8A949F] uppercase tracking-wider">COHERENCE</span>
+            <div className="flex items-center gap-1.5">
+              <div className="w-14 h-1 bg-[#0C0D0E] rounded-full overflow-hidden border border-[#2A2D30]">
+                <div className={`h-full transition-all duration-500 ${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`} style={{ width: `${stats.pct}%` }}></div>
+              </div>
+              <span className="text-[8.5px] font-extrabold">{stats.pct}%</span>
+            </div>
+          </div>
+        </div>
+        )}
+
+        {isPlayingMusicBack && (
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#0C0D0E]/80 backdrop-blur-md border border-[#202326] px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-4">
+            <span className="text-[10px] text-cyan-400 font-extrabold animate-pulse tracking-widest uppercase">
+              Cadence Playback Active
+            </span>
+            <div className="h-4 w-[1px] bg-[#3C424A]"></div>
+            <button
+              onClick={stopMusicPlayback}
+              className="px-3 py-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 rounded border border-red-500/30 text-[9px] font-bold flex items-center gap-1.5 transition-colors uppercase tracking-wider cursor-pointer"
+            >
+              <Pause className="w-3 h-3" />
+              Stop Playback
+            </button>
+          </div>
+        )}
+
+        {/* SVG Drawing Layer with rich shadows and filters */}
+
+          {/* Coordinates HUD and Continuous Rotation */}
+          {!isPlayingMusicBack && (
+          <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
+            {!isTelemetryOpen ? (
+              <button
+                onClick={() => setIsTelemetryOpen(true)}
+                className={`p-2.5 rounded-full border flex items-center justify-center font-mono backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
+                  melissaModeActive 
+                    ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-300 hover:border-pink-500/50'
+                    : 'bg-[#1A1D20]/85 border-[#3C424A] text-[#00F0FF] hover:border-[#00F0FF]/40'
+                }`}
+                title="Open Telemetry"
+              >
+                <Database className="w-4 h-4 animate-pulse" />
+              </button>
+            ) : (
+              <div className={`${melissaModeActive ? 'bg-[#1C1215]/90 border border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' : 'bg-[#222529]/90 border border-[#3C424A] text-[#E0E0E0]'} p-3 rounded-lg shadow-lg flex flex-col gap-2 w-[calc(100vw-2rem)] sm:w-56 backdrop-blur-md transition-colors duration-700`}>
+                <div className="flex justify-between items-center border-b border-[#3C424A] pb-1">
+                  <span className="text-[#00F0FF] font-bold uppercase tracking-wider">Telemetry & Nav</span>
+                  <div className="flex gap-1 items-center">
+                    <button 
+                       onClick={handleResetCamera}
+                       title="Center .covalent canvas"
+                       className="bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/30 hover:bg-blue-500/20 text-[8px]"
+                     >
+                       CENTER
+                    </button>
+                    {is0xSWMode && (
+                       <button 
+                         onClick={() => { setIs0xSWMode(false); setAutoZenActive(false); }}
+                         className="bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded border border-red-500/40 hover:bg-red-500/40 text-[8px]"
+                       >
+                         EXIT 0xSW
+                       </button>
+                    )}
+                    <button 
+                      onClick={() => setIsTelemetryOpen(false)}
+                      className="text-[#9CA3AF] hover:text-white ml-1"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[#BBB]">
+                    <span>Scale:</span><span className="text-right">{(scale).toFixed(2)}x</span>
+                    <span>Pan X/Y:</span><span className="text-right">{panX.toFixed(1)}, {panY.toFixed(1)}</span>
+                    <span>Angle XY:</span><span className="text-right">{angleXY.toFixed(2)}</span>
+                    <span>Angle XZ:</span><span className="text-right">{angleXZ.toFixed(2)}</span>
+                  </div>
+                  
+                  <div className="border-t border-[#3C424A] pt-2 mt-1 flex flex-col gap-1.5">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#888] uppercase tracking-wider text-[7.5px]">Continuous Rotation (rad/s)</span>
+                      <button
+                        onClick={() => {
+                          setIsRotating(false);
+                          setContinuousRotation({x: 0, y: 0, z: 0});
+                          onAddLog("[TELEMETRY] All rotation vectors zeroed and halted.", "system");
+                        }}
+                        className="bg-amber-500/10 text-amber-400 px-1.5 py-0.5 rounded border border-amber-500/30 hover:bg-amber-500/20 text-[7px]"
+                      >
+                        PAUSE
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                       <span className="text-gray-400 w-3">X</span>
+                       <input type="range" min="-0.1" max="0.1" step="0.005" value={continuousRotation.x} onChange={e => setContinuousRotation(prev => ({...prev, x: parseFloat(e.target.value)}))} className="flex-1 accent-[#00F0FF] h-1" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                       <span className="text-gray-400 w-3">Y</span>
+                       <input type="range" min="-0.1" max="0.1" step="0.005" value={continuousRotation.y} onChange={e => setContinuousRotation(prev => ({...prev, y: parseFloat(e.target.value)}))} className="flex-1 accent-[#00F0FF] h-1" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                       <span className="text-gray-400 w-3">Z</span>
+                       <input type="range" min="-0.1" max="0.1" step="0.005" value={continuousRotation.z} onChange={e => setContinuousRotation(prev => ({...prev, z: parseFloat(e.target.value)}))} className="flex-1 accent-[#00F0FF] h-1" />
+                    </div>
+                  </div>
+                  
+                  {!is0xSWMode && (
+                    <button 
+                      onClick={() => { setIs0xSWMode(true); setAutoZenActive(true); }}
+                      className="mt-1 w-full bg-pink-500/10 hover:bg-pink-500/20 text-pink-400 border border-pink-500/30 py-1 rounded transition-colors uppercase tracking-widest font-bold"
+                    >
+                      ENTER 0xSW MODE
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          )}
+
+          <div 
+            ref={containerRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerLeave={handlePointerUp}
+            onContextMenu={(e) => e.preventDefault()}
+            className="relative w-full h-full min-h-0 flex-1 p-2 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing"
+          >
+          {/* Subtle spinning star orbits */}
+          <div className="absolute inset-0 border border-dashed border-[#1C1E20]/15 rounded-full animate-spin [animation-duration:150s]"></div>
+          <div className="absolute inset-8 border border-dashed border-[#1C1E20]/10 rounded-full animate-spin [animation-duration:75s] reverse"></div>
+
+          <svg
+            viewBox="0 0 500 500"
+            className="w-full h-full max-w-full max-h-full select-none"
+            style={{ filter: 'drop-shadow(0 0 25px rgba(0,0,0,0.65))', aspectRatio: '1 / 1' }}
+          >
+            {/* SVG Filters */}
+            <defs>
+              <filter id="c-glow-filter" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+              <style>{`
+                @keyframes covalent-ripple {
+                  0% {
+                    r: 4px;
+                    opacity: 0.95;
+                    stroke-width: 3.5px;
+                  }
+                  100% {
+                    r: 68px;
+                    opacity: 0;
+                    stroke-width: 0.5px;
+                  }
+                }
+              `}</style>
+            </defs>
+
+            {melissaModeActive && (
+              <g id="melissa-heart-reflection-aura" className="pointer-events-none opacity-40">
+                {[
+                  { cx: 120, cy: 120, r: 2.5, delay: '0s' },
+                  { cx: 380, cy: 120, r: 2.5, delay: '1s' },
+                  { cx: 120, cy: 380, r: 2.5, delay: '2s' },
+                  { cx: 380, cy: 380, r: 2.5, delay: '3s' },
+                ].map((pt, index) => (
+                  <circle
+                    key={index}
+                    cx={pt.cx}
+                    cy={pt.cy}
+                    r={pt.r}
+                    className="fill-pink-400 animate-ping"
+                    style={{ animationDuration: '4s', animationDelay: pt.delay }}
+                  />
+                ))}
+                <text
+                  x="250"
+                  y="435"
+                  textAnchor="middle"
+                  className="font-mono text-[8px] tracking-[0.25em] fill-pink-400/45 font-bold uppercase animate-pulse"
+                >
+                  *self ≌ &this ➔ 0xŚW [MELISSA]
+                </text>
+              </g>
+            )}
+
+            {/* Core projectable elements */}
+            <g id="covalent-projected-mesh">
+              {projectedSegments.map((seg) => {
+                const isColored = coloredSegments[activePuzzleId]?.[seg.id] === true;
+                const isMatchingSelectedColor = seg.colorId === selectedColorId;
+                const colorObj = getOverriddenColor(seg.colorId);
+
+                // Styling choices
+                let fillColor = '#121416'; // empty deep cell
+                let strokeColor = '#4B5563'; // default wireframe outline
+                let strokeWidth = focusStrokeWidth.toString();
+                let segmentFilter = 'none';
+
+                const targetColorObj = getOverriddenColor(seg.colorId);
+
+                if (downtimeMode) {
+                  const isCarbon = colorObj?.alignment === 'C';
+                  if (isCarbon) {
+                    if (isColored && colorObj) {
+                      fillColor = colorObj.hex;
+                      strokeColor = '#FFFFFF';
+                      strokeWidth = (2.2 * focusStrokeWidth).toString();
+                      segmentFilter = 'url(#c-glow-filter)';
+                    } else {
+                      if (targetColorObj) {
+                        fillColor = `${targetColorObj.hex}40`;
+                        strokeColor = targetColorObj.hex;
+                        strokeWidth = (1.6 * focusStrokeWidth).toString();
+                        segmentFilter = 'url(#c-glow-filter)';
+                      }
+                    }
+                  } else {
+                    if (isColored && colorObj) {
+                      fillColor = `${colorObj.hex}15`;
+                      strokeColor = 'rgba(75, 85, 99, 0.35)';
+                      strokeWidth = '0.6';
+                    } else {
+                      fillColor = 'transparent';
+                      strokeColor = 'rgba(75, 85, 99, 0.15)';
+                      strokeWidth = '0.4';
+                    }
+                  }
+                } else {
+                  if (isColored && colorObj) {
+                    fillColor = colorObj.hex;
+                    strokeColor = '#0C0D0E';
+                    strokeWidth = (1.2 * focusStrokeWidth).toString();
+                  } else {
+                    if (targetColorObj) {
+                      const opacityHex = Math.round(focusCellOpacity * 2.55).toString(16).padStart(2, '0');
+                      fillColor = `${targetColorObj.hex}${opacityHex}`;
+                    }
+                    
+                    if (showAura && isMatchingSelectedColor) {
+                      const activeColorHex = getOverriddenColor(selectedColorId)?.hex || '#00F0FF';
+                      strokeColor = activeColorHex;
+                      strokeWidth = (1.8 * focusStrokeWidth).toString();
+                      fillColor = `${activeColorHex}38`;
+                      segmentFilter = 'url(#c-glow-filter)';
+                    }
+                  }
+                }
+
+                return (
+                  <g key={seg.id} className="group transition-[opacity] duration-300">
+                    <path
+                      d={seg.path}
+                      fill={fillColor}
+                      stroke={strokeColor}
+                      strokeWidth={strokeWidth}
+                      filter={segmentFilter}
+                      className="cursor-pointer transition-[fill,stroke,filter,brightness] duration-300 hover:brightness-125 hover:stroke-white active:brightness-95"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        handleSegmentClick(seg.id, seg.colorId, seg.simulationNodeTarget);
+                      }}
+                      onPointerEnter={(e) => {
+                        if (e.buttons === 1) {
+                          e.preventDefault();
+                          handleSegmentClick(seg.id, seg.colorId, seg.simulationNodeTarget);
+                        }
+                      }}
+                      onClick={() => handleSegmentClick(seg.id, seg.colorId, seg.simulationNodeTarget)}
+                    />
+
+                    {/* Numeric markers */}
+                    {showNumbers && !isColored && (
+                      <text
+                        x={seg.labelX}
+                        y={seg.labelY + 3.2}
+                        textAnchor="middle"
+                        className={`font-mono text-[8px] font-extrabold pointer-events-none transition-[fill,opacity] duration-300 select-none ${
+                          isMatchingSelectedColor 
+                            ? 'fill-[#00F0FF] scale-110' 
+                            : 'fill-[#4A4D52]'
+                        }`}
+                        style={{
+                          textShadow: isMatchingSelectedColor ? '0 0 4px rgba(0,240,255,0.4)' : 'none',
+                          opacity: isMatchingSelectedColor ? 1 : 0.45
+                        }}
+                      >
+                        {seg.colorId}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* Covalent ripples overlay layer */}
+            <g id="covalent-ripples-overlay">
+              {colorRipples.map(ripple => (
+                <circle
+                  key={ripple.id}
+                  cx={ripple.x}
+                  cy={ripple.y}
+                  r={4}
+                  className="pointer-events-none fill-none stroke-[2]"
+                  style={{
+                    stroke: ripple.color,
+                    animation: 'covalent-ripple 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards'
+                  }}
+                />
+              ))}
+            </g>
+          </svg>
+
+          {/* Victory Overlay - non-blocking HUD-style card */}
+          <AnimatePresence>
+            {stats.pct === 100 && (
+              <motion.div
+                initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 30, scale: 0.95 }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+                className={`absolute bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-[480px] p-4 border rounded-xl z-20 font-mono transition-all duration-700 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-md pointer-events-none ${
+                  melissaModeActive
+                    ? 'bg-[#1C1215]/90 border-pink-500/40 shadow-[0_0_35px_rgba(236,72,153,0.15)] text-pink-100'
+                    : 'bg-[#0C0D0E]/90 border-[#00F0FF]/30 text-white'
+                }`}
+              >
+                <div className="flex items-center justify-between border-b border-[#3C424A]/40 pb-2 mb-2 pointer-events-auto">
+                  <span className={`text-[8px] font-bold tracking-[0.2em] flex items-center gap-1.5 uppercase ${
+                    melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+                  }`}>
+                    <Sparkles className="w-3 h-3 animate-pulse" />
+                    .covalent resonance locked
+                  </span>
+                  <span className="text-[7.5px] border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 px-1.5 rounded-sm font-mono animate-pulse uppercase">
+                    100% stable
+                  </span>
+                </div>
+
+                <div className="text-left space-y-1 mb-3 pointer-events-auto">
+                  <h4 className={`text-[10px] font-extrabold tracking-widest uppercase ${melissaModeActive ? 'text-pink-300' : 'text-white'}`}>
+                    {activePuzzle.name}
+                  </h4>
+                  <p className="text-[8px] text-[#A9B2BC] leading-relaxed font-mono">
+                    {melissaModeActive ? (
+                      <span>
+                        Reflection complete: <span className="text-pink-300 font-bold">*self ≌ &this</span> has stabilized the lattice. Resonating beautifully in 4D/b-cont space.
+                      </span>
+                    ) : (
+                      <span>
+                        Systemic equilibrium established. Entropy minimized by <span className="text-[#00FF41] font-bold">{activePuzzle.entropyWeight}</span>. Projecting multi-axis hyper-rotation.
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                {/* Compact buttons row */}
+                <div className="flex gap-2.5 justify-end pointer-events-auto">
+                  <button
+                    onPointerDown={(e) => { e.stopPropagation(); handleReset(); }}
+                    className="px-3 py-1.5 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-[#2A2D30] rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all uppercase"
+                  >
+                    STABILIZE AGAIN
+                  </button>
+                  <button
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      const idx = puzzles.findIndex(p => p.id === activePuzzleId);
+                      const next = puzzles[(idx + 1) % puzzles.length];
+                      setActivePuzzleId(next.id);
+                      onAddLog(`[COLOR_PROJECTION] Switch manifold: ${next.name}.`, "system");
+                    }}
+                    className={`px-3 py-1.5 border rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all flex items-center gap-1 uppercase ${
+                      melissaModeActive
+                        ? 'bg-pink-500/20 text-pink-300 border-pink-400/40 hover:bg-pink-500/30'
+                        : 'bg-[#00F0FF]/20 text-[#00F0FF] hover:bg-[#00F0FF]/30 border-[#00F0FF]/40'
+                    }`}
+                  >
+                    <span>NEXT MANIFOLD</span>
+                    <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Thermodynamic Downtime Guide & Interactive Tutor overlay (Bottom Left) */}
+          {downtimeMode && (
+            <div 
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerMove={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              className={`absolute bottom-4 left-4 z-20 max-w-[280px] w-full p-3 rounded-xl border font-mono text-[9px] backdrop-blur-md transition-all duration-500 shadow-[0_8px_24px_rgba(0,0,0,0.6)] ${
+                melissaModeActive
+                  ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100 shadow-[inset_0_0_20px_rgba(236,72,153,0.05)]'
+                  : 'bg-[#1A1D20]/90 border-[#3C424A] text-white'
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-[#3C424A]/40 pb-2 mb-2">
+                <span className="text-[#E07A5F] font-black uppercase tracking-wider flex items-center gap-1.5 animate-pulse">
+                  <Flame className="w-3.5 h-3.5 text-[#E07A5F]" />
+                  Downtime Sandbox
+                </span>
+                <span className="text-[7px] text-[#8A949F] uppercase font-bold px-1.5 py-0.2 rounded border border-[#3C424A]">
+                  Active
+                </span>
+              </div>
+
+              {/* Tabs */}
+              <div className="flex border-b border-[#3C424A]/20 pb-1.5 mb-2 gap-2 text-[8px] font-bold">
+                <button
+                  onClick={() => setDowntimeTab('breathe')}
+                  className={`px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                    downtimeTab === 'breathe'
+                      ? 'bg-pink-500/10 text-pink-300 border border-pink-500/30'
+                      : 'text-[#8A949F] hover:text-white'
+                  }`}
+                >
+                  MEDITATION
+                </button>
+                <button
+                  onClick={() => setDowntimeTab('tutor')}
+                  className={`px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                    downtimeTab === 'tutor'
+                      ? 'bg-[#E07A5F]/15 text-[#E07A5F] border border-[#E07A5F]/30'
+                      : 'text-[#8A949F] hover:text-white'
+                  }`}
+                >
+                  VISUAL TUTOR
+                </button>
+              </div>
+
+              {downtimeTab === 'breathe' ? (
+                <div className="space-y-3 flex flex-col items-center py-1">
+                  {/* Glowing Breathing Circle */}
+                  <div className="relative w-14 h-14 flex items-center justify-center">
+                    <motion.div
+                      animate={{
+                        scale: [1, 1.6, 1],
+                        opacity: [0.3, 0.8, 0.3],
+                      }}
+                      transition={{
+                        duration: 5,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      className="absolute inset-0 rounded-full bg-pink-500/10 border border-pink-400/40 shadow-[0_0_15px_rgba(236,72,153,0.15)]"
+                    />
+                    <motion.div
+                      animate={{
+                        scale: [1, 1.25, 1],
+                      }}
+                      transition={{
+                        duration: 5,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      className="w-6 h-6 rounded-full bg-[#E07A5F]/20 border border-[#E07A5F]/60"
+                    />
+                  </div>
+                  <div className="text-center">
+                    <motion.p
+                      animate={{
+                        opacity: [0.4, 1, 0.4],
+                      }}
+                      transition={{
+                        duration: 5,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                      className="text-[8px] font-extrabold text-[#E07A5F] uppercase tracking-widest"
+                    >
+                      Inhale ... Exhale
+                    </motion.p>
+                    <p className="text-[7px] text-[#8A949F] mt-1 leading-normal">
+                      Relax and coordinate your clicks with the breathing ring. Let the Solfeggio tones soothe your mind.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1.5 text-[8px] text-[#A2A9B3] leading-relaxed">
+                  <div className="flex gap-1.5 items-start">
+                    <span className="text-[#00F0FF] font-extrabold">1.</span>
+                    <p>Rotate the 4D manifold using mouse click-drag to align overlapping geometry paths.</p>
+                  </div>
+                  <div className="flex gap-1.5 items-start border-t border-[#3C424A]/20 pt-1.5">
+                    <span className="text-[#00F0FF] font-extrabold">2.</span>
+                    <p>Select color <span className="text-[#E07A5F] font-bold">2, 5, or 7</span> from the bottom crystal tray to focus on Carbon Mass.</p>
+                  </div>
+                  <div className="flex gap-1.5 items-start border-t border-[#3C424A]/20 pt-1.5">
+                    <span className="text-[#00F0FF] font-extrabold">3.</span>
+                    <p>Click glowing Carbon wires on the canvas. High coherence unlocks harmonic drone soundscapes.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* BOTTOM: Glowing Color Crystal Palette Selector */}
+        <div className={`absolute bottom-0 inset-x-0 backdrop-blur border-t p-3 flex flex-col md:flex-row items-center justify-between gap-3 z-10 font-mono transition-colors duration-700 ${
+          melissaModeActive 
+            ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100 shadow-[0_-4px_30px_rgba(236,72,153,0.02)]' 
+            : 'bg-[#1D2024]/90 border-[#3C424A]'
+        }`}>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#E07A5F] animate-pulse"></span>
+            <span className="text-[8px] text-[#9CA3AF] uppercase">SPECTRAL TRACE</span>
+            
+            <button
+              onClick={handleAutofillColor}
+              className="px-2 py-0.5 bg-[#00F0FF]/15 text-[#00F0FF] hover:bg-[#00F0FF]/25 border border-[#00F0FF]/30 hover:border-[#00F0FF]/50 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase shadow-[0_0_8px_rgba(0,240,255,0.08)]"
+              title="Autofill current color"
+            >
+              <Sparkles className="w-2.5 h-2.5" />
+              <span>Autofill</span>
+            </button>
+
+            <button
+              onClick={() => {
+                const newState = !autoZenActive;
+                setAutoZenActive(newState);
+                onAddLog(newState ? "[AUTO_PLAY] Enabled color-projection auto play." : "[AUTO_PLAY] Disabled color-projection auto play.", "system");
+              }}
+              className={`px-2 py-0.5 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase border ${
+                autoZenActive
+                  ? 'bg-amber-400/20 text-amber-300 border-amber-400/40 hover:bg-amber-400/30'
+                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
+              }`}
+              title="Auto-play the lattice puzzle"
+            >
+              {autoZenActive ? <Pause className="w-2.5 h-2.5 animate-pulse" /> : <Play className="w-2.5 h-2.5" />}
+              <span>{autoZenActive ? 'Stop Auto' : 'Auto Play'}</span>
+            </button>
+
+            <button
+              onClick={() => {
+                const newState = !melissaModeActive;
+                setMelissaModeActive(newState);
+                onAddLog(newState 
+                  ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                  : "[0xŚW] Standard logic-projection model restored.", 
+                  newState ? "special" : "system"
+                );
+              }}
+              className={`px-2 py-0.5 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase border shadow-[0_0_12px_rgba(236,72,153,0.15)] ${
+                melissaModeActive
+                  ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-400/50 hover:from-pink-500/30 hover:to-amber-500/30'
+                  : 'bg-purple-500/10 text-purple-400 border-purple-500/30 hover:bg-purple-500/20'
+              }`}
+              title="Activate Melissa's Reflection Mode"
+            >
+              <Heart className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
+              <span>{melissaModeActive ? '0xŚW' : 'Reflect'}</span>
+            </button>
+          </div>
+
+          {/* Color crystal tray */}
+          <div className="flex flex-wrap gap-1 justify-center">
+            {COVALENT_COLORS.map((color) => {
+              const isSelected = color.id === selectedColorId;
+              const remainingCount = stats.remainingByColor[color.id] || 0;
+              const isFinished = remainingCount === 0;
+
+              return (
+                <button
+                  key={color.id}
+                  id={`crystal-btn-${color.id}`}
+                  onMouseEnter={() => {
+                    setActiveDefinition(`${color.name}: ${color.desc}`);
+                    if (definitionTimeoutRef.current) clearTimeout(definitionTimeoutRef.current);
+                  }}
+                  onMouseLeave={() => {
+                    definitionTimeoutRef.current = setTimeout(() => {
+                      setActiveDefinition(null);
+                    }, 1000); // 1s hide delay
+                  }}
+                  onClick={() => {
+                    setSelectedColorId(color.id);
+                    playChime(color.id);
+                    setActiveDefinition(`${color.name}: ${color.desc}`);
+                    if (definitionTimeoutRef.current) clearTimeout(definitionTimeoutRef.current);
+                    definitionTimeoutRef.current = setTimeout(() => {
+                      setActiveDefinition(null);
+                    }, 3000); // 3s display time
+                  }}
+                  className={`relative p-1.5 px-2 rounded border flex items-center space-x-1 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'text-white scale-105 font-bold z-10'
+                      : isFinished
+                        ? 'border-neutral-800 bg-[#121416] opacity-50 text-neutral-500'
+                        : 'border-[#3C424A] bg-[#222529] text-[#D1D5DB] hover:text-white hover:border-[#444]'
+                  }`}
+                  style={isSelected ? { borderColor: color.hex, boxShadow: `0 0 12px ${color.hex}40` } : {}}
+                >
+                  {/* Glowing Color circle indicator */}
+                  <div className={`w-3 h-3 rounded-full ${color.bgClass} flex items-center justify-center text-[7.5px] font-extrabold text-black select-none ${
+                    isSelected ? 'ring-1 ring-white ring-offset-1 ring-offset-[#2D3137]' : ''
+                  }`}>
+                    {color.id}
+                  </div>
+
+                  {/* Tiny Name label */}
+                  <span className="text-[8px] hidden md:inline">{color.name.split(' ')[1] || color.name}</span>
+                  
+                  {/* Dynamic sub-badge */}
+                  {isFinished ? (
+                    <CheckCircle2 className="w-2.5 h-2.5 text-[#00FF41]" />
+                  ) : (
+                    <span className={`text-[7px] px-0.5 rounded-sm ${
+                      isSelected ? 'bg-[#00F0FF]/25 text-[#00F0FF]' : 'bg-[#3C424A] text-[#9CA3AF]'
+                    }`}>
+                      {remainingCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="text-[7.5px] text-[#9CA3AF] tracking-widest hidden lg:block">
+            COH_SYNC: {stats.pct}%
+          </div>
+
+          {/* Active definition popup */}
+          <AnimatePresence>
+            {activeDefinition && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="absolute bottom-16 left-1/2 -translate-x-1/2 bg-[#222529]/95 backdrop-blur-md border border-[#00F0FF]/30 px-3 py-1.5 rounded shadow-[0_4px_12px_rgba(0,0,0,0.5)] text-[9px] text-[#E0E0E0] max-w-xs font-mono text-center z-20"
+              >
+                <div className="text-[#00F0FF] font-bold text-[8px] mb-0.5 uppercase">SYSTEM SPECTRUM DEFN</div>
+                <div>{activeDefinition}</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </main>
+
+      {/* CONFIGURATION PANEL (Right Drawer/Sidebar) */}
+      <aside className={`
+        fixed inset-y-0 right-0 z-30 w-[85%] sm:w-80 border-l flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
+        ${isConfigOpen && !is0xSWMode ? 'translate-x-0' : 'translate-x-full'}
+        lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
+        ${(!isConfigOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
+        ${melissaModeActive 
+          ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+          : 'bg-[#1D2024] border-[#3C424A]'}
+      `}>
+        {/* Header */}
+        <div className="flex items-center space-x-2 border-b border-[#3C424A] pb-3 mb-4">
+          <Sliders className="w-5 h-5 text-amber-400" />
+          <div>
+            <h2 className="text-xs font-extrabold text-[#E0E0E0] tracking-widest uppercase">.covalent CONFIGURATION</h2>
+            <p className="text-[8px] text-[#9CA3AF] uppercase">Projection Matrices, Audio, and Overlays</p>
+          </div>
+        </div>
+
+        {/* 3D/4D Hyper-Projection Controls (Same capacity as ProjectionManifoldView) */}
+        <div className="bg-[#222529] border border-[#3C424A] rounded p-3 space-y-3 mb-4">
+          <div className="flex justify-between items-center border-b border-[#3C424A] pb-1.5">
+            <span className="text-[9px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Sliders className="w-3.5 h-3.5 text-[#00F0FF]" />
+              HYPER-PROJECTION MANIFOLD
+            </span>
+            
+            <button
+              onClick={() => setIsRotating(!isRotating)}
+              className={`p-1 rounded text-[7.5px] font-bold border transition-all cursor-pointer ${
+                isRotating 
+                  ? 'bg-[#00FF41]/10 text-[#00FF41] border-[#00FF41]/40' 
+                  : 'bg-transparent text-[#9CA3AF] border-[#3C424A] hover:text-white'
+              }`}
+            >
+              {isRotating ? 'ROT_DRIFT_ON' : 'ROT_DRIFT_OFF'}
+            </button>
+          </div>
+
+          {/* Mode switch */}
+          <div className="grid grid-cols-2 gap-1">
+            {['3D_ISOMETRIC', '4D_HYPERPERSPECTIVE'].map((mode) => (
+              <button
+                key={mode}
+                onClick={() => {
+                  setProjectionMode(mode as any);
+                  onAddLog(`[COLOR_PROJECTION] Dimension projection updated: ${mode}`, "system");
+                }}
+                className={`py-1 rounded text-[7.5px] font-mono border transition-all cursor-pointer text-center ${
+                  projectionMode === mode
+                    ? 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/40'
+                    : 'bg-[#181A1D] text-[#9CA3AF] border-[#3C424A] hover:text-[#D1D5DB]'
+                }`}
+              >
+                {mode === '3D_ISOMETRIC' ? '3D ISOMETRIC' : '4D HYPER-PERS'}
+              </button>
+            ))}
+          </div>
+
+          {/* Euler Angle sliders */}
+          <div className="space-y-2 pt-1">
+            <div className="space-y-1">
+              <div className="flex justify-between text-[7px] text-[#666]">
+                <span>PITCH ROTATION (XY)</span>
+                <span className="text-[#BBB]">{angleXY.toFixed(2)} rad</span>
+              </div>
+              <input 
+                type="range" 
+                min="0" 
+                max={Math.PI * 2} 
+                step="0.05"
+                value={angleXY}
+                onChange={(e) => setAngleXY(parseFloat(e.target.value))}
+                className="w-full accent-[#00F0FF] bg-[#0C0D0E] h-1 rounded"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-[7px] text-[#666]">
+                <span>YAW ROTATION (XZ)</span>
+                <span className="text-[#BBB]">{angleXZ.toFixed(2)} rad</span>
+              </div>
+              <input 
+                type="range" 
+                min="0" 
+                max={Math.PI * 2} 
+                step="0.05"
+                value={angleXZ}
+                onChange={(e) => setAngleXZ(parseFloat(e.target.value))}
+                className="w-full accent-[#00F0FF] bg-[#0C0D0E] h-1 rounded"
+              />
+            </div>
+
+            {projectionMode === '4D_HYPERPERSPECTIVE' && (
+              <>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[7px] text-[#666]">
+                    <span>HYPER WARP LAYER (XW)</span>
+                    <span className="text-[#BBB]">{angleXW.toFixed(2)} rad</span>
+                  </div>
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max={Math.PI * 2} 
+                    step="0.05"
+                    value={angleXW}
+                    onChange={(e) => setAngleXW(parseFloat(e.target.value))}
+                    className="w-full accent-amber-400 bg-[#0C0D0E] h-1 rounded"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[7px] text-[#666]">
+                    <span>HYPER DEPTH PLANE (ZW)</span>
+                    <span className="text-[#BBB]">{angleZW.toFixed(2)} rad</span>
+                  </div>
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max={Math.PI * 2} 
+                    step="0.05"
+                    value={angleZW}
+                    onChange={(e) => setAngleZW(parseFloat(e.target.value))}
+                    className="w-full accent-purple-500 bg-[#0C0D0E] h-1 rounded"
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-[7px] text-[#666]">
+                <span>PERSPECTIVE ZOOM</span>
+                <span className="text-[#BBB]">{scale.toFixed(2)}x</span>
+              </div>
+              <input 
+                type="range" 
+                min="0.5" 
+                max="2.5" 
+                step="0.05"
+                value={scale}
+                onChange={(e) => setScale(parseFloat(e.target.value))}
+                className="w-full accent-[#00F0FF] bg-[#0C0D0E] h-1 rounded"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Ambient Settings */}
+        <div className="bg-[#141618] border border-[#202326] rounded p-3 space-y-3 mb-4">
+          <div className="flex justify-between items-center text-[9px] font-bold text-[#AAA] border-b border-[#2A2D30] pb-1.5">
+            <span>INTERFACE OVERLAYS</span>
+            <span className="text-[#666]">LAYERS</span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-[8.5px] text-[#888]">ORGANIC AUDIO SYNTH</span>
+            <button
+              onClick={handleToggleAudio}
+              className={`p-1 rounded border transition-all cursor-pointer ${
+                isAudioEnabled 
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/40'
+                  : 'bg-transparent text-[#666] border-[#2A2D30] hover:text-[#CCC]'
+              }`}
+            >
+              {isAudioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-[8.5px] text-[#888]">DUAL SIGNAL MUXING</span>
+            <button
+              onClick={() => {
+                const nextVal = !isDualSignalMuxed;
+                setIsDualSignalMuxed(nextVal);
+                if (nextVal) {
+                  onAddLog("[COLOR_PROJECTION] Dual Signal Muxing activated. Re-aligning interactive and ambient signals.", "special");
+                } else {
+                  onAddLog("[COLOR_PROJECTION] Dual Signal Muxing deactivated. Channels separated.", "system");
+                }
+                if (audioCtxRef.current) {
+                  audioCtxRef.current = null;
+                }
+              }}
+              className={`p-1 rounded border transition-all cursor-pointer ${
+                isDualSignalMuxed 
+                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/40'
+                  : 'bg-transparent text-[#666] border-[#2A2D30] hover:text-[#CCC]'
+              }`}
+            >
+              {isDualSignalMuxed ? <Sliders className="w-3.5 h-3.5 text-amber-400" /> : <Sliders className="w-3.5 h-3.5 text-gray-500" />}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button
+              onClick={() => setShowNumbers(!showNumbers)}
+              className={`py-1 px-1.5 rounded border text-[7.5px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                showNumbers
+                  ? 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/30'
+                  : 'bg-transparent text-[#555] border-[#2A2D30]'
+              }`}
+            >
+              {showNumbers ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+              <span>NUM_MARKERS</span>
+            </button>
+            <button
+              onClick={() => setShowAura(!showAura)}
+              className={`py-1 px-1.5 rounded border text-[7.5px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                showAura
+                  ? 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/30'
+                  : 'bg-transparent text-[#555] border-[#2A2D30]'
+              }`}
+            >
+              <Compass className="w-3 h-3" />
+              <span>ALIGN_AURA</span>
+            </button>
+          </div>
+
+          {/* Auto Zen Panel inside Settings */}
+          <div className="pt-2 border-t border-[#3C424A] space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="text-[8.5px] text-[#9CA3AF]">IDLE .covalent AUTO-ZEN DRIVER</span>
+              <button
+                onClick={() => setAutoZenActive(!autoZenActive)}
+                className={`px-2 py-0.5 rounded border text-[7.5px] font-bold transition-all cursor-pointer ${
+                  autoZenActive 
+                    ? 'bg-amber-400/20 text-amber-400 border-amber-400/40' 
+                    : 'bg-transparent text-[#9CA3AF] border-[#3C424A]'
+                }`}
+              >
+                {autoZenActive ? 'PAUSE' : 'RUN'}
+              </button>
+            </div>
+            
+            {autoZenActive && (
+              <div className="grid grid-cols-4 gap-1 pt-1">
+                {[0.5, 1, 2, 4].map(mult => (
+                  <button
+                    key={mult}
+                    onClick={() => {
+                      setCadenceMultiplier(mult);
+                      onAddLog(`[AUTO_ZEN] Cadence multiplier set to ${mult}x.`, "system");
+                    }}
+                    className={`py-1 rounded text-[7px] font-mono border cursor-pointer font-bold ${
+                      cadenceMultiplier === mult 
+                        ? 'bg-amber-400/25 text-amber-300 border-amber-400/50 shadow-[0_0_8px_rgba(251,191,36,0.15)]' 
+                        : 'bg-[#181A1D] text-[#9CA3AF] border-[#3C424A] hover:bg-[#222529] hover:text-[#E0E0E0]'
+                    }`}
+                  >
+                    {mult}x
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-auto pt-4 border-t border-[#3C424A]">
+          <button
+            onClick={handleResetCamera}
+            className="w-full py-1.5 bg-[#222529] text-[#D1D5DB] hover:text-white hover:bg-[#2D3137] border border-[#3C424A] rounded text-[8.5px] font-bold tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            <span>RESET VIEWPORT MATRIX</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* MOBILE BACKDROP FOR CONFIG PANEL */}
+      {isConfigOpen && (
+        <div 
+          onClick={() => setIsConfigOpen(false)}
+          className="fixed inset-0 bg-black/60 z-20 lg:hidden backdrop-blur-xs"
+        />
+      )}
+    </div>
+  );
+}

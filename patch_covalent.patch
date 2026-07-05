@@ -1,0 +1,29 @@
+--- src/components/CovalentColor.tsx
++++ src/components/CovalentColor.tsx
+@@ -1805,6 +1805,28 @@
+                 <span>SYNTHESIZE NEXT MANIFOLD [∞]</span>
+               </>
+             )}
+           </button>
++          
++          {/* I/O Import/Export */}
++          <div className="flex gap-2 mt-2">
++            <button
++              onClick={exportPuzzle}
++              className="flex-1 py-1.5 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-[#2A2D30] rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all uppercase flex justify-center items-center gap-1"
++            >
++              EXPORT JSON
++            </button>
++            <label className="flex-1 py-1.5 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-[#2A2D30] rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all uppercase flex justify-center items-center gap-1 text-center">
++              IMPORT JSON
++              <input
++                type="file"
++                accept=".json"
++                className="hidden"
++                onChange={importPuzzle}
++              />
++            </label>
++          </div>
+         </div>
+ 
+         {/* C<->Si Homeostatic Stabilizer (Tied into the actual simulation model) */}

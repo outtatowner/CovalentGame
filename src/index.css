@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --color-covalent-bg: #181A1D;
+  --color-covalent-card: #222529;
+  --color-covalent-aside: #1D2024;
+  --color-covalent-hover: #2D3137;
+  --color-covalent-border: #3C424A;
+  
+  --color-covalent-blue: #00F0FF;
+  --color-covalent-green: #00FF41;
+  --color-covalent-gold: #FFD700;
+  --color-covalent-red: #FF3131;
+  
+  --color-covalent-text: #E0E0E0;
+  --color-covalent-text-secondary: #D1D5DB;
+  --color-covalent-text-muted: #9CA3AF;
+  --color-covalent-text-tertiary: #B5BAC1;
+}
+
+body {
+  background-color: #181A1D;
+  color: #E0E0E0;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}

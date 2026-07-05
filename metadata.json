@@ -1,0 +1,8 @@
+{
+  "name": ".Covalent Game with Full Console",
+  "description": "The game arch is complete. Now the original architecture is to be refactored back into the UI for full prototype view.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
