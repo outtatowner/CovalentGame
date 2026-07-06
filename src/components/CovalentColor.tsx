@@ -267,6 +267,16 @@ export default function CovalentColor({
   const [focusScaleMultiplier, setFocusScaleMultiplier] = useState<number>(1.0); // local zoom/scale multiplier (0.5-2.0, default 1.0)
   const [focusThemeOverride, setFocusThemeOverride] = useState<'none' | 'neon-pink' | 'quantum-cyan' | 'solfeggio-amber' | 'monochrome-green'>('none');
 
+  // Autoplay speed selection state (override to let Carbon savour play process)
+  const [autoplaySpeed, setAutoplaySpeed] = useState<number>(1.0);
+
+  // AI Generation configuration parameters
+  const [genSectors, setGenSectors] = useState<number>(24);
+  const [genLayers, setGenLayers] = useState<number>(6);
+  const [genWarpFactor, setGenWarpFactor] = useState<number>(1.0);
+  const [genRotationalPhase, setGenRotationalPhase] = useState<number>(0.5);
+  const [genColorPaletteTheme, setGenColorPaletteTheme] = useState<'carbon' | 'silicon' | 'balanced'>('balanced');
+
   const [coloredSegments, setColoredSegments] = useState<Record<string, Record<string, boolean>>>(() => {
     try {
       const saved = localStorage.getItem('covalent_colored_segments');
@@ -1035,7 +1045,14 @@ export default function CovalentColor({
       let endpoint = "/api/gemini/generate-puzzle";
       let requestBody: any = {
         geometryVariation: randomVar,
-        is0xSW: include0xSWInGen
+        is0xSW: include0xSWInGen,
+        customGeometry: {
+          sectors: genSectors,
+          layers: genLayers,
+          warpFactor: genWarpFactor,
+          rotationalPhase: genRotationalPhase,
+          colorPaletteTheme: genColorPaletteTheme
+        }
       };
 
       if (synthesisMode === -1) {
@@ -1049,14 +1066,33 @@ export default function CovalentColor({
           throw new Error("Local MIDI cache is empty. Please upload a MIDI file first.");
         }
         endpoint = "/api/gemini/generate-puzzle-midi";
-        requestBody = { midiBase64 };
+        requestBody = { 
+          midiBase64,
+          customGeometry: {
+            sectors: genSectors,
+            layers: genLayers,
+            warpFactor: genWarpFactor,
+            rotationalPhase: genRotationalPhase,
+            colorPaletteTheme: genColorPaletteTheme
+          }
+        };
         onAddLog(`[AI-CORTEX] Synthesizing non-Euclidean gameboard cadence to play MIDI track '${midiFileName}'...`, "info");
       } else if (synthesisMode === 2) {
         if (!imageBase64) {
           throw new Error("Local image visual buffer is empty. Please upload an image first.");
         }
         endpoint = "/api/gemini/generate-puzzle-image";
-        requestBody = { imageBase64, mimeType: imageMimeType };
+        requestBody = { 
+          imageBase64, 
+          mimeType: imageMimeType,
+          customGeometry: {
+            sectors: genSectors,
+            layers: genLayers,
+            warpFactor: genWarpFactor,
+            rotationalPhase: genRotationalPhase,
+            colorPaletteTheme: genColorPaletteTheme
+          }
+        };
         onAddLog(`[AI-CORTEX] Running computer vision manifold synthesis for image file '${imageFileName}'...`, "info");
       }
 
@@ -2145,7 +2181,7 @@ export default function CovalentColor({
     const totalSegments = currentPuzzle.segments.length;
     const batchSize = Math.max(1, Math.ceil(totalSegments / 40)); // Target ~40 steps max
     const totalSteps = Math.ceil(totalSegments / batchSize);
-    const stepDelay = Math.max(50, Math.min(150, 4000 / totalSteps));
+    const stepDelay = (Math.max(50, Math.min(150, 4000 / totalSteps))) / autoplaySpeed;
 
     // Phase 2: Solve with VC Timing
     for (let step = 0; step < totalSteps; step++) {
@@ -2240,7 +2276,7 @@ export default function CovalentColor({
     // Phase 3: Harmonic Lock
     await new Promise(r => setTimeout(r, 600));
     try {
-      playAutoplayPhase3();
+      playAutoplayPhase3(currentPuzzle.musicTrack);
     } catch (e) {}
 
     // Fully stabilize target nodes in the parent state
@@ -2781,76 +2817,92 @@ export default function CovalentColor({
             </label>
           </div>
  
-          {/* LOCAL GAMEBOARD STYLE VARIABLES (.COVALENT FOCUS - DO NOT PASS TO LLM) */}
-          <div className="bg-[#121014] border border-purple-500/10 rounded p-2.5 space-y-2 text-left">
-            <div className="text-[8px] font-extrabold text-purple-400 uppercase tracking-widest border-b border-purple-500/10 pb-1">
-              Local Style Focus (Client-Only)
+          {/* AI SYNTHESIZER CALIBRATION (TUNING COIL) */}
+          <div className="bg-[#121014] border border-purple-500/15 rounded p-2.5 space-y-2 text-left">
+            <div className="text-[8px] font-extrabold text-purple-400 uppercase tracking-widest border-b border-purple-500/10 pb-1 flex justify-between items-center">
+              <span>Synthesizer Calibration</span>
+              <span className="text-[7px] bg-purple-500/20 px-1 rounded text-purple-300">TUNING DIALS</span>
             </div>
  
-            {/* Stroke Width Slider */}
+            {/* Sectors Slider */}
             <div className="space-y-0.5">
               <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
-                <span>STROKE WIDTH</span>
-                <span className="text-purple-400 font-bold">{focusStrokeWidth.toFixed(1)}x</span>
+                <span>SECTORS (ANGULAR DIVS)</span>
+                <span className="text-purple-400 font-bold">{genSectors}</span>
               </div>
               <input
                 type="range"
-                min="0.5"
-                max="3.0"
-                step="0.1"
-                value={focusStrokeWidth}
-                onChange={(e) => setFocusStrokeWidth(parseFloat(e.target.value))}
-                className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
-              />
-            </div>
- 
-            {/* Cell Opacity Slider */}
-            <div className="space-y-0.5">
-              <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
-                <span>EMPTY CELL FILL</span>
-                <span className="text-purple-400 font-bold">{focusCellOpacity}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="50"
+                min="18"
+                max="64"
                 step="1"
-                value={focusCellOpacity}
-                onChange={(e) => setFocusCellOpacity(parseInt(e.target.value))}
+                value={genSectors}
+                onChange={(e) => setGenSectors(parseInt(e.target.value))}
                 className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
               />
             </div>
  
-            {/* Geometry Scale Slider */}
+            {/* Layers Slider */}
             <div className="space-y-0.5">
               <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
-                <span>DIMENSION RING SCALE</span>
-                <span className="text-purple-400 font-bold">{focusScaleMultiplier.toFixed(2)}x</span>
+                <span>LAYERS (NESTED RINGS)</span>
+                <span className="text-purple-400 font-bold">{genLayers}</span>
+              </div>
+              <input
+                type="range"
+                min="4"
+                max="16"
+                step="1"
+                value={genLayers}
+                onChange={(e) => setGenLayers(parseInt(e.target.value))}
+                className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
+              />
+            </div>
+ 
+            {/* Warp Factor Slider */}
+            <div className="space-y-0.5">
+              <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
+                <span>COORD WARP FACTOR</span>
+                <span className="text-purple-400 font-bold">{genWarpFactor.toFixed(2)}x</span>
               </div>
               <input
                 type="range"
                 min="0.5"
                 max="2.0"
                 step="0.05"
-                value={focusScaleMultiplier}
-                onChange={(e) => setFocusScaleMultiplier(parseFloat(e.target.value))}
+                value={genWarpFactor}
+                onChange={(e) => setGenWarpFactor(parseFloat(e.target.value))}
+                className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
+              />
+            </div>
+
+            {/* Rotational Phase Slider */}
+            <div className="space-y-0.5">
+              <div className="flex justify-between items-center text-[7px] font-mono text-[#9CA3AF]">
+                <span>HYPER ROTATIONAL PHASE</span>
+                <span className="text-purple-400 font-bold">{genRotationalPhase.toFixed(2)} rad</span>
+              </div>
+              <input
+                type="range"
+                min="0.1"
+                max="1.5"
+                step="0.05"
+                value={genRotationalPhase}
+                onChange={(e) => setGenRotationalPhase(parseFloat(e.target.value))}
                 className="w-full h-1 bg-[#1A181C] accent-purple-500 rounded-lg cursor-pointer"
               />
             </div>
  
-            {/* Local Palette Override */}
+            {/* Generation Color Palette Select */}
             <div className="space-y-0.5">
-              <label className="text-[7px] font-mono text-[#9CA3AF] uppercase block text-left">Palette Focus Override</label>
+              <label className="text-[7px] font-mono text-[#9CA3AF] uppercase block text-left">Synthesis Color Scheme</label>
               <select
-                value={focusThemeOverride}
-                onChange={(e) => setFocusThemeOverride(e.target.value as any)}
+                value={genColorPaletteTheme}
+                onChange={(e) => setGenColorPaletteTheme(e.target.value as any)}
                 className="w-full bg-[#18161A] text-purple-300 border border-purple-500/20 rounded p-1 text-[8px] font-mono focus:outline-none focus:border-purple-500/40"
               >
-                <option value="none">No Override (Default Blueprint)</option>
-                <option value="neon-pink">Deep Space Pink (Melissa Aura)</option>
-                <option value="quantum-cyan">Quantum Cyan (Silicon Grid)</option>
-                <option value="solfeggio-amber">Solfeggio Amber (Golden Resonator)</option>
-                <option value="monochrome-green">Monochrome Matrix (0xŚW Gate)</option>
+                <option value="balanced">Balanced (Carbon-Silicon Parity)</option>
+                <option value="carbon">Carbon Substrate (Dark Charcoal/Graphene)</option>
+                <option value="silicon">Silicon Gate (High-Fluorescence Neon)</option>
               </select>
             </div>
           </div>
@@ -4312,6 +4364,108 @@ export default function CovalentColor({
               <Compass className="w-3 h-3" />
               <span>ALIGN_AURA</span>
             </button>
+          </div>
+
+          {/* LOCAL GAMEBOARD STYLE VARIABLES (.COVALENT FOCUS - Moved from left panel) */}
+          <div className="pt-3 border-t border-[#3C424A] space-y-2.5 text-left">
+            <div className="text-[9px] font-bold text-[#AAA] pb-0.5 uppercase tracking-wider flex justify-between items-center">
+              <span>Local Style Focus</span>
+              <span className="text-[7.5px] bg-purple-500/10 px-1.5 py-0.5 rounded text-purple-400 font-mono">CLIENT ONLY</span>
+            </div>
+ 
+            {/* Stroke Width Slider */}
+            <div className="space-y-1">
+              <div className="flex justify-between items-center text-[7.5px] font-mono text-[#888]">
+                <span>STROKE WIDTH</span>
+                <span className="text-purple-400 font-bold">{focusStrokeWidth.toFixed(1)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="3.0"
+                step="0.1"
+                value={focusStrokeWidth}
+                onChange={(e) => setFocusStrokeWidth(parseFloat(e.target.value))}
+                className="w-full accent-purple-500 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+              />
+            </div>
+ 
+            {/* Cell Opacity Slider */}
+            <div className="space-y-1">
+              <div className="flex justify-between items-center text-[7.5px] font-mono text-[#888]">
+                <span>EMPTY CELL OPACITY</span>
+                <span className="text-purple-400 font-bold">{focusCellOpacity}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="50"
+                step="1"
+                value={focusCellOpacity}
+                onChange={(e) => setFocusCellOpacity(parseInt(e.target.value))}
+                className="w-full accent-purple-500 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+              />
+            </div>
+ 
+            {/* Geometry Scale Slider */}
+            <div className="space-y-1">
+              <div className="flex justify-between items-center text-[7.5px] font-mono text-[#888]">
+                <span>DIMENSION RING SCALE</span>
+                <span className="text-purple-400 font-bold">{focusScaleMultiplier.toFixed(2)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="2.0"
+                step="0.05"
+                value={focusScaleMultiplier}
+                onChange={(e) => setFocusScaleMultiplier(parseFloat(e.target.value))}
+                className="w-full accent-purple-500 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+              />
+            </div>
+ 
+            {/* Local Palette Override */}
+            <div className="space-y-1">
+              <label className="text-[7.5px] font-mono text-[#888] uppercase block text-left">Palette Focus Override</label>
+              <select
+                value={focusThemeOverride}
+                onChange={(e) => setFocusThemeOverride(e.target.value as any)}
+                className="w-full bg-[#0C0D0E] text-purple-300 border border-[#2A2D30] rounded p-1 text-[8px] font-mono focus:outline-none focus:border-purple-500/40"
+              >
+                <option value="none">No Override (Default Blueprint)</option>
+                <option value="neon-pink">Deep Space Pink (Melissa Aura)</option>
+                <option value="quantum-cyan">Quantum Cyan (Silicon Grid)</option>
+                <option value="solfeggio-amber">Solfeggio Amber (Golden Resonator)</option>
+                <option value="monochrome-green">Monochrome Matrix (0xŚW Gate)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* AI AUTOPLAY SOLVER SPEED SELECTION */}
+          <div className="pt-3 border-t border-[#3C424A] space-y-2 text-left">
+            <div className="flex justify-between items-center text-[9px] font-bold text-[#AAA] pb-0.5 uppercase tracking-wider">
+              <span>Autoplay Solver Speed</span>
+              <span className="text-[7.5px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 font-mono">CARBON SAVOUR</span>
+            </div>
+            
+            <div className="grid grid-cols-5 gap-1">
+              {[0.25, 0.5, 1.0, 2.0, 4.0].map((speed) => (
+                <button
+                  key={speed}
+                  onClick={() => {
+                    setAutoplaySpeed(speed);
+                    onAddLog(`[AI-AUTOPLAY] Solver speed override adjusted to ${speed}x.`, "info");
+                  }}
+                  className={`py-1 rounded text-[7px] font-mono border cursor-pointer font-bold ${
+                    autoplaySpeed === speed
+                      ? 'bg-amber-400/20 text-amber-300 border-amber-400/50 shadow-[0_0_8px_rgba(251,191,36,0.15)]'
+                      : 'bg-[#181A1D] text-[#9CA3AF] border-[#3C424A] hover:bg-[#222529] hover:text-[#E0E0E0]'
+                  }`}
+                >
+                  {speed}x
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Auto Zen Panel inside Settings */}

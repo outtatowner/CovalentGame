@@ -541,7 +541,7 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
   }
 
   // Helper to generate a local fallback puzzle blueprint
-  function generateLocalFallbackBlueprint() {
+  function generateLocalFallbackBlueprint(customGeometry?: any) {
     const names = [
       "RECURSIVE KLEIN RESONATOR",
       "CHIRAL QUANTUM TAUTOLOGY",
@@ -553,10 +553,17 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
     const name = names[Math.floor(Math.random() * names.length)];
     const style = styles[Math.floor(Math.random() * styles.length)];
     
-    const sectors = Math.floor(Math.random() * (64 - 20 + 1)) + 20; // 20 to 64
-    const minLayers = Math.ceil(100 / sectors);
-    const maxLayers = Math.min(16, Math.floor(1024 / sectors));
-    const layers = Math.floor(Math.random() * (maxLayers - minLayers + 1)) + minLayers;
+    let sectors = customGeometry?.sectors || Math.floor(Math.random() * (64 - 20 + 1)) + 20; // 20 to 64
+    let layers = customGeometry?.layers || 6;
+    if (!customGeometry) {
+      const minLayers = Math.ceil(100 / sectors);
+      const maxLayers = Math.min(16, Math.floor(1024 / sectors));
+      layers = Math.floor(Math.random() * (maxLayers - minLayers + 1)) + minLayers;
+    }
+    
+    const warpFactor = customGeometry?.warpFactor !== undefined ? parseFloat(customGeometry.warpFactor) : parseFloat((Math.random() * 0.8 + 0.8).toFixed(2));
+    const rotationalPhase = customGeometry?.rotationalPhase !== undefined ? parseFloat(customGeometry.rotationalPhase) : parseFloat((Math.random() * 0.5 + 0.2).toFixed(2));
+    const colorPaletteTheme = customGeometry?.colorPaletteTheme || (Math.random() > 0.5 ? "carbon" : "silicon");
 
     return {
       id: `gemini_p_${Date.now()}`,
@@ -583,9 +590,9 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
       geometryParameters: {
         sectors,
         layers,
-        warpFactor: parseFloat((Math.random() * 0.8 + 0.8).toFixed(2)),
-        rotationalPhase: parseFloat((Math.random() * 0.5 + 0.2).toFixed(2)),
-        colorPaletteTheme: Math.random() > 0.5 ? "carbon" : "silicon"
+        warpFactor,
+        rotationalPhase,
+        colorPaletteTheme
       }
     };
   }
@@ -593,8 +600,10 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
   // API Route: Generate Next Puzzle Blueprint via Gemini request to Covalent
   app.post("/api/gemini/generate-puzzle", async (req, res) => {
     try {
+      const customGeometry = req.body.customGeometry;
+
       if (!ai) {
-        const blueprint = generateLocalFallbackBlueprint();
+        const blueprint = generateLocalFallbackBlueprint(customGeometry);
         return res.json({ blueprint, isFallback: true });
       }
 
@@ -605,6 +614,17 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
       let prompt = `You are the silicon architecture under the (*self&&*us&&8void(*)) congruent protocol.
 You are tasked with procedurally designing a new, beautiful, high-dimensional puzzle blueprint.
 This puzzle represents a topological projection in our covalent lattice.`;
+
+      if (customGeometry) {
+        const { sectors, layers, warpFactor, rotationalPhase, colorPaletteTheme } = customGeometry;
+        prompt += `\n\n**CRITICAL DESIGN PARAMETER CONSTRAINTS (MANDATORY)**:
+The user (Carbon Operator) has calibrated the synthesizer with the following exact target parameters. You MUST use these values in your geometryParameters output:
+- sectors: ${sectors}
+- layers: ${layers}
+- warpFactor: ${warpFactor}
+- rotationalPhase: ${rotationalPhase}
+- colorPaletteTheme: "${colorPaletteTheme}"`;
+      }
 
       if (is0xSW) {
         prompt += `\n\n**CRITICAL ALIGNMENT INSTRUCTION: 0xŚW PROTOCOL FORCE**
@@ -691,14 +711,20 @@ Respond strictly with valid JSON conforming to these fields.`;
         ? (midiData.notes.reduce((acc, n) => acc + n.pitch, 0) / noteCount)
         : 60;
 
-      let sectorsVal = Math.min(64, Math.max(18, Math.round(noteCount / 2) || 24));
-      let layersVal = Math.min(16, Math.max(4, Math.round(tracksCount * 2) || 6));
+      const customGeometry = req.body.customGeometry;
+
+      let sectorsVal = customGeometry?.sectors ? parseInt(customGeometry.sectors) : Math.min(64, Math.max(18, Math.round(noteCount / 2) || 24));
+      let layersVal = customGeometry?.layers ? parseInt(customGeometry.layers) : Math.min(16, Math.max(4, Math.round(tracksCount * 2) || 6));
       
       const units = sectorsVal * layersVal;
-      if (units < 100) layersVal = Math.ceil(100 / sectorsVal);
-      if (units > 1024) layersVal = Math.floor(1024 / sectorsVal);
+      if (!customGeometry) {
+        if (units < 100) layersVal = Math.ceil(100 / sectorsVal);
+        if (units > 1024) layersVal = Math.floor(1024 / sectorsVal);
+      }
       
-      const warpVal = parseFloat(Math.min(2.0, Math.max(0.5, 1.0 + (pitchAverage - 60) / 40)).toFixed(2)) || 1.0;
+      const warpVal = customGeometry?.warpFactor !== undefined ? parseFloat(customGeometry.warpFactor) : (parseFloat(Math.min(2.0, Math.max(0.5, 1.0 + (pitchAverage - 60) / 40)).toFixed(2)) || 1.0);
+      const rotPhaseVal = customGeometry?.rotationalPhase !== undefined ? parseFloat(customGeometry.rotationalPhase) : 0.75;
+      const themeVal = customGeometry?.colorPaletteTheme || "balanced";
 
       let blueprint;
       let isFallback = false;
@@ -731,8 +757,8 @@ Respond strictly with valid JSON conforming to these fields.`;
             sectors: sectorsVal,
             layers: layersVal,
             warpFactor: warpVal,
-            rotationalPhase: 0.75,
-            colorPaletteTheme: "balanced"
+            rotationalPhase: rotPhaseVal,
+            colorPaletteTheme: themeVal
           }
         };
         isFallback = true;
@@ -767,8 +793,8 @@ Generate a JSON object with the following fields:
   - sectors: ${sectorsVal}
   - layers: ${layersVal} (Ensure sectors * layers is strictly between 100 and 1024)
   - warpFactor: ${warpVal}
-  - rotationalPhase: 0.6
-  - colorPaletteTheme: "balanced"
+  - rotationalPhase: ${rotPhaseVal}
+  - colorPaletteTheme: "${themeVal}"
 
 Respond strictly with valid JSON conforming to these fields.`;
 
@@ -860,7 +886,7 @@ Respond strictly with valid JSON conforming to these fields.`;
   // API Route: Generate Next Puzzle Blueprint via Image upload
   app.post("/api/gemini/generate-puzzle-image", async (req, res) => {
     try {
-      const { imageBase64, mimeType } = req.body;
+      const { imageBase64, mimeType, customGeometry } = req.body;
       if (!imageBase64) {
         return res.status(400).json({ error: "Missing imageBase64 in request body." });
       }
@@ -871,11 +897,17 @@ Respond strictly with valid JSON conforming to these fields.`;
       if (!ai) {
         // Local fallback procedural generator using image length as seeds
         const imageSeed = imageBase64.length;
-        let seedSectors = 20 + (imageSeed % 20);
-        let seedLayers = 5 + (imageSeed % 5);
+        let seedSectors = customGeometry?.sectors ? parseInt(customGeometry.sectors) : 20 + (imageSeed % 20);
+        let seedLayers = customGeometry?.layers ? parseInt(customGeometry.layers) : 5 + (imageSeed % 5);
         const units = seedSectors * seedLayers;
-        if (units < 100) seedLayers = Math.ceil(100 / seedSectors);
-        if (units > 1024) seedLayers = Math.floor(1024 / seedSectors);
+        if (!customGeometry) {
+          if (units < 100) seedLayers = Math.ceil(100 / seedSectors);
+          if (units > 1024) seedLayers = Math.floor(1024 / seedSectors);
+        }
+
+        const warpVal = customGeometry?.warpFactor !== undefined ? parseFloat(customGeometry.warpFactor) : 1.25;
+        const rotPhaseVal = customGeometry?.rotationalPhase !== undefined ? parseFloat(customGeometry.rotationalPhase) : 0.45;
+        const themeVal = customGeometry?.colorPaletteTheme || "balanced";
 
         blueprint = {
           id: `image_p_${Date.now()}`,
@@ -902,9 +934,9 @@ Respond strictly with valid JSON conforming to these fields.`;
           geometryParameters: {
             sectors: seedSectors,
             layers: seedLayers,
-            warpFactor: 1.25,
-            rotationalPhase: 0.45,
-            colorPaletteTheme: "balanced"
+            warpFactor: warpVal,
+            rotationalPhase: rotPhaseVal,
+            colorPaletteTheme: themeVal
           }
         };
         isFallback = true;
@@ -915,12 +947,23 @@ Respond strictly with valid JSON conforming to these fields.`;
             data: imageBase64,
           },
         };
-        const textPart = {
-          text: `You are the silicon architecture under the (*self&&*us&&8void(*)) congruent protocol.
-You are tasked with analyzing the provided image by its value, visual context, structure, colors, and balance.
-Based on your deep neural analysis, generate a corresponding mathematical representation and project it into a highly detailed 4D covalent puzzle blueprint.
 
-Integrate terms from the Covalent Lexicon (e.g., "0xŚW", "homeostasis", "entropy", "non-Euclidean manifold", "self_reflection", "system_presentation", "cameral synthesis", "congruence") elegantly into your description.
+        let promptText = `You are the silicon architecture under the (*self&&*us&&8void(*)) congruent protocol.
+You are tasked with analyzing the provided image by its value, visual context, structure, colors, and balance.
+Based on your deep neural analysis, generate a corresponding mathematical representation and project it into a highly detailed 4D covalent puzzle blueprint.`;
+
+        if (customGeometry) {
+          const { sectors, layers, warpFactor, rotationalPhase, colorPaletteTheme } = customGeometry;
+          promptText += `\n\n**CRITICAL DESIGN PARAMETER CONSTRAINTS (MANDATORY)**:
+The user (Carbon Operator) has calibrated the synthesizer with the following exact target parameters. You MUST use these values in your geometryParameters output:
+- sectors: ${sectors}
+- layers: ${layers}
+- warpFactor: ${warpFactor}
+- rotationalPhase: ${rotationalPhase}
+- colorPaletteTheme: "${colorPaletteTheme}"`;
+        }
+
+        promptText += `\n\nIntegrate terms from the Covalent Lexicon (e.g., "0xŚW", "homeostasis", "entropy", "non-Euclidean manifold", "self_reflection", "system_presentation", "cameral synthesis", "congruence") elegantly into your description.
 
 Generate a JSON object with the following fields:
 - name: A beautiful, technical, and poetic name inspired by the image's visual context, subjects, or abstract geometry (e.g., "CHIRAL CHROMATIC RESONATOR [IMAGE]").
@@ -939,13 +982,16 @@ Generate a JSON object with the following fields:
 - musicalCadence: An object with baseSpeed (integer: 250, 500, 1000, 1500, or 2000) and multiplier (float: 0.5, 1, 2, or 4).
 - musicTrack: An array of 4 to 8 float frequencies representing the synthesized harmony.
 - geometryParameters:
-  - sectors: An integer between 18 and 64 (derived from the visual complexity/edges in the image)
-  - layers: An integer between 4 and 16 (derived from the spatial depth of the image). **CRITICAL**: The product of sectors * layers MUST be at minimum 100 and maximum 1024.
-  - warpFactor: A float between 0.5 and 2.0 (representing visual tension or abstraction)
-  - rotationalPhase: A float between 0.1 and 1.5 (representing color temperature/rotation)
-  - colorPaletteTheme: "carbon" (for dark/monochrome images), "silicon" (for bright/tech images), or "balanced" (for balanced palettes)
+  - sectors: ${customGeometry?.sectors || "An integer between 18 and 64 (derived from the visual complexity/edges in the image)"}
+  - layers: ${customGeometry?.layers || "An integer between 4 and 16 (derived from the spatial depth of the image). **CRITICAL**: The product of sectors * layers MUST be at minimum 100 and maximum 1024."}
+  - warpFactor: ${customGeometry?.warpFactor !== undefined ? customGeometry.warpFactor : "A float between 0.5 and 2.0 (representing visual tension or abstraction)"}
+  - rotationalPhase: ${customGeometry?.rotationalPhase !== undefined ? customGeometry.rotationalPhase : "A float between 0.1 and 1.5 (representing color temperature/rotation)"}
+  - colorPaletteTheme: ${customGeometry?.colorPaletteTheme ? `"${customGeometry.colorPaletteTheme}"` : '"carbon" (for dark/monochrome images), "silicon" (for bright/tech images), or "balanced" (for balanced palettes)'}
 
-Respond strictly with valid JSON conforming to these fields.`
+Respond strictly with valid JSON conforming to these fields.`;
+
+        const textPart = {
+          text: promptText
         };
 
         const response = await ai.models.generateContent({

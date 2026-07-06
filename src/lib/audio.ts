@@ -116,26 +116,78 @@ export const playAutoplayPhase2Note = (diff: number) => {
   osc.stop(ctx.currentTime + duration);
 };
 
-export const playAutoplayPhase3 = () => {
+export const playAutoplayPhase3 = (customHarmonics?: number[]) => {
   const { ctx, master } = getAudioContext();
   if (ctx.state === 'suspended') ctx.resume();
   
-  // Harmonic Lock: deep sub-bass resolution
-  const freqs = [65.41, 98.00, 130.81, 196.00, 261.63]; // C Major sub-bass chord
-  
-  freqs.forEach((freq, i) => {
+  // Harmonic Lock: deep sub-bass resolution and majestic ambient chord expansion
+  let baseFreqs = customHarmonics && customHarmonics.length > 0 
+    ? customHarmonics 
+    : [264.00, 316.80, 396.00, 528.00, 639.00];
+
+  // We construct a massive, multi-dimensional holographic harmonic field!
+  const soundEvents: { freq: number; type: 'sine' | 'triangle'; delay: number; duration: number; volume: number }[] = [];
+
+  // 1. Root/Sub-bass anchor layer (Deep ground support)
+  baseFreqs.forEach((freq, idx) => {
+    const subFreq = freq / 4; // Bring to sub-bass range (e.g. 264 / 4 = 66Hz)
+    if (subFreq >= 20 && subFreq <= 180) {
+      soundEvents.push({
+        freq: subFreq,
+        type: 'sine',
+        delay: idx * 0.3,
+        duration: 6.0,
+        volume: 0.25
+      });
+    }
+  });
+
+  // 2. Resonant mid-harmony layer (The heart of the gameboard)
+  baseFreqs.forEach((freq, idx) => {
+    soundEvents.push({
+      freq: freq,
+      type: 'triangle',
+      delay: idx * 0.15 + 0.4,
+      duration: 5.0,
+      volume: 0.12
+    });
+  });
+
+  // 3. Shimmering high-overtone layer (Celestial sparkles, signaling homeostasis)
+  baseFreqs.forEach((freq, idx) => {
+    soundEvents.push({
+      freq: freq * 2, // First overtone (Octave above)
+      type: 'sine',
+      delay: idx * 0.12 + 0.8,
+      duration: 4.5,
+      volume: 0.08
+    });
+    soundEvents.push({
+      freq: freq * 3, // Perfect fifth / third overtone
+      type: 'sine',
+      delay: idx * 0.1 + 1.2,
+      duration: 3.5,
+      volume: 0.04
+    });
+  });
+
+  // Play all constructed synthesizer voices with nice smooth envelope fades!
+  soundEvents.forEach((ev) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = freq;
     
-    gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.5);
-    gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + i * 0.5 + 1);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.5 + 5);
+    osc.type = ev.type;
+    osc.frequency.setValueAtTime(ev.freq, ctx.currentTime);
+    
+    // Smooth Attack-Decay-Sustain-Release envelope
+    gain.gain.setValueAtTime(0, ctx.currentTime + ev.delay);
+    gain.gain.linearRampToValueAtTime(ev.volume, ctx.currentTime + ev.delay + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + ev.delay + ev.duration);
     
     osc.connect(gain);
     gain.connect(master!);
-    osc.start(ctx.currentTime + i * 0.5);
-    osc.stop(ctx.currentTime + i * 0.5 + 5);
+    
+    osc.start(ctx.currentTime + ev.delay);
+    osc.stop(ctx.currentTime + ev.delay + ev.duration);
   });
 };
