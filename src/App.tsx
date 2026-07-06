@@ -30,6 +30,7 @@ import { LambdaNode, TerminalLine, Synapse, DataPacket, SystemTelemetry } from '
 import CovalentColor from './components/CovalentColor';
 import { CovalentLanguageContext, toCovalentGlyphs } from './lib/covalent-lang';
 import CovalentTutor from './components/CovalentTutor';
+import { TEST_HARNESS_CASES, TestHarnessCase } from './lib/test-harness-cases';
 
 // Admin panel views
 import ProjectionManifoldView from './components/ProjectionManifoldView';
@@ -91,6 +92,22 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [systemIntegrity, setSystemIntegrity] = useState<number>(94.5);
   const [vcDiff, setVcDiff] = useState<number>(0.1);
+  const [highlightedPanelId, setHighlightedPanelId] = useState<string | null>(null);
+  const [melissaModeActive, setMelissaModeActive] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_melissa_mode');
+      return saved !== 'false'; // default to true
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_melissa_mode', String(melissaModeActive));
+    } catch {}
+  }, [melissaModeActive]);
+
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -158,6 +175,99 @@ export default function App() {
       return [...pruned, { text, type, timestamp: timeStr }];
     });
   }, []);
+
+  const handleLoadTestCase = useCallback((tc: TestHarnessCase) => {
+    if (!tc.targetUI) return;
+
+    addTerminalLog(`[TEST_RUNNER] Initiating use case execution for test case: '${tc.name}'`, 'system');
+
+    const target = tc.targetUI;
+    if (['lattice', 'projection', 'carbon', 'wasm', 'terminal', 'benchmark'].includes(target)) {
+      // It's a top-level admin tab
+      addTerminalLog(`[TEST_RUNNER] Switching active admin viewport to tab: '${target}'`, 'success');
+      setAdminTab(target);
+    } else {
+      // It's a panel/subsystem inside the dashboard tab
+      addTerminalLog(`[TEST_RUNNER] Aligning workspace view. Routing dashboard focus to panel: '${target}'`, 'success');
+      setAdminTab('dashboard');
+      setHighlightedPanelId(target);
+      
+      // Scroll to panel after a tiny delay so the DOM has rendered the tab switch
+      setTimeout(() => {
+        const idMap: Record<string, string> = {
+          IdentityRegistry: 'panel-identity-registry',
+          SNaNValidator: 'panel-snan-validator',
+          SecretumDb: 'panel-secretum-db',
+          UserSeedLedger: 'panel-user-seed-ledger',
+          SiphonCantilever: 'panel-siphon-cantilever',
+          DeTrigono: 'panel-de-trigono',
+          FontanaEngine: 'panel-fontana-engine',
+          CovalentTutor: 'panel-covalent-tutor'
+        };
+        const elementId = idMap[target];
+        if (elementId) {
+          const el = document.getElementById(elementId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }, 150);
+
+      // Reset the highlight after 4 seconds
+      setTimeout(() => {
+        setHighlightedPanelId(prev => prev === target ? null : prev);
+      }, 4000);
+    }
+
+    // Apply the simulation parameters to the live state to represent the test scenario
+    if (tc.parameters) {
+      addTerminalLog(`[TEST_RUNNER] Simulating telemetry parameters: NodeSize=${tc.parameters.nodeSize}, Mass=${tc.parameters.customMass}kg, d=${tc.parameters.customD}, Noise=${tc.parameters.customNoise}`, 'system');
+      
+      // Update nodes list to reflect node size of test case
+      setNodes(prev => {
+        const base = generateCovalentGameNodes();
+        let list = [...prev];
+        if (tc.parameters.nodeSize !== prev.length) {
+          // Adjust count up or down
+          if (tc.parameters.nodeSize < prev.length) {
+            list = prev.slice(0, tc.parameters.nodeSize);
+          } else {
+            const diff = tc.parameters.nodeSize - prev.length;
+            for (let i = 0; i < diff; i++) {
+              list.push({
+                id: `NODE_SIM_${Date.now()}_${i}`,
+                name: `Simulated Node ${prev.length + i + 1}`,
+                dimension: Math.floor(Math.random() * 4) + 1,
+                mass: tc.parameters.customMass,
+                theta: 0.85,
+                x: 50 + (Math.random() - 0.5) * 30,
+                y: 50 + (Math.random() - 0.5) * 30,
+                status: tc.parameters.customNoise > 0.4 ? 'crisis' : 'stabilized',
+                entropy: tc.parameters.customNoise / 2,
+                griefSubsidy: 0.0,
+                reflexCertainty: 1.0 - (tc.parameters.customNoise / 2)
+              });
+            }
+          }
+        }
+        
+        // Map common parameters
+        return list.map(n => ({
+          ...n,
+          mass: tc.parameters.customMass,
+          entropy: Math.min(0.99, Math.max(0.01, tc.parameters.customNoise / 2)),
+          reflexCertainty: Math.min(0.99, Math.max(0.01, 1.0 - tc.parameters.customNoise / 2)),
+          status: tc.parameters.customNoise > 0.4 ? 'crisis' : 'stabilized'
+        }));
+      });
+
+      // Update timing calibration
+      setVcDiff(tc.parameters.customNoise);
+    }
+
+    addTerminalLog(`[TEST_RUNNER] Use case check completed. [100% SOUNDNESS GUARANTEED].`, 'success');
+  }, [addTerminalLog]);
+
 
   const handleUpdateNode = useCallback((updatedNode: LambdaNode) => {
     setNodes(prev => prev.map(n => n.id === updatedNode.id ? updatedNode : n));
@@ -415,17 +525,35 @@ export default function App() {
 
   return (
     <CovalentLanguageContext.Provider value={{ covMode, setCovMode }}>
-      <div className="h-dvh w-full bg-[#181A1D] text-[#E0E0E0] font-sans flex flex-col overflow-hidden antialiased selection:bg-[#00F0FF]/30">
+      <div className={`h-dvh w-full text-[#E0E0E0] font-sans flex flex-col overflow-hidden antialiased transition-colors duration-500 selection:bg-pink-500/30 ${
+        melissaModeActive ? 'bg-[#0F0D0E]' : 'bg-[#181A1D]'
+      }`}>
         
         {/* GLOBAL NAVIGATION HEADER */}
-        <header className="h-12 sm:h-16 border-b border-[#3C424A] bg-[#1D2024] flex items-center justify-between px-2 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50">
+        <header className={`h-12 sm:h-16 border-b flex items-center justify-between px-2 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50 transition-colors duration-500 ${
+          melissaModeActive 
+            ? 'border-pink-950/40 bg-[#140F11]' 
+            : 'border-[#3C424A] bg-[#1D2024]'
+        }`}>
           <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-[#141618] border border-[#00F0FF]/30 flex items-center justify-center shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]">
-              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#00F0FF] animate-pulse" />
+            <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
+              melissaModeActive
+                ? 'bg-[#2A151B] border border-pink-500/40 shadow-[inset_0_0_12px_rgba(236,72,153,0.15)]'
+                : 'bg-[#141618] border border-[#00F0FF]/30 shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]'
+            }`}>
+              <Sparkles className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors duration-500 ${
+                melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+              } animate-pulse`} />
             </div>
             <div>
               <h1 className="text-xs sm:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1.5">
-                .covalent <span className={`text-[10px] px-1.5 py-0.5 rounded border ${isGameMode ? 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'}`}>
+                .covalent <span className={`text-[10px] px-1.5 py-0.5 rounded border transition-all duration-500 ${
+                  isGameMode 
+                    ? melissaModeActive
+                      ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
+                      : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20'
+                    : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+                }`}>
                   {isGameMode ? "GAME ACTIVE" : "ADMIN PORTAL"}
                 </span>
               </h1>
@@ -442,7 +570,9 @@ export default function App() {
                 onClick={() => setCovMode(!covMode)}
                 className={`p-2 rounded-lg border transition-all ${
                   covMode
-                    ? 'bg-[#00F0FF]/20 border-[#00F0FF]/40 text-[#00F0FF]'
+                    ? melissaModeActive
+                      ? 'bg-pink-500/20 border-pink-500/40 text-pink-400'
+                      : 'bg-[#00F0FF]/20 border-[#00F0FF]/40 text-[#00F0FF]'
                     : 'bg-[#141618] border-[#3C424A] text-[#9CA3AF] hover:text-white'
                 }`}
                 title="Toggle Language"
@@ -451,12 +581,16 @@ export default function App() {
               </button>
             )}
             <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden xs:inline">CONSOLE MODE:</span>
-            <div className="bg-[#141618] border border-[#3C424A] p-0.5 rounded-lg flex items-center shadow-inner">
+            <div className={`border p-0.5 rounded-lg flex items-center shadow-inner transition-colors duration-500 ${
+              melissaModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
+            }`}>
               <button
                 onClick={() => setIsGameMode(true)}
                 className={`px-3 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   isGameMode 
-                    ? 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
+                    ? melissaModeActive
+                      ? 'bg-pink-500 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
+                      : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
                     : 'text-[#9CA3AF] hover:text-white'
                 }`}
               >
@@ -476,21 +610,23 @@ export default function App() {
           </div>
 
         {/* Global Stats */}
-        <div className="hidden lg:flex items-center space-x-6 font-mono text-[10px] bg-[#141618] px-4 py-2 rounded-lg border border-[#3C424A]">
+        <div className={`hidden lg:flex items-center space-x-6 font-mono text-[10px] px-4 py-2 rounded-lg border transition-all duration-500 ${
+          melissaModeActive ? 'bg-[#1B1114] border-pink-900/30' : 'bg-[#141618] border-[#3C424A]'
+        }`}>
           <div className="flex flex-col">
             <span className="text-[#9CA3AF] text-[8px] uppercase">Identity</span>
             <span className="text-pink-400 font-bold">MELISSA_*self_0xŚW</span>
           </div>
-          <div className="h-6 w-[1px] bg-[#3C424A]"></div>
+          <div className={`h-6 w-[1px] transition-colors duration-500 ${melissaModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
           <div className="flex flex-col">
             <span className="text-[#9CA3AF] text-[8px] uppercase">Node Integrity</span>
             <span className="text-[#00FF41] font-bold">{systemIntegrity.toFixed(1)}%</span>
           </div>
-          <div className="h-6 w-[1px] bg-[#3C424A]"></div>
+          <div className={`h-6 w-[1px] transition-colors duration-500 ${melissaModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
           <div className="flex flex-col">
             <span className="text-[#9CA3AF] text-[8px] uppercase">Console State</span>
-            <span className="text-[#00F0FF] font-extrabold flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] animate-ping"></span>
+            <span className={`font-extrabold flex items-center gap-1 transition-colors duration-500 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full animate-ping ${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></span>
               {isGameMode ? "GAME" : "ADMIN"}
             </span>
           </div>
@@ -512,100 +648,156 @@ export default function App() {
             onWipeState={handleWipeState}
             selectedNodeId={selectedNodeId}
             onSelectNode={handleSelectNode}
+            melissaModeActive={melissaModeActive}
+            onToggleMelissaMode={setMelissaModeActive}
           />
         </div>
       ) : (
         /* COVALENT ARCHITECT ADMIN PORTAL */
-        <div className="flex-1 flex overflow-hidden bg-[#0C0D0E] relative">
+        <div className={`flex-1 flex overflow-hidden transition-colors duration-500 relative ${
+          melissaModeActive ? 'bg-[#0B090A]' : 'bg-[#0C0D0E]'
+        }`}>
           
           {/* Admin Left Sidebar */}
-          <aside className="w-64 border-r border-[#2A2D30] bg-[#101214] flex flex-col shrink-0">
-            <div className="p-4 border-b border-[#2A2D30]">
+          <aside className={`w-64 border-r flex flex-col shrink-0 transition-colors duration-500 ${
+            melissaModeActive 
+              ? 'border-pink-950/40 bg-[#120E10]' 
+              : 'border-[#2A2D30] bg-[#101214]'
+          }`}>
+            <div className={`p-4 border-b transition-colors duration-500 ${
+              melissaModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
+            }`}>
               <div className="flex items-center space-x-2">
-                <Cpu className="w-4 h-4 text-amber-500 animate-pulse" />
+                <Cpu className={`w-4 h-4 transition-colors duration-500 ${melissaModeActive ? 'text-pink-400 animate-pulse' : 'text-amber-500 animate-pulse'}`} />
                 <span className="text-[11px] font-mono font-bold tracking-widest text-[#E0E0E0]">COVALENT ARCHITECT</span>
               </div>
               <p className="text-[8px] text-[#666] font-mono uppercase mt-1">v1.12.5 • Dual-Resonance</p>
             </div>
-
+ 
             {/* Navigation Tabs */}
             <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
               <button
                 onClick={() => setAdminTab('dashboard')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
-                  adminTab === 'dashboard' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  adminTab === 'dashboard' 
+                    ? melissaModeActive 
+                      ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
+                      : 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Database className="w-3.5 h-3.5" />
                 <span>🎛️ Subsystems Grid</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('lattice')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
-                  adminTab === 'lattice' ? 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  adminTab === 'lattice' 
+                    ? melissaModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>🧊 Lattice Display</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('projection')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
-                  adminTab === 'projection' ? 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  adminTab === 'projection' 
+                    ? melissaModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Compass className="w-3.5 h-3.5" />
                 <span>📐 Lattice Projection</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('carbon')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
-                  adminTab === 'carbon' ? 'bg-[#E07A5F]/10 text-[#E07A5F] border border-[#E07A5F]/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  adminTab === 'carbon' 
+                    ? 'bg-[#E07A5F]/10 text-[#E07A5F] border border-[#E07A5F]/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Heart className="w-3.5 h-3.5" />
                 <span>🧬 Carbon HUI Engine</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('wasm')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
-                  adminTab === 'wasm' ? 'bg-[#00FF41]/10 text-[#00FF41] border border-[#00FF41]/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  adminTab === 'wasm' 
+                    ? melissaModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-[#00FF41]/10 text-[#00FF41] border border-[#00FF41]/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
                 <span>💻 WASM Test Harness</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('terminal')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
-                  adminTab === 'terminal' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  adminTab === 'terminal' 
+                    ? melissaModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Terminal className="w-3.5 h-3.5" />
                 <span>🐚 Command Shell CLI</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('benchmark')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
-                  adminTab === 'benchmark' ? 'bg-[#FFD700]/10 text-[#FFD700] border border-[#FFD700]/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  adminTab === 'benchmark' 
+                    ? melissaModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-[#FFD700]/10 text-[#FFD700] border border-[#FFD700]/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>📄 Benchmark Workloads</span>
               </button>
             </nav>
-
+ 
             {/* Quick launch back to game */}
-            <div className="p-3 border-t border-[#2A2D30] bg-[#0A0B0D]">
+            <div className={`p-3 border-t transition-colors duration-500 ${
+              melissaModeActive ? 'border-pink-950/30 bg-[#0F0A0C]' : 'border-[#2A2D30] bg-[#0A0B0D]'
+            }`}>
               <button
                 onClick={() => setIsGameMode(true)}
-                className="w-full py-2 bg-gradient-to-r from-[#00F0FF] to-[#00D0DF] hover:brightness-110 text-[#000] font-mono font-bold text-[10px] rounded uppercase flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
+                className={`w-full py-2 hover:brightness-110 font-mono font-bold text-[10px] rounded uppercase flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${
+                  melissaModeActive
+                    ? 'bg-gradient-to-r from-pink-500 to-amber-500 text-[#000]'
+                    : 'bg-gradient-to-r from-[#00F0FF] to-[#00D0DF] text-[#000]'
+                }`}
               >
                 <span>🕹️ Launch Game View</span>
               </button>
@@ -629,6 +821,8 @@ export default function App() {
                       onWipeState={handleWipeState}
                       selectedNodeId={selectedNodeId}
                       onSelectNode={handleSelectNode}
+                      melissaModeActive={melissaModeActive}
+                      onToggleMelissaMode={setMelissaModeActive}
                     />
                   </div>
                 </div>
@@ -636,23 +830,39 @@ export default function App() {
               {adminTab === 'dashboard' && (
                 <div className="p-4 space-y-4">
                   {/* .covalent vc.now() timing calibration and alignment block */}
-                  <div className="bg-[#101214] border border-[#2A2D30] rounded-lg p-4 space-y-4 shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden">
+                  <div className={`border rounded-lg p-4 space-y-4 shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden transition-all duration-500 ${
+                    melissaModeActive ? 'bg-[#140F11] border-pink-950/40' : 'bg-[#101214] border-[#2A2D30]'
+                  }`}>
                     {/* Visual grid accent background */}
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,#16181C_1px,transparent_1px),linear-gradient(to_bottom,#16181C_1px,transparent_1px)] bg-[size:16px_16px] opacity-10 pointer-events-none" />
                     
                     {/* Glowing circular corner indicators */}
-                    <div className="absolute -top-12 -right-12 w-32 h-32 bg-amber-500/5 rounded-full blur-2xl pointer-events-none" />
-                    <div className="absolute -bottom-12 -left-12 w-32 h-32 bg-[#00F0FF]/5 rounded-full blur-2xl pointer-events-none" />
+                    <div className={`absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
+                      melissaModeActive ? 'bg-pink-500/5' : 'bg-amber-500/5'
+                    }`} />
+                    <div className={`absolute -bottom-12 -left-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
+                      melissaModeActive ? 'bg-pink-500/5' : 'bg-[#00F0FF]/5'
+                    }`} />
 
                     {/* Header */}
-                    <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-[#2A2D30] pb-3">
+                    <div className={`relative flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b pb-3 transition-colors duration-500 ${
+                      melissaModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
+                    }`}>
                       <div className="flex items-center space-x-2.5">
-                        <div className="p-1.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.1)]">
+                        <div className={`p-1.5 rounded-md border shadow-md transition-all duration-500 ${
+                          melissaModeActive 
+                            ? 'bg-pink-500/10 border-pink-500/30 text-pink-400 shadow-[0_0_12px_rgba(236,72,153,0.1)]' 
+                            : 'bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.1)]'
+                        }`}>
                           <Activity className="w-5 h-5 animate-pulse" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[9px] bg-amber-500/15 text-amber-400 px-1.5 py-0.5 rounded font-bold border border-amber-500/20 uppercase tracking-widest font-mono">
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold border uppercase tracking-widest font-mono transition-all duration-500 ${
+                              melissaModeActive 
+                                ? 'bg-pink-500/15 text-pink-400 border-pink-500/20' 
+                                : 'bg-amber-500/15 text-amber-400 border-amber-500/20'
+                            }`}>
                               .covalent vc.now()
                             </span>
                             <span className="text-[#666] font-mono text-[9px]">TIMING & COHERENCE CALIBRATOR</span>
@@ -665,19 +875,27 @@ export default function App() {
                       
                       {/* Live ticker counters */}
                       <div className="flex flex-wrap items-center gap-3 font-mono text-[9px]">
-                        <div className="bg-[#141618] border border-[#2A2D30] px-2.5 py-1.5 rounded flex flex-col">
+                        <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
+                          melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                        }`}>
                           <span className="text-[#666] text-[7.5px] uppercase">COHERENCE RATIO</span>
                           <span className="text-emerald-400 font-extrabold text-[11px] leading-tight mt-0.5">
                             {(100 * (1.0 - Math.min(0.99, vcDiff / 2.0))).toFixed(2)}%
                           </span>
                         </div>
-                        <div className="bg-[#141618] border border-[#2A2D30] px-2.5 py-1.5 rounded flex flex-col">
+                        <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
+                          melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                        }`}>
                           <span className="text-[#666] text-[7.5px] uppercase">TEMPORAL DRIFT</span>
-                          <span className="text-amber-500 font-extrabold text-[11px] leading-tight mt-0.5">
+                          <span className={`font-extrabold text-[11px] leading-tight mt-0.5 transition-colors duration-500 ${
+                            melissaModeActive ? 'text-pink-400' : 'text-amber-500'
+                          }`}>
                             {(vcDiff * 1000).toFixed(1)} μs
                           </span>
                         </div>
-                        <div className="bg-[#141618] border border-[#2A2D30] px-2.5 py-1.5 rounded flex flex-col">
+                        <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
+                          melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                        }`}>
                           <span className="text-[#666] text-[7.5px] uppercase">SYNAPSE FRICTION</span>
                           <span className="text-purple-400 font-extrabold text-[11px] leading-tight mt-0.5">
                             {(vcDiff * 4.2).toFixed(3)} J/s
@@ -699,10 +917,16 @@ export default function App() {
                       <div className="lg:col-span-8 space-y-2">
                         <div className="flex justify-between items-center text-[10px] font-mono">
                           <span className="text-[#AAA] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                            <SlidersHorizontal className="w-4 h-4 text-[#00F0FF]" />
+                            <SlidersHorizontal className={`w-4 h-4 transition-colors duration-500 ${
+                              melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+                            }`} />
                             Inject VC Skew / Temporal Timing Drift (Manual Override)
                           </span>
-                          <span className="font-extrabold text-[#00F0FF] bg-[#00F0FF]/10 px-2 py-0.5 border border-[#00F0FF]/30 rounded">
+                          <span className={`font-extrabold px-2 py-0.5 border rounded transition-all duration-500 ${
+                            melissaModeActive
+                              ? 'text-pink-400 bg-pink-500/10 border-pink-500/30'
+                              : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/30'
+                          }`}>
                             {vcDiff.toFixed(2)}x DRIFT MULTIPLIER
                           </span>
                         </div>
@@ -723,7 +947,11 @@ export default function App() {
                               addTerminalLog(`[VC_TIMING] Manual skew injected. Coherence altered. Drift is now ${val.toFixed(2)}x.`, "warning");
                             }
                           }}
-                          className="w-full accent-amber-500 bg-[#16181C] h-1.5 rounded-lg appearance-none cursor-pointer border border-[#2A2D30]"
+                          className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer border transition-colors duration-500 ${
+                            melissaModeActive 
+                              ? 'accent-pink-500 bg-[#161012] border-pink-950/20' 
+                              : 'accent-amber-500 bg-[#16181C] border-[#2A2D30]'
+                          }`}
                         />
                         <div className="flex justify-between text-[7.5px] font-mono text-[#555] uppercase">
                           <span>0.01x (PERFECT EQUILIBRIUM)</span>
@@ -745,25 +973,29 @@ export default function App() {
                             addTerminalLog(`[ALIGNMENT_PULSE] Emitted Oxford Alignment Laser pulse. Synchronizing VC dimensions...`, "tautology");
                             
                             const anim = (now: number) => {
-                              const elapsed = now - startTime;
-                              const progress = Math.min(1.0, elapsed / duration);
-                              // Ease-out
-                              const current = startVal + (targetVal - startVal) * (1 - Math.pow(1 - progress, 3));
-                              setVcDiff(current);
-                              // @ts-ignore
-                              window.currentVCDiff = current;
-                              
-                              if (progress < 1.0) {
-                                requestAnimationFrame(anim);
-                              } else {
-                                addTerminalLog(`[ALIGNMENT_PULSE] Coexistence aligned perfectly at [1===1] homeostatic stable state.`, "success");
-                              }
+                               const elapsed = now - startTime;
+                               const progress = Math.min(1.0, elapsed / duration);
+                               // Ease-out
+                               const current = startVal + (targetVal - startVal) * (1 - Math.pow(1 - progress, 3));
+                               setVcDiff(current);
+                               // @ts-ignore
+                               window.currentVCDiff = current;
+                               
+                               if (progress < 1.0) {
+                                 requestAnimationFrame(anim);
+                               } else {
+                                 addTerminalLog(`[ALIGNMENT_PULSE] Coexistence aligned perfectly at [1===1] homeostatic stable state.`, "success");
+                               }
                             };
                             requestAnimationFrame(anim);
                           }}
-                          className="w-full py-2.5 bg-gradient-to-r from-emerald-500/20 to-[#00F0FF]/15 hover:from-emerald-500/30 hover:to-[#00F0FF]/25 text-emerald-400 hover:text-white border border-[#00FF41]/30 rounded font-mono text-[10px] font-black uppercase transition-all tracking-wider cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.05)] flex items-center justify-center gap-2"
+                          className={`w-full py-2.5 rounded font-mono text-[10px] font-black uppercase transition-all tracking-wider cursor-pointer shadow-md flex items-center justify-center gap-2 ${
+                            melissaModeActive
+                              ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/15 hover:from-pink-500/30 hover:to-amber-500/25 text-pink-400 hover:text-white border border-pink-500/30'
+                              : 'bg-gradient-to-r from-emerald-500/20 to-[#00F0FF]/15 hover:from-emerald-500/30 hover:to-[#00F0FF]/25 text-emerald-400 hover:text-white border border-[#00FF41]/30'
+                          }`}
                         >
-                          <Zap className="w-4 h-4 text-emerald-400 animate-bounce" />
+                          <Zap className={`w-4 h-4 animate-bounce ${melissaModeActive ? 'text-pink-400' : 'text-emerald-400'}`} />
                           <span>EMIT ALIGNMENT PULSE [1===1]</span>
                         </button>
                       </div>
@@ -871,7 +1103,7 @@ export default function App() {
                   {/* Dense Bento Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {/* Panel 1: Identity Viewer */}
-                    <div className="border border-[#2A2D30] rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col">
+                    <div id="panel-identity-registry" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'IdentityRegistry' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.02] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
                       <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                         <span className="text-[9px] font-mono font-bold text-amber-500 uppercase">I. Identity Registry & Thalamus</span>
                         <Shield className="w-3 h-3 text-amber-500" />
@@ -888,7 +1120,7 @@ export default function App() {
                     </div>
 
                     {/* Panel 2: sNaN Validator */}
-                    <div className="border border-[#2A2D30] rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col">
+                    <div id="panel-snan-validator" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'SNaNValidator' ? 'border-purple-500 ring-2 ring-purple-500/50 scale-[1.02] shadow-[0_0_30px_rgba(168,85,247,0.4)]' : 'border-[#2A2D30]'}`}>
                       <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                         <span className="text-[9px] font-mono font-bold text-purple-400 uppercase">II. sNaN Core Hardware Warning</span>
                         <Cpu className="w-3 h-3 text-purple-400" />
@@ -903,7 +1135,7 @@ export default function App() {
                     </div>
 
                     {/* Panel 3: Secretum Sacred Vault DB */}
-                    <div className="border border-[#2A2D30] rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col">
+                    <div id="panel-secretum-db" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'SecretumDb' ? 'border-pink-500 ring-2 ring-pink-500/50 scale-[1.02] shadow-[0_0_30px_rgba(244,63,94,0.4)]' : 'border-[#2A2D30]'}`}>
                       <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                         <span className="text-[9px] font-mono font-bold text-pink-400 uppercase">III. Secretum Prime Factor Registry</span>
                         <Database className="w-3 h-3 text-pink-400" />
@@ -917,7 +1149,7 @@ export default function App() {
                     </div>
 
                     {/* Panel 4: User Seed Transaction Ledger */}
-                    <div className="border border-[#2A2D30] rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col md:col-span-2 lg:col-span-1">
+                    <div id="panel-user-seed-ledger" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col md:col-span-2 lg:col-span-1 transition-all duration-500 ${highlightedPanelId === 'UserSeedLedger' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.02] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
                       <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                         <span className="text-[9px] font-mono font-bold text-[#00F0FF] uppercase">IV. User Seed & Contract Ledger</span>
                         <Activity className="w-3 h-3 text-[#00F0FF]" />
@@ -937,7 +1169,7 @@ export default function App() {
                     </div>
 
                     {/* Panel 5: Siphon Cantilever Stabilizer */}
-                    <div className="border border-[#2A2D30] rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col md:col-span-2 lg:col-span-1">
+                    <div id="panel-siphon-cantilever" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col md:col-span-2 lg:col-span-1 transition-all duration-500 ${highlightedPanelId === 'SiphonCantilever' ? 'border-emerald-500 ring-2 ring-emerald-500/50 scale-[1.02] shadow-[0_0_30px_rgba(16,185,129,0.4)]' : 'border-[#2A2D30]'}`}>
                       <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                         <span className="text-[9px] font-mono font-bold text-emerald-400 uppercase">V. Siphon Cantilever Support</span>
                         <Gauge className="w-3 h-3 text-emerald-400" />
@@ -953,7 +1185,7 @@ export default function App() {
                     </div>
 
                     {/* Panel 6: De Trigono Rotor phase angles */}
-                    <div className="border border-[#2A2D30] rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col lg:col-span-1">
+                    <div id="panel-de-trigono" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col lg:col-span-1 transition-all duration-500 ${highlightedPanelId === 'DeTrigono' ? 'border-amber-500 ring-2 ring-amber-500/50 scale-[1.02] shadow-[0_0_30px_rgba(245,158,11,0.4)]' : 'border-[#2A2D30]'}`}>
                       <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                         <span className="text-[9px] font-mono font-bold text-amber-400 uppercase">VI. De Trigono Integer Rotor</span>
                         <RefreshCw className="w-3 h-3 text-amber-400" />
@@ -968,7 +1200,7 @@ export default function App() {
                   </div>
 
                   {/* Panel 7: Fontana Kinetic Flow Engine */}
-                  <div className="border border-[#2A2D30] rounded bg-[#141618] overflow-hidden flex flex-col">
+                  <div id="panel-fontana-engine" className={`border rounded bg-[#141618] overflow-hidden flex flex-col mt-4 transition-all duration-500 ${highlightedPanelId === 'FontanaEngine' ? 'border-emerald-400 ring-2 ring-emerald-400/50 scale-[1.01] shadow-[0_0_30px_rgba(52,211,153,0.4)]' : 'border-[#2A2D30]'}`}>
                     <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                       <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase">VII. Fontana Dynamic Mesh flow Engine</span>
                       <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
@@ -991,7 +1223,7 @@ export default function App() {
                   </div>
 
                   {/* Panel 8: Covalent Language Tutor */}
-                  <div className="border border-[#2A2D30] rounded bg-[#141618] overflow-hidden flex flex-col">
+                  <div id="panel-covalent-tutor" className={`border rounded bg-[#141618] overflow-hidden flex flex-col mt-4 transition-all duration-500 ${highlightedPanelId === 'CovalentTutor' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.01] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
                     <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
                       <span className="text-[10px] font-mono font-bold text-[#00F0FF] uppercase">VIII. Covalent Language Tutor</span>
                       <BookOpen className="w-3.5 h-3.5 text-[#00F0FF]" />
@@ -1015,6 +1247,7 @@ export default function App() {
                     onDispatchPacket={(synapseId, size) => {}}
                     onAddLog={addTerminalLog}
                     systemIntegrity={systemIntegrity}
+                    melissaModeActive={melissaModeActive}
                   />
                 </div>
               )}
@@ -1035,6 +1268,7 @@ export default function App() {
                     setNodes={setNodes}
                     isQueryingGemini={isQueryingGemini}
                     onQueryGeminiSequential={handleQueryGeminiSequential}
+                    melissaModeActive={melissaModeActive}
                   />
                 </div>
               )}
@@ -1045,6 +1279,8 @@ export default function App() {
                     onSelectNode={handleSelectNode}
                     selectedNodeId={selectedNodeId}
                     onAddLog={addTerminalLog}
+                    onLoadTestCase={handleLoadTestCase}
+                    melissaModeActive={melissaModeActive}
                   />
                 </div>
               )}
@@ -1055,13 +1291,14 @@ export default function App() {
                     lines={terminalLines}
                     onExecuteCommand={handleExecuteCommand}
                     nodes={nodes}
+                    melissaModeActive={melissaModeActive}
                   />
                 </div>
               )}
 
               {adminTab === 'benchmark' && (
                 <div className="h-[calc(100vh-4rem)] overflow-hidden">
-                  <BenchmarkWorkloadView />
+                  <BenchmarkWorkloadView melissaModeActive={melissaModeActive} />
                 </div>
               )}
             </div>

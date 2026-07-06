@@ -42,6 +42,7 @@ interface CarbonContinuumViewProps {
   setNodes: React.Dispatch<React.SetStateAction<LambdaNode[]>>;
   isQueryingGemini: boolean;
   onQueryGeminiSequential: () => void;
+  melissaModeActive?: boolean;
 }
 
 export default function CarbonContinuumView({
@@ -57,7 +58,8 @@ export default function CarbonContinuumView({
   onAddNode,
   setNodes,
   isQueryingGemini,
-  onQueryGeminiSequential
+  onQueryGeminiSequential,
+  melissaModeActive = false
 }: CarbonContinuumViewProps) {
   const [selectedNature, setSelectedNature] = useState<string | null>(null);
   const [careAnimation, setCareAnimation] = useState<string | null>(null);

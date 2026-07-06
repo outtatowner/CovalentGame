@@ -18,6 +18,7 @@ interface ProjectionManifoldViewProps {
   onDispatchPacket?: (synapseId: string, size: number) => void;
   onAddLog?: (text: string, type: 'input' | 'output' | 'error' | 'success' | 'system' | 'header') => void;
   systemIntegrity: number;
+  melissaModeActive?: boolean;
 }
 
 type ProjectionType = '1D_WAVE' | '2D_ORTHO' | '3D_ISOMETRIC' | '4D_PERSPECTIVE';
@@ -31,7 +32,8 @@ export default function ProjectionManifoldView({
   onApplyGriefSubsidy,
   onDispatchPacket,
   onAddLog,
-  systemIntegrity
+  systemIntegrity,
+  melissaModeActive = false
 }: ProjectionManifoldViewProps) {
   const { covMode } = useCovalentLanguage();
 
@@ -323,23 +325,31 @@ export default function ProjectionManifoldView({
   const selectedProjected = projectedNodes.find(item => item.node.id === selectedNodeId);
 
   return (
-    <div id="projection-manifold-view" className="w-full h-full min-h-[550px] bg-[#040608] flex flex-col overflow-hidden relative select-none">
+    <div id="projection-manifold-view" className={`w-full h-full min-h-[550px] flex flex-col overflow-hidden relative select-none transition-colors duration-500 ${
+      melissaModeActive ? 'bg-[#0E0B0C]' : 'bg-[#040608]'
+    }`}>
       
       {/* 1. TOP MINIMALIST STATISTICS RIBBON */}
-      <header className="h-12 border-b border-[#1A1D20]/70 bg-[#07090C] px-4 flex items-center justify-between z-10 shrink-0 font-mono text-[10px] text-[#A0A0A0]">
+      <header className={`h-12 border-b px-4 flex items-center justify-between z-10 shrink-0 font-mono text-[10px] text-[#A0A0A0] transition-colors duration-500 ${
+        melissaModeActive ? 'border-pink-950/30 bg-[#140F11]' : 'border-[#1A1D20]/70 bg-[#07090C]'
+      }`}>
         
         {/* Active Manifold State */}
         <div className="flex items-center gap-2.5">
-          <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-pulse"></span>
+          <span className={`w-2 h-2 rounded-full animate-pulse transition-colors duration-500 ${
+            melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'
+          }`}></span>
           <span className="text-white font-bold tracking-wider">{toCovalentGlyphs("CONTINUUM_PROJECTION", covMode)}</span>
           <span className="text-[#666] hidden sm:inline">|</span>
-          <span className="hidden sm:inline">{toCovalentGlyphs("NODES:", covMode)} <span className="text-[#00F0FF] font-bold">{projectedNodes.length}</span></span>
+          <span className="hidden sm:inline">{toCovalentGlyphs("NODES:", covMode)} <span className={`font-bold transition-colors duration-500 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>{projectedNodes.length}</span></span>
           <span className="text-[#666] hidden md:inline">|</span>
           <span className="hidden md:inline">{toCovalentGlyphs("COHERENCE:", covMode)} <span className="text-[#00FF41] font-bold">{(stats.avgCoherence * 100).toFixed(2)}%</span></span>
         </div>
 
         {/* B-Continuum Dimension Switcher */}
-        <div className="flex items-center gap-1.5 bg-[#101316] border border-[#202326] p-1 rounded">
+        <div className={`flex items-center gap-1.5 p-1 rounded transition-colors duration-500 ${
+          melissaModeActive ? 'bg-[#181013] border border-pink-950/30' : 'bg-[#101316] border border-[#202326]'
+        }`}>
           <span className="text-[8px] uppercase text-[#666] font-bold px-1.5">{toCovalentGlyphs("MANIFOLD_B:", covMode)}</span>
           {(['ALL', 4, 3, 2, 1] as const).map(dim => (
             <button
@@ -348,7 +358,9 @@ export default function ProjectionManifoldView({
               onClick={() => handleFilterChange(dim)}
               className={`px-2 py-0.5 rounded transition-all font-mono font-bold cursor-pointer text-[8.5px] ${
                 activeDimensionFilter === dim 
-                  ? "bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/40 shadow-[0_0_8px_rgba(0,240,255,0.1)]" 
+                  ? melissaModeActive
+                    ? "bg-pink-500/15 text-pink-400 border border-pink-500/40 shadow-[0_0_8px_rgba(236,72,153,0.1)]"
+                    : "bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/40 shadow-[0_0_8px_rgba(0,240,255,0.1)]" 
                   : "text-[#666] hover:text-[#999] border border-transparent"
               }`}
             >
@@ -370,7 +382,9 @@ export default function ProjectionManifoldView({
           <div className="h-6 w-[1px] bg-[#202326] hidden lg:block"></div>
           
           {/* Projection Engine Selector */}
-          <div className="flex items-center bg-[#101316] border border-[#202326] p-0.5 rounded">
+          <div className={`flex items-center p-0.5 rounded transition-colors duration-500 ${
+            melissaModeActive ? 'bg-[#181013] border border-pink-950/30' : 'bg-[#101316] border border-[#202326]'
+          }`}>
             {(['1D_WAVE', '2D_ORTHO', '3D_ISOMETRIC', '4D_PERSPECTIVE'] as const).map(type => (
               <button
                 key={type}
@@ -397,13 +411,15 @@ export default function ProjectionManifoldView({
       </header>
 
       {/* 2. MAIN PROJECTION MATRIX WORKSPACE */}
-      <div className="flex-grow flex items-center justify-center relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#080C12_0%,_#020305_100%)]">
+      <div className={`flex-grow flex items-center justify-center relative overflow-hidden transition-colors duration-500 ${
+        melissaModeActive ? 'bg-[radial-gradient(ellipse_at_center,_#160D10_0%,_#0B0708_100%)]' : 'bg-[radial-gradient(ellipse_at_center,_#080C12_0%,_#020305_100%)]'
+      }`}>
         
         {/* Subtle Non-Euclidean background lattice indicator */}
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-          <div className="w-[600px] h-[600px] border border-[#101622]/20 rounded-full animate-spin" style={{ animationDuration: '40s' }} />
-          <div className="w-[400px] h-[400px] border border-[#101622]/35 rounded-full absolute animate-spin" style={{ animationDuration: '24s', animationDirection: 'reverse' }} />
-          <div className="w-[200px] h-[200px] border border-[#101622]/40 rounded-full absolute" />
+          <div className={`w-[600px] h-[600px] border rounded-full animate-spin transition-colors duration-500 ${melissaModeActive ? 'border-pink-500/5' : 'border-[#101622]/20'}`} style={{ animationDuration: '40s' }} />
+          <div className={`w-[400px] h-[400px] border rounded-full absolute animate-spin transition-colors duration-500 ${melissaModeActive ? 'border-pink-500/10' : 'border-[#101622]/35'}`} style={{ animationDuration: '24s', animationDirection: 'reverse' }} />
+          <div className={`w-[200px] h-[200px] border rounded-full absolute transition-colors duration-500 ${melissaModeActive ? 'border-pink-500/15' : 'border-[#101622]/40'}`} />
           <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#121926]/30 to-transparent" />
           <div className="absolute left-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-transparent via-[#121926]/30 to-transparent" />
         </div>
@@ -436,13 +452,13 @@ export default function ProjectionManifoldView({
 
             {/* Linear gradients for synapses */}
             <linearGradient id="quantum-synapse" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#818CF8" stopOpacity="0.8" />
-              <stop offset="100%" stopColor="#00F0FF" stopOpacity="0.8" />
+              <stop offset="0%" stopColor={melissaModeActive ? "#F59E0B" : "#818CF8"} stopOpacity="0.8" />
+              <stop offset="100%" stopColor={melissaModeActive ? "#EC4899" : "#00F0FF"} stopOpacity="0.8" />
             </linearGradient>
 
             <linearGradient id="classical-synapse" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#34D399" stopOpacity="0.5" />
-              <stop offset="100%" stopColor="#22D3EE" stopOpacity="0.2" />
+              <stop offset="0%" stopColor={melissaModeActive ? "#EC4899" : "#34D399"} stopOpacity="0.5" />
+              <stop offset="100%" stopColor={melissaModeActive ? "#F59E0B" : "#22D3EE"} stopOpacity="0.2" />
             </linearGradient>
           </defs>
 

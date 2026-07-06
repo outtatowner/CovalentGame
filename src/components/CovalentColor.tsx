@@ -102,6 +102,8 @@ interface CovalentColorProps {
   onWipeState?: () => void;
   selectedNodeId?: string | null;
   onSelectNode?: (nodeId: string | null) => void;
+  melissaModeActive?: boolean;
+  onToggleMelissaMode?: (active: boolean) => void;
 }
 
 export default function CovalentColor({
@@ -114,7 +116,9 @@ export default function CovalentColor({
   terminalLines = [],
   onWipeState,
   selectedNodeId = null,
-  onSelectNode
+  onSelectNode,
+  melissaModeActive: propMelissaModeActive,
+  onToggleMelissaMode
 }: CovalentColorProps) {
   
   // Load TAUTOLOGY on mount
@@ -350,6 +354,18 @@ export default function CovalentColor({
       return true;
     }
   });
+
+  useEffect(() => {
+    if (propMelissaModeActive !== undefined && propMelissaModeActive !== melissaModeActive) {
+      setMelissaModeActive(propMelissaModeActive);
+    }
+  }, [propMelissaModeActive]);
+
+  useEffect(() => {
+    if (onToggleMelissaMode) {
+      onToggleMelissaMode(melissaModeActive);
+    }
+  }, [melissaModeActive, onToggleMelissaMode]);
 
   const [isAutoplayRunning, setIsAutoplayRunning] = useState<boolean>(false);
   const isAutoplayRunningRef = useRef<boolean>(false);
@@ -1575,6 +1591,14 @@ export default function CovalentColor({
     return audioCtxRef.current;
   };
 
+  const getMasterGain = () => {
+    try {
+      const { master } = getAudioContext();
+      if (master) return master;
+    } catch {}
+    return getOrCreateAudioContext().destination;
+  };
+
   const playHapticTick = () => {
     if (!isAudioEnabled) return;
     try {
@@ -1592,7 +1616,7 @@ export default function CovalentColor({
       gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
       
       osc.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(getMasterGain());
       osc.start();
       osc.stop(ctx.currentTime + 0.09);
     } catch {}
@@ -1615,7 +1639,7 @@ export default function CovalentColor({
       gainNode.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.15);
       
       osc.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(getMasterGain());
       osc.start();
       osc.stop(ctx.currentTime + 0.16);
     } catch {}
@@ -1650,7 +1674,7 @@ export default function CovalentColor({
 
       osc1.connect(gainNode);
       osc2.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(getMasterGain());
 
       osc1.start();
       osc2.start();
@@ -1668,7 +1692,7 @@ export default function CovalentColor({
         gainAug.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.05);
         gainAug.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
         oscAug.connect(gainAug);
-        gainAug.connect(ctx.destination);
+        gainAug.connect(getMasterGain());
         oscAug.start();
         oscAug.stop(ctx.currentTime + 1.9);
       }
@@ -1691,7 +1715,7 @@ export default function CovalentColor({
 
         oscSub.connect(droneGain);
         oscThird.connect(droneGain);
-        droneGain.connect(ctx.destination);
+        droneGain.connect(getMasterGain());
 
         oscSub.start();
         oscThird.start();
@@ -1711,7 +1735,11 @@ export default function CovalentColor({
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0, ctx.currentTime);
       gain.gain.linearRampToValueAtTime(melissaModeActive ? 0.10 : 0.08, ctx.currentTime + 2.0);
-      gain.connect(ctx.destination);
+      
+      // If isDualSignalMuxed is active, connect the ambient synthesizer to the master gain node to mux with interactive chime notes.
+      // Otherwise, keep the channels separated by connecting the ambient synth directly to ctx.destination.
+      const ambientDestination = isDualSignalMuxed ? getMasterGain() : ctx.destination;
+      gain.connect(ambientDestination);
       ambientGainRef.current = gain;
 
       // Soft relaxing Major Chord progression (Amaj9 base) or heart-cohering Solfeggio 528Hz major chord

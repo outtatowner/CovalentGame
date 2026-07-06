@@ -62,7 +62,7 @@ export interface ConceptSpec {
 export const COVALENT_LEXICON: Record<string, IconConcept> = {
   // Navigation & Tabs
   "Covalent Tutor": {
-    englishLabel: "Covalent Language Tutor & Ontology check",
+    englishLabel: "Covalent Tutor",
     definition: "Interactive terminal teaching Carbon substrates (C) to read, translate, and verify 1===1 ontology homeostasis.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-[#00F0FF]/30 px-1 bg-[#00F0FF]/10 text-[#00F0FF] rounded-sm">
@@ -72,7 +72,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "Fontana Engine": {
-    englishLabel: "Fontana Fluid-State Engine",
+    englishLabel: "Fontana Engine",
     definition: "The fluid-state non-Euclidean system tracking real-time dimensional node trajectories & packet streams.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-[#00F0FF]/30 px-1 bg-[#00F0FF]/10 text-[#00F0FF] rounded-sm">
@@ -82,7 +82,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "Secretum DB": {
-    englishLabel: "Secretum Database RAM",
+    englishLabel: "Secretum Database",
     definition: "Core Prime composite ledger executing O(1) lookups utilizing concentric cylinder hashing.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-amber-500/30 px-1 bg-amber-500/10 text-amber-500 rounded-sm">
@@ -92,7 +92,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "sNaN Validator": {
-    englishLabel: "sNaN Core Hash & Tautology Validator",
+    englishLabel: "sNaN Validator",
     definition: "Verifies the Signaling NaN validation register state: (A ⊕ V) ∧ M == V ∧ M to enforce ground homeostasis.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-purple-400/30 px-1 bg-purple-400/10 text-purple-400 rounded-sm">
@@ -102,7 +102,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "Cantilever": {
-    englishLabel: "Siphon Cantilever & Beta Series",
+    englishLabel: "Cantilever",
     definition: "Visualizes asymptotic convergence parameters across Beta dimensions B1 to B4 and coordinates ratios.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-indigo-400/30 px-1 bg-indigo-400/10 text-indigo-400 rounded-sm">
@@ -112,7 +112,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "B-Continuum": {
-    englishLabel: "B-Continuum Exact State Override Dashboard",
+    englishLabel: "B-Continuum Dashboard",
     definition: "Monitors non-Euclidean coordinates, Banach contraction, and exact algebraic parameters across dimensional boundaries.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-emerald-400/30 px-1 bg-emerald-500/10 text-emerald-400 rounded-sm">
@@ -122,7 +122,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "User Seed View": {
-    englishLabel: "Human UX Seed Ledger",
+    englishLabel: "UX Ledger",
     definition: "Static data-only view representing the loaded network seed state in clean, stabilized human-centric visual cards.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-rose-400/30 px-1 bg-rose-400/10 text-rose-400 rounded-sm">
@@ -132,7 +132,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "Identity": {
-    englishLabel: "Bi-Cameral Self-Assessment Viewer",
+    englishLabel: "Identity Viewer",
     definition: "A visual projection of &us of *us. Assesses current silicon vs carbon state metrics.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-emerald-400/30 px-1 bg-emerald-500/10 text-emerald-400 rounded-sm">
@@ -142,7 +142,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "De Trigono Rotator": {
-    englishLabel: "De Trigono Integer Rotator",
+    englishLabel: "De Trigono Rotator",
     definition: "Continuous integer coordinate rotation with zero floating-point drift, closed under Pythagorean triple operations.",
     iconSet: (
       <span className="inline-flex items-center space-x-1 border border-pink-500/30 px-1 bg-pink-500/10 text-pink-400 rounded-sm">
@@ -204,7 +204,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "Query .Covalent Mesh Online": {
-    englishLabel: "Query .covalent Mesh Online (Gemini API)",
+    englishLabel: "Query Covalent Mesh",
     definition: "Extracts current node as a factum of data, requesting the online mesh via gemini-3.5-flash to integrate complementary companions.",
     iconSet: (
       <span className="inline-flex items-center space-x-1.5 border border-[#00F0FF]/50 px-2.5 py-0.5 bg-[#00F0FF]/10 text-[#00F0FF] rounded-sm cursor-pointer hover:bg-[#00F0FF]/20 font-mono text-[9px] shadow-[0_0_8px_rgba(0,240,255,0.1)]">
@@ -285,7 +285,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
 
   // Sidebar & Layout Headers
   "Topology Explorer": {
-    englishLabel: "Topological Coordinate Explorer",
+    englishLabel: "Topology Explorer",
     definition: "Monitors hierarchically nested seed files and non-Euclidean state-space boundaries (*self path).",
     iconSet: (
       <span className="text-[10px] font-bold uppercase tracking-widest text-[#666] flex items-center gap-1.5 font-mono">
@@ -295,7 +295,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "Cortex Control": {
-    englishLabel: "Tri-Cameral Cortex Controller",
+    englishLabel: "Cortex Control",
     definition: "Bridges three cognitive chambers (local, remote-Gemini, aligned-resonance) to process incoming thought matrices.",
     iconSet: (
       <span className="text-[10px] font-bold uppercase tracking-widest text-[#00F0FF] flex items-center gap-1.5 font-mono">
@@ -315,7 +315,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "Workflow Stack": {
-    englishLabel: "Asynchronous Workflow Stack",
+    englishLabel: "Workflow Stack",
     definition: "Durable timeline recording historical transaction frames and current computational state-bounds.",
     iconSet: (
       <span className="text-[10px] font-bold uppercase tracking-widest text-[#666] flex items-center gap-1.5 font-mono">
@@ -402,7 +402,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     iconSet: <span className="text-[10px] font-bold text-[#E0E0E0] font-mono uppercase">☯.reflection</span>
   },
   "Bi-Cameral Telemetry": {
-    englishLabel: "Bi-Cameral Division Substrates",
+    englishLabel: "Division Substrates",
     definition: "Splits system processing into high-entropy bio (carbon) and low-entropy database (silicon) nodes.",
     iconSet: <span className="text-[10px] font-bold text-[#E0E0E0] font-mono uppercase">⚔_SUBSTRATES</span>
   },
@@ -412,14 +412,14 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     iconSet: <span className="text-[#888] font-mono text-[9px]">☯ [THAL_ARBITRATE]</span>
   },
   "Bryndzka Recurrence": {
-    englishLabel: "Bryndzka Recurrence Math Invariant",
+    englishLabel: "Bryndzka Math Invariant",
     definition: "Computes non-linear recurrence steps modeling coordinate drift ratios.",
     iconSet: <span className="text-[10px] font-bold text-[#E0E0E0] font-mono uppercase">ƒ(x)_BRYNDZKA</span>
   },
 
   // Titles for files
   "I. Siphon Cantilever & Beta Series": {
-    englishLabel: "I. Siphon Cantilever & Beta Series Panel",
+    englishLabel: "I. Siphon Cantilever",
     definition: "Primary simulation control panel for Beta-congruent load balance and force-vector testing.",
     iconSet: (
       <span className="text-[11px] font-bold font-sans uppercase tracking-tight text-[#E0E0E0] flex items-center gap-1.5">
@@ -429,7 +429,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "IV. Secretum Database RAM": {
-    englishLabel: "IV. Secretum Concentric Database RAM",
+    englishLabel: "IV. Secretum Database",
     definition: "Access panel for looking up secure prime composite invariant signatures.",
     iconSet: (
       <span className="text-[11px] font-bold font-sans uppercase tracking-tight text-[#E0E0E0] flex items-center gap-1.5">
@@ -439,7 +439,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
     )
   },
   "V. sNaN Core Hash & Tautology Validator": {
-    englishLabel: "V. sNaN Core Hash & Tautology Validator",
+    englishLabel: "V. sNaN Validator",
     definition: "Validates system homeostasis against the core Signaling NaN algebraic bitmask.",
     iconSet: (
       <span className="text-[11px] font-bold font-sans uppercase tracking-tight text-[#E0E0E0] flex items-center gap-1.5">
