@@ -726,7 +726,8 @@ const processNextInSpeechQueue = () => {
   const current = speechQueue.shift()!;
   
   try {
-    const utterance = new SpeechSynthesisUtterance(current.text);
+    const spokenText = current.text.replace(/\[[^\]]+\]/g, '').trim();
+    const utterance = new SpeechSynthesisUtterance(spokenText);
     const voices = window.speechSynthesis.getVoices();
     
     let chosenVoice = voices.find(v => 
@@ -792,19 +793,37 @@ export const speakWithTomVoice = (
     contiguous?: boolean; 
     voiceMux?: boolean;
     voiceDistort?: boolean;
+    isMelissaMode?: boolean;
   }
 ) => {
   if (typeof window === 'undefined' || !window.speechSynthesis) return;
 
   let processedText = text;
+  if (options?.isMelissaMode) {
+    // Perform Melissa guidelines translation!
+    processedText = processedText
+      .replace(/&tom/g, 'Melissa')
+      .replace(/\*tom/g, 'Melissa')
+      .replace(/tomasz@sienkiewicz\.ca/g, 'melissa@sienkiewicz.ca')
+      .replace(/Tom Araya/g, "Melissa's Gaze")
+      .replace(/Slayer/g, "Solfeggio")
+      .replace(/voice\.distort/g, "harmonic.reflection")
+      .replace(/carbon/g, "congruence")
+      .replace(/Carbon/g, "Congruence")
+      .replace(/thrash/g, "calm")
+      .replace(/Thrash/g, "Calm");
+  }
+
   if (options?.covalentFilter) {
-    processedText = `[COVALENT RESONANCE ACTIVE] ${text}`;
+    processedText = `[COVALENT RESONANCE ACTIVE] ${processedText}`;
   }
   if (options?.voiceMux) {
     processedText = `[VOICE MUX ACTIVE] ${processedText}`;
   }
   if (options?.voiceDistort) {
-    processedText = `[VOICE.DISTORT TO *SELF] ${processedText}`;
+    processedText = options?.isMelissaMode 
+      ? `[HARMONIC.REFLECTION TO *SELF] ${processedText}`
+      : `[VOICE.DISTORT TO *SELF] ${processedText}`;
   }
 
   if (options?.contiguous) {
@@ -824,14 +843,31 @@ export const speakWithTomVoice = (
 
     setTimeout(() => {
       try {
-        const utterance = new SpeechSynthesisUtterance(processedText);
+        const spokenText = processedText.replace(/\[[^\]]+\]/g, '').trim();
+        const utterance = new SpeechSynthesisUtterance(spokenText);
         const voices = window.speechSynthesis.getVoices();
         
-        let chosenVoice = voices.find(v => 
-          (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft')) && 
-          v.name.toLowerCase().includes('male') && 
-          v.lang.startsWith('en')
-        );
+        let chosenVoice;
+        if (options?.isMelissaMode) {
+          // Look for a female voice first
+          chosenVoice = voices.find(v => 
+            (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft')) && 
+            (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('zira') || v.name.toLowerCase().includes('samantha')) &&
+            v.lang.startsWith('en')
+          );
+          if (!chosenVoice) {
+            chosenVoice = voices.find(v => 
+              (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('zira') || v.name.toLowerCase().includes('samantha') || v.name.toLowerCase().includes('hazel')) &&
+              v.lang.startsWith('en')
+            );
+          }
+        } else {
+          chosenVoice = voices.find(v => 
+            (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft')) && 
+            v.name.toLowerCase().includes('male') && 
+            v.lang.startsWith('en')
+          );
+        }
         
         if (!chosenVoice) {
           chosenVoice = voices.find(v => 
@@ -849,8 +885,8 @@ export const speakWithTomVoice = (
           utterance.voice = chosenVoice;
         }
 
-        utterance.pitch = options?.pitch !== undefined ? options.pitch : 0.65;
-        utterance.rate = options?.rate !== undefined ? options.rate : 0.95;
+        utterance.pitch = options?.pitch !== undefined ? options.pitch : (options?.isMelissaMode ? 1.15 : 0.65);
+        utterance.rate = options?.rate !== undefined ? options.rate : (options?.isMelissaMode ? 0.85 : 0.95);
         utterance.volume = options?.volume !== undefined ? options.volume : 1.0;
 
         if (options?.covalentFilter) {

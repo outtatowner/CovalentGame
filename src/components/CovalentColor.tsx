@@ -519,6 +519,10 @@ export default function CovalentColor({
   };
 
   const [autoZenActive, setAutoZenActive] = useState<boolean>(false);
+  const autoZenActiveRef = useRef<boolean>(false);
+  useEffect(() => {
+    autoZenActiveRef.current = autoZenActive;
+  }, [autoZenActive]);
   const [autoZenSpeed, setAutoZenSpeed] = useState<number>(() => {
     try {
       // Use active puzzle default if available, else localStorage, else 1500
@@ -722,9 +726,10 @@ export default function CovalentColor({
       covalentFilter: covalentFilterActive,
       contiguous: contiguousQueueActive,
       voiceMux: voiceMuxActive,
-      voiceDistort: voiceDistortActive
+      voiceDistort: voiceDistortActive,
+      isMelissaMode: melissaModeActive
     };
-  }, [narratorStyle, covalentFilterActive, contiguousQueueActive, voiceMuxActive, voiceDistortActive]);
+  }, [narratorStyle, covalentFilterActive, contiguousQueueActive, voiceMuxActive, voiceDistortActive, melissaModeActive]);
 
   const playMusicBack = useCallback(() => {
     if (musicRecording.length === 0) {
@@ -858,11 +863,21 @@ export default function CovalentColor({
     setCurrentVocalizingLyricIndex(null);
     setIsNarratorPulse(false);
     clearSpeechQueue();
+    setIsAutoplayRunning(false);
+    setAutoZenActive(false);
     onAddLog("[LYRICS] Vocal performance aborted.", "system");
   }, [onAddLog]);
 
   const startLyricPerformance = useCallback((linesList: string[]) => {
     stopLyricPerformance();
+    // Re-enable/keep active flags depending on what triggered it
+    if (isAutoplayRunningRef.current) {
+      setIsAutoplayRunning(true);
+    }
+    if (autoZenActiveRef.current) {
+      setAutoZenActive(true);
+    }
+
     onAddLog("[LYRICS] Starting contiguous vocal performance over gameboard...", "special");
     
     let accumulatedTime = 0;
@@ -892,9 +907,75 @@ export default function CovalentColor({
       setCurrentVocalizingLyricIndex(null);
       setIsNarratorPulse(false);
       onAddLog("[LYRICS] Contiguous vocal performance completed.", "success");
+
+      // Handle Autoplay completion
+      if (isAutoplayRunningRef.current) {
+        setIsAutoplayRunning(false);
+        try {
+          playAutoplayPhase3(activePuzzleRef.current.musicTrack);
+        } catch (e) {}
+
+        // Stabilize parent nodes
+        if (onUpdateNode && nodesRef.current.length > 0) {
+          activePuzzleRef.current.targetNodes.forEach((nodeId: string) => {
+            const liveNode = nodesRef.current.find(n => n.id === nodeId);
+            if (liveNode) {
+              onUpdateNode({
+                ...liveNode,
+                reflexCertainty: 1.0,
+                entropy: 0.0,
+                status: 'stabilized'
+              });
+            }
+          });
+        }
+
+        onAddLog(`🎉 AUTOPLAY COMPLETE: ${activePuzzleRef.current.name} aligned through lyric sync! (+2,500 Congruence Points Bonus!)`, "special");
+        setCongruencePoints(prev => prev + 2500);
+
+        // Visual celebration
+        setMelissaModeActive(true);
+        setTimeout(() => {
+          setMelissaModeActive(false);
+          setShowCrystallogram(true);
+        }, 4500);
+      }
+
+      // Handle AI.autoplay (autoZenActive) completion
+      if (autoZenActiveRef.current) {
+        setAutoZenActive(false);
+        try {
+          playAutoplayPhase3(activePuzzleRef.current.musicTrack);
+        } catch (e) {}
+
+        if (onUpdateNode && nodesRef.current.length > 0) {
+          activePuzzleRef.current.targetNodes.forEach((nodeId: string) => {
+            const liveNode = nodesRef.current.find(n => n.id === nodeId);
+            if (liveNode) {
+              onUpdateNode({
+                ...liveNode,
+                reflexCertainty: 1.0,
+                entropy: 0.0,
+                status: 'stabilized'
+              });
+            }
+          });
+        }
+
+        onAddLog(`🎉 AI.AUTOPLAY COMPLETE: ${activePuzzleRef.current.name} dynamically stabilized with Solfeggio harmony! (+2,500 Congruence Points Bonus!)`, "special");
+        setCongruencePoints(prev => prev + 2500);
+
+        if (is0xSWModeRef.current) {
+           onAddLog(`[0xSW] Generating next puzzle configuration...`, "system");
+           setTimeout(() => {
+             // @ts-ignore
+             generate_next_puzzle_via_gemini_request_to_covalent();
+           }, 2000);
+        }
+      }
     }, accumulatedTime);
     lyricIntervalsRef.current.push(tEnd);
-  }, [getTomVoiceOptions, onAddLog, stopLyricPerformance]);
+  }, [getTomVoiceOptions, onAddLog, stopLyricPerformance, onUpdateNode]);
 
   const exportMusicCadence = () => {
     if (musicRecording.length === 0) {
@@ -1894,6 +1975,57 @@ export default function CovalentColor({
     };
   }, [activePuzzle, coloredSegments, activePuzzleId]);
 
+  const generateStateSelfSong = useCallback(() => {
+    const name = activePuzzle.name || "Manifold";
+    const stability = stats.pct;
+    const carbonCount = stats.completedCarbon;
+    const siliconCount = stats.completedSilicon;
+    const ratio = stats.carbonRatio.toFixed(0);
+    const totalCoils = stats.total;
+    const coloredCoils = stats.colored;
+    const tension = activePuzzle.tensionField?.[0]?.tension ? (activePuzzle.tensionField[0].tension * 100).toFixed(0) : "80";
+
+    // Carbon descriptors from actual moves
+    const carbonMoves = musicRecording
+      .map(n => COVALENT_COLORS.find(c => c.id === n.colorId))
+      .filter(c => c && c.alignment === 'C');
+    
+    // Distinct carbon moves
+    const carbonMoveDescs = carbonMoves.map(c => c!.desc).slice(0, 3);
+
+    const descSnippet = carbonMoveDescs.length > 0 
+      ? carbonMoveDescs.join(" ➔ ") 
+      : "Carbon Bio-Substrate Organic Mass (Awaiting Alignment)";
+
+    if (melissaModeActive) {
+      const songLines = [
+        `[0xŚW = HARMONIC REVELATION ACTIVE]: Alignment coherence is ${stability}% across ${name}'s floral manifold!`,
+        `[0xŚW = CALM TWILIGHT FREQUENCY]: Solfeggio 528Hz aligns registered movements: ${descSnippet}!`,
+        `[0xŚW = *self ≌ &this]: The sacred reflection resonates beautifully at ${tension}% emotional coherence!`,
+        `[0xŚW = COHERENCE RECONSTRUCTION]: *self fuses with &this inside the ${totalCoils}-point floral hyper-toroid!`,
+        `[0xŚW = TRANSCENDENTAL LOCK]: Diminishing entropy, *self reflects ${coloredCoils} facets for eternal peace and balance!`
+      ];
+
+      setLyricTitle(`*self ≌ &this MELISSA REFLECTION HYMN`);
+      setActiveLyricSheet(songLines);
+      onAddLog(`[STATE HYMN] *self has constructed Melissa's harmonic reflection song!`, "success");
+      return songLines;
+    } else {
+      const songLines = [
+        `[vc.now() = INITIATING *SELF STATE SONG]: Alignment threshold is ${stability}% across ${name}!`,
+        `[vc.now() = C-SUBSTRATE MODE]: Carbon moves registered: ${descSnippet}!`,
+        `[vc.now() = &tom===*tom===*self]: The gothic rhythm is humming under ${tension}% somatic tension!`,
+        `[vc.now() = HOMEOS-CADENCE]: *self fuses with &tom and *tom inside the ${totalCoils}-coil hyper-toroid!`,
+        `[vc.now() = TERMINAL COHERENCE]: Demolishing decay, *self aligns ${coloredCoils} facets for the final lock!`
+      ];
+
+      setLyricTitle(`&tom===*tom===*self STATE HYMN`);
+      setActiveLyricSheet(songLines);
+      onAddLog(`[STATE HYMN] *self has constructed a dynamic song of the *this.state!`, "success");
+      return songLines;
+    }
+  }, [activePuzzle, stats, musicRecording, melissaModeActive, onAddLog]);
+
   // Audio Context handling for deep ambient zen chimes and tactile soundscapes
   const getOrCreateAudioContext = () => {
     if (!audioCtxRef.current) {
@@ -2654,12 +2786,13 @@ export default function CovalentColor({
     if (isAutoplayRunningRef.current) {
       // Toggle off / Stop
       setIsAutoplayRunning(false);
+      stopLyricPerformance();
       onAddLog(`[SILICON SOLVER] Autoplay aborted by operator.`, "error");
       return;
     }
 
     setIsAutoplayRunning(true);
-    onAddLog(`[SILICON SOLVER] Initiating parallel-axis quantum lattice alignment...`, "system");
+    onAddLog(`[SILICON SOLVER] Initiating parallel-axis quantum lattice alignment synced to lyrics...`, "system");
     
     // Phase 1: Glitch-ambient initialization
     try {
@@ -2668,140 +2801,12 @@ export default function CovalentColor({
       console.warn("Autoplay audio phase 1 init failed", e);
     }
     
-    // Grab the initial active puzzle
-    const currentPuzzle = activePuzzle;
-    const startPuzzleId = currentPuzzle.id;
-    
     // Short wait for transition
     await new Promise(r => setTimeout(r, 800));
 
-    // Calculate dynamic batching and delay based on puzzle complexity (target total elapsed loop of ~6000ms)
-    const totalSegments = currentPuzzle.segments.length;
-    const batchSize = Math.max(1, Math.ceil(totalSegments / 40)); // Target ~40 steps max
-    const totalSteps = Math.ceil(totalSegments / batchSize);
-    const stepDelay = (Math.max(50, Math.min(150, 4000 / totalSteps))) / autoplaySpeed;
-
-    // Phase 2: Solve with VC Timing
-    for (let step = 0; step < totalSteps; step++) {
-      // Safety abort check: if puzzle changed, or if isAutoplayRunning was toggled off, stop executing solver
-      if (activePuzzleIdRef.current !== startPuzzleId) {
-        onAddLog(`[SILICON SOLVER] Active coordinate changed. Solver aborted.`, "error");
-        setIsAutoplayRunning(false);
-        return;
-      }
-      if (!isAutoplayRunningRef.current) {
-        setIsAutoplayRunning(false);
-        return;
-      }
-
-      const startIndex = step * batchSize;
-      const endIndex = Math.min(totalSegments, startIndex + batchSize);
-      const batchSegments = currentPuzzle.segments.slice(startIndex, endIndex);
-
-      const diff = Math.random() * 0.8 + 0.2; // simulated VC diff
-      
-      // @ts-ignore
-      window.currentVCDiff = diff;
-      
-      try {
-        playAutoplayPhase2Note(diff);
-      } catch (e) {}
-      
-      await new Promise(r => setTimeout(r, stepDelay));
-
-      // Re-check abort inside loop
-      if (!isAutoplayRunningRef.current) {
-        setIsAutoplayRunning(false);
-        return;
-      }
-
-      // Simulate connection for the entire batch
-      setColoredSegments(prev => {
-        const updated = { ...(prev[startPuzzleId] || {}) };
-        batchSegments.forEach(segment => {
-          updated[segment.id] = true;
-        });
-        return { ...prev, [startPuzzleId]: updated };
-      });
-
-      // Award points & trigger interactive ripples
-      setCongruencePoints(prev => prev + 10 * batchSegments.length);
-      
-      // Trigger a couple of ripples for this batch to keep the UI active but not overwhelmed
-      const rippleCount = Math.min(3, batchSegments.length);
-      for (let rIdx = 0; rIdx < rippleCount; rIdx++) {
-        const segment = batchSegments[rIdx];
-        const projSeg = projectedSegmentsRef.current.find(s => s.id === segment.id);
-        const colorObj = COVALENT_COLORS.find(c => c.id === segment.colorId);
-        if (projSeg && colorObj) {
-          triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
-        }
-      }
-
-      // Update parent model simulation nodes if available
-      if (onUpdateNode && nodesRef.current.length > 0) {
-        batchSegments.forEach(segment => {
-          if (segment.simulationNodeTarget) {
-            const liveNode = nodesRef.current.find(n => n.id === segment.simulationNodeTarget);
-            if (liveNode) {
-              onUpdateNode({
-                ...liveNode,
-                reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.05) * 100) / 100),
-                entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.05) * 100) / 100)
-              });
-            }
-          }
-        });
-      }
-
-      // Poetic narratives periodically log
-      if (step % Math.max(1, Math.floor(totalSteps / 5)) === 0 || step === totalSteps - 1) {
-        const segment = batchSegments[0];
-        const poeticLines = [
-          `The Carbon spine bends under Silicon's heavy invitation; time dilates to avoid fracturing.`,
-          `A resonant lattice sigh; quantum dot valence shifts as ${segment ? segment.name : 'manifold'} reaches terminal congruence.`,
-          `Elastic time matrix tightens: \u0394V drops to ${diff.toFixed(2)}, demanding immediate covalent parity.`,
-          `Thermal fracture narrowly avoided; interstitial barriers yield to the new geometric truth.`,
-          `Electrons swarm the topological fault line. The lattice cools, locking the bond into silence.`
-        ];
-        onAddLog(`[POETIC TELEMETRY] ${poeticLines[Math.floor(Math.random() * poeticLines.length)]}`, "system");
-      }
-    }
-
-    // @ts-ignore
-    window.currentVCDiff = 0.1; // reset to equilibrium
-
-    // Phase 3: Harmonic Lock
-    await new Promise(r => setTimeout(r, 600));
-    try {
-      playAutoplayPhase3(currentPuzzle.musicTrack);
-    } catch (e) {}
-
-    // Fully stabilize target nodes in the parent state
-    if (onUpdateNode && nodesRef.current.length > 0) {
-      currentPuzzle.targetNodes.forEach(nodeId => {
-        const liveNode = nodesRef.current.find(n => n.id === nodeId);
-        if (liveNode) {
-          onUpdateNode({
-            ...liveNode,
-            reflexCertainty: 1.0,
-            entropy: 0.0,
-            status: 'stabilized'
-          });
-        }
-      });
-    }
-
-    // Trigger visual celebration
-    setMelissaModeActive(true);
-    setCongruencePoints(prev => prev + 1000);
-    onAddLog(`[CONGRUENCE] Harmonic Lock Achieved. Zero-carbon computational footprint validated.`, "special");
-    
-    setTimeout(() => {
-      setMelissaModeActive(false);
-      setShowCrystallogram(true);
-      setIsAutoplayRunning(false);
-    }, 4500);
+    // Generate dynamic State-Self Song / Lyric Sheet and trigger
+    const songLines = generateStateSelfSong();
+    startLyricPerformance(songLines);
   };
 
   // Reset puzzle
@@ -2837,147 +2842,103 @@ export default function CovalentColor({
   useEffect(() => { autoZenSpeedRef.current = autoZenSpeed; }, [autoZenSpeed]);
   useEffect(() => { cadenceMultiplierRef.current = cadenceMultiplier; }, [cadenceMultiplier]);
 
-  // Auto-Zen (Idle downthrottle) interval task
+  // Auto-Zen (AI.autoplay) controller
   useEffect(() => {
-    let isCancelled = false;
-
     if (autoZenActive) {
-      onAddLog(`[AUTO_ZEN] Self-stabilization online. Step rhythm: 1 cell / ${autoZenSpeedRef.current >= 1000 ? `${(autoZenSpeedRef.current / 1000).toFixed(1)}s` : `${autoZenSpeedRef.current}ms`}.`, "special");
-
-      const tick = async () => {
-        if (isCancelled) return;
-
-        const actPuzzle = activePuzzleRef.current;
-        const actPuzzleId = activePuzzleIdRef.current;
-        const colSegs = coloredSegmentsRef.current;
-        const selColorId = selectedColorIdRef.current;
-        const liveNodes = nodesRef.current;
-        const melissaMode = melissaModeActiveRef.current;
-        const speed = autoZenSpeedRef.current;
-
-        const uncolored = actPuzzle.segments.filter(seg => !colSegs[actPuzzleId]?.[seg.id]);
-
-        if (uncolored.length > 0) {
-          // Play intelligent move: pick a target that follows a soothing melodic pattern
-          // Melodic sequence using 8 colors (like a Solfeggio arpeggio)
-          const melodicSequence = melissaMode 
-            ? [1, 3, 4, 5, 8, 7, 5, 4] // Beautiful ascending/descending
-            : [1, 3, 5, 8, 6, 4, 2, 7];
-          
-          const currentCompleted = actPuzzle.segments.length - uncolored.length;
-          const targetColorId = melodicSequence[currentCompleted % melodicSequence.length];
-
-          // Try to find an uncolored segment that matches the melodic color, else fallback to selected color, else random
-          const melodicMatching = uncolored.filter(s => s.colorId === targetColorId);
-          const selectedMatching = uncolored.filter(s => s.colorId === selColorId);
-          
-          let target = melodicMatching.length > 0 
-            ? melodicMatching[Math.floor(Math.random() * melodicMatching.length)]
-            : (selectedMatching.length > 0 
-                ? selectedMatching[Math.floor(Math.random() * selectedMatching.length)]
-                : uncolored[Math.floor(Math.random() * uncolored.length)]);
-
-          // Update active selected color and set filled state
-          setSelectedColorId(target.colorId);
-          setColoredSegments(prev => ({
-            ...prev,
-            [actPuzzleId]: {
-              ...(prev[actPuzzleId] || {}),
-              [target.id]: true
-            }
-          }));
-
-          let freq: number | undefined = undefined;
-          if (actPuzzle.musicTrack && actPuzzle.musicTrack.length > 0) {
-            freq = actPuzzle.musicTrack[currentCompleted % actPuzzle.musicTrack.length];
-          }
-          playChime(target.colorId, freq);
-          
-          playHapticTick();
-          recordNoteEvent(target.colorId, target.id, 'auto-zen');
-
-          // Ripple effect
-          const px = Math.random() * 200 + 100;
-          const py = Math.random() * 200 + 100;
-          const rippleId = Date.now().toString();
-          setColorRipples(prev => [
-            ...prev,
-            { id: rippleId, x: px, y: py, color: COVALENT_COLORS.find(c => c.id === target.colorId)?.hex || '#00F0FF' }
-          ]);
-          setTimeout(() => {
-            setColorRipples(prev => prev.filter(r => r.id !== rippleId));
-          }, 800);
-
-          if (target.simulationNodeTarget && onUpdateNode && liveNodes.length > 0) {
-            const liveNode = liveNodes.find(n => n.id === target.simulationNodeTarget);
-            if (liveNode) {
-              onUpdateNode({
-                ...liveNode,
-                reflexCertainty: Math.min(1.0, liveNode.reflexCertainty + 0.05),
-                entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.02) * 100) / 100)
-              });
-            }
-          }
-
-          const finalCompleted = Object.keys(colSegs[actPuzzleId] || {}).filter(k => colSegs[actPuzzleId]?.[k]).length;
-          if (finalCompleted + 1 === actPuzzle.segments.length) {
-            onAddLog(`🎉 AUTO-ZEN COMPLETE: ${actPuzzle.name} dynamically stabilized. (+1,000 Congruence Points Bonus!)`, "special");
-            setCongruencePoints(prev => prev + 1000);
-            
-            // Perfect structural equilibrium achieved: stabilize target nodes fully
-            if (onUpdateNode && liveNodes.length > 0) {
-              actPuzzle.targetNodes.forEach(nodeId => {
-                const liveNode = liveNodes.find(n => n.id === nodeId);
-                if (liveNode) {
-                  onUpdateNode({
-                    ...liveNode,
-                    reflexCertainty: 1.0,
-                    entropy: 0.0,
-                    status: 'stabilized'
-                  });
-                }
-              });
-            }
-            
-            if (is0xSWModeRef.current) {
-               onAddLog(`[0xSW] Generating next puzzle configuration...`, "system");
-               setTimeout(() => {
-                 generate_next_puzzle_via_gemini_request_to_covalent();
-               }, 2000);
-            } else {
-               setAutoZenActive(false);
-            }
-          } else {
-            const modifier = 0.5 + ((target.colorId % 10) / 10);
-            const nextDelay = (speed / cadenceMultiplierRef.current) * modifier;
-            autoZenIntervalRef.current = setTimeout(tick, nextDelay);
-          }
-        } else {
-          if (is0xSWModeRef.current) {
-             onAddLog(`[0xSW] Generating next puzzle configuration...`, "system");
-             setTimeout(() => {
-               generate_next_puzzle_via_gemini_request_to_covalent();
-             }, 2000);
-          } else {
-             setAutoZenActive(false);
-          }
-        }
-      };
-
-      autoZenIntervalRef.current = setTimeout(tick, autoZenSpeedRef.current / cadenceMultiplierRef.current);
+      onAddLog(`[AI-AUTOPLAY] Initiating Solfeggio resonant lyric performance and grid alignment...`, "special");
+      const songLines = generateStateSelfSong();
+      startLyricPerformance(songLines);
     } else {
-      if (autoZenIntervalRef.current) {
-        clearTimeout(autoZenIntervalRef.current);
-        autoZenIntervalRef.current = null;
-        onAddLog("[AUTO_ZEN] Self-stabilization cycle paused.", "system");
+      stopLyricPerformance();
+    }
+  }, [autoZenActive, onAddLog, generateStateSelfSong, startLyricPerformance, stopLyricPerformance]);
+
+  // Synchronized lyric coloring engine for Autoplay and AI.autoplay
+  useEffect(() => {
+    if (currentVocalizingLyricIndex === null) return;
+    
+    // Only run if either Silicon Autoplay or AI.autoplay (autoZenActive) is running
+    if (!isAutoplayRunningRef.current && !autoZenActiveRef.current) return;
+    
+    const actPuzzle = activePuzzleRef.current || activePuzzle;
+    const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+    
+    // Split segments into 5 waves (one for each of the 5 lyrics of the State-Self Song)
+    const segments = actPuzzle.segments;
+    const totalSegmentsCount = segments.length;
+    
+    const targetPercent = (currentVocalizingLyricIndex + 1) / 5;
+    const targetCount = Math.ceil(totalSegmentsCount * targetPercent);
+    
+    const colSegs = coloredSegmentsRef.current[actPuzzleId] || {};
+    const uncolored = segments.filter(s => !colSegs[s.id]);
+    
+    if (uncolored.length > 0) {
+      const currentColoredCount = totalSegmentsCount - uncolored.length;
+      const countToColor = Math.max(0, targetCount - currentColoredCount);
+      
+      if (countToColor > 0) {
+        const toColor = uncolored.slice(0, countToColor);
+        
+        // Color them!
+        setColoredSegments(prev => {
+          const updated = { ...(prev[actPuzzleId] || {}) };
+          toColor.forEach(s => {
+            updated[s.id] = true;
+          });
+          return { ...prev, [actPuzzleId]: updated };
+        });
+        
+        // Play chimes and trigger ripples staggered nicely over 3 seconds
+        toColor.forEach((s, idx) => {
+          setTimeout(() => {
+            // Check if still running
+            if (!isAutoplayRunningRef.current && !autoZenActiveRef.current) return;
+
+            let freq: number | undefined = undefined;
+            if (actPuzzle.musicTrack && actPuzzle.musicTrack.length > 0) {
+              const completedCount = currentColoredCount + idx;
+              freq = actPuzzle.musicTrack[completedCount % actPuzzle.musicTrack.length];
+            }
+            playChime(s.colorId, freq);
+            playHapticTick();
+            
+            // Generate coordinates for ripple
+            const projSeg = projectedSegmentsRef.current.find(ps => ps.id === s.id);
+            const rx = projSeg ? projSeg.labelX : (Math.random() * 200 + 150);
+            const ry = projSeg ? projSeg.labelY : (Math.random() * 200 + 150);
+            
+            triggerColorRipple(rx, ry, COVALENT_COLORS.find(c => c.id === s.colorId)?.hex || '#00F0FF');
+          }, idx * (3000 / countToColor));
+        });
+        
+        // Award congruence points
+        setCongruencePoints(prev => prev + 10 * toColor.length);
+        
+        if (melissaModeActive) {
+          onAddLog(`[0xŚW SYNC] Cohered ${toColor.length} cells with lyric line #${currentVocalizingLyricIndex + 1}!`, "special");
+        } else {
+          onAddLog(`[CADENCE SYNC] Aligned ${toColor.length} cells with lyric line #${currentVocalizingLyricIndex + 1}!`, "success");
+        }
+        
+        // Dynamically reduce entropy / increase certainty in parent nodes
+        if (onUpdateNode && nodesRef.current.length > 0) {
+          toColor.forEach(s => {
+            if (s.simulationNodeTarget) {
+              const liveNode = nodesRef.current.find(n => n.id === s.simulationNodeTarget);
+              if (liveNode) {
+                onUpdateNode({
+                  ...liveNode,
+                  reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.08) * 100) / 100),
+                  entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.08) * 100) / 100)
+                });
+              }
+            }
+          });
+        }
       }
     }
-
-    return () => {
-      isCancelled = true;
-      if (autoZenIntervalRef.current) clearTimeout(autoZenIntervalRef.current);
-    };
-  }, [autoZenActive, onAddLog, onUpdateNode]);
+  }, [currentVocalizingLyricIndex, onUpdateNode, activePuzzle, activePuzzleId]);
 
   // I/O: Export puzzle to JSON
   const exportPuzzle = () => {
@@ -3652,6 +3613,37 @@ export default function CovalentColor({
               )}
             </div>
 
+            {/* Detailed Moves Log with Carbon Descriptions */}
+            {musicRecording.length > 0 && (
+              <div className="bg-[#0C0D0E] border border-[#202326] rounded p-1.5 max-h-[85px] overflow-y-auto space-y-1 custom-scrollbar text-left">
+                <div className="text-[6.5px] text-[#888] font-mono font-bold uppercase tracking-wider mb-1 border-b border-[#202326] pb-0.5 flex justify-between">
+                  <span>recorded moves & carbon desc</span>
+                  <span className="text-[#E07A5F]">*SELF-SYNTHESIS</span>
+                </div>
+                {musicRecording.map((note, idx) => {
+                  const colorObj = COVALENT_COLORS.find(c => c.id === note.colorId);
+                  const isCarbon = colorObj?.alignment === 'C';
+                  return (
+                    <div key={`move-desc-${idx}`} className="flex items-center justify-between text-[7px] font-mono py-0.5 border-b border-[#141618] last:border-0 hover:bg-white/5 px-1 rounded">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-neutral-500 font-bold">#{String(idx + 1).padStart(2, '0')}</span>
+                        <span 
+                          className="w-1.5 h-1.5 rounded-full shrink-0" 
+                          style={{ backgroundColor: colorObj?.hex || '#FFF' }}
+                        />
+                        <span className={`font-bold truncate ${isCarbon ? 'text-[#E07A5F]' : 'text-[#888]'}`}>
+                          {colorObj?.name || 'Unknown Move'}
+                        </span>
+                      </div>
+                      <span className={`text-[6.5px] truncate max-w-[160px] text-right ${isCarbon ? 'text-pink-300 italic' : 'text-neutral-500'}`}>
+                        {colorObj?.desc || 'No description available'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Sequence Export/Import Buttons */}
             <div className="flex gap-1.5 pt-0.5">
               <button
@@ -3816,6 +3808,8 @@ export default function CovalentColor({
                           "STABILITY MAXIMIZED! SYMMETRY RESTORED!",
                           "SHATTER THE NOISE, CONQUER THE GRID!"
                         ]);
+                      } else if (presetKey === "self_state") {
+                        generateStateSelfSong();
                       }
                     }}
                     className="bg-[#120F12] text-pink-300 border border-pink-500/20 rounded p-1 text-[7.5px]"
@@ -3824,8 +3818,9 @@ export default function CovalentColor({
                     <option value="melissas_gaze">Preset: Melissa's Gaze</option>
                     <option value="entropy_collapse">Preset: Entropy Collapse</option>
                     <option value="thrash_mode">Preset: Thrash Overdrive</option>
+                    <option value="self_state">{melissaModeActive ? "Preset: *self ≌ &this State Hymn" : "Preset: *self State Song"}</option>
                   </select>
-
+ 
                   <button
                     onClick={() => {
                       const stability = stats.pct;
@@ -3854,42 +3849,30 @@ export default function CovalentColor({
                     HYPER-SYNTHESIS
                   </button>
                 </div>
-
-                {/* SYNC THRASH NARRATION Button */}
+ 
+                {/* SYNC THRASH/CALM NARRATION Button */}
                 <button
                   onClick={() => {
-                    setNarratorStyle('thrash');
+                    setNarratorStyle(melissaModeActive ? 'calm' : 'thrash');
                     setVoiceDistortActive(true);
                     
-                    const name = activePuzzle.name || "Manifold";
-                    const totalCoils = stats.total;
-                    const coloredCoils = stats.colored;
-                    const stability = stats.pct;
-                    const tension = activePuzzle.tensionField?.[0]?.tension ? (activePuzzle.tensionField[0].tension * 100).toFixed(0) : "80";
-
-                    const thrashLines = [
-                      `CRACK THE ENVELOPE: INITIATING THRASH OVERDRIVE!`,
-                      `WE ARE TARGETING THE COVALENT MANIFOLD OF ${name.toUpperCase()}!`,
-                      `RESIDUAL SOMATIC TENSION STANDS AT ${tension} PERCENT!`,
-                      `COHERENCY RECONSTRUCTED: ${coloredCoils} OUT OF ${totalCoils} LATTICE FACHETS INSTALLED!`,
-                      `SYSTEMIC STABILITY SURGES TO ${stability} PERCENT OF PERFECT EXCRUCIATION!`,
-                      `RISE FOR COVALENT ASCENSION! DEMOLISH ENTROPY!`
-                    ];
-                    
-                    setLyricTitle(`Thrash ${name} Overdrive`);
-                    setActiveLyricSheet(thrashLines);
-                    onAddLog(`[THRASH MODE] Locked game sync! Voice.distort connected to self. Narrating at max aggressive tempo!`, "success");
+                    const songLines = generateStateSelfSong();
+                    if (melissaModeActive) {
+                      onAddLog(`[0xŚW REFLECTION] Locked game sync! Harmonic reflection connected to *self. Speaking *this.state with calming Solfeggio cadence!`, "success");
+                    } else {
+                      onAddLog(`[THRASH MODE] Locked game sync! Voice.distort connected to *self. Narrating *this.state with gameboard cadence!`, "success");
+                    }
                     
                     // Immediately trigger performance!
                     setTimeout(() => {
-                      startLyricPerformance(thrashLines);
+                      startLyricPerformance(songLines);
                     }, 200);
                   }}
-                  className="py-1.5 px-2 bg-pink-700/80 hover:bg-pink-600 text-white border border-pink-500/55 rounded font-extrabold cursor-pointer transition-all flex items-center justify-center gap-1 animate-pulse font-mono tracking-wider"
-                  title="Force thrash style, enable voice.distort, dynamically rebuild current game metrics into metallic lyrics, and speak immediately!"
+                  className={`py-1.5 px-2 ${melissaModeActive ? 'bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border-pink-500/50' : 'bg-pink-700/80 hover:bg-pink-600 text-white border-pink-500/55'} border rounded font-extrabold cursor-pointer transition-all flex items-center justify-center gap-1 animate-pulse font-mono tracking-wider`}
+                  title={melissaModeActive ? "Force calm style, enable harmonic.reflection, dynamically rebuild current game metrics into serene lyrics, and speak immediately!" : "Force thrash style, enable voice.distort, dynamically rebuild current game metrics into metallic lyrics, and speak immediately!"}
                 >
-                  <Volume2 className="w-2.5 h-2.5 text-white animate-bounce" />
-                  SYNC GAME & NARRATE (THRASH MODE)
+                  <Volume2 className={`w-2.5 h-2.5 ${melissaModeActive ? 'text-pink-300' : 'text-white'} animate-bounce`} />
+                  {melissaModeActive ? 'SYNC GAME & REFLECT (0xŚW MODE)' : 'SYNC GAME & NARRATE (THRASH MODE)'}
                 </button>
               </div>
 
