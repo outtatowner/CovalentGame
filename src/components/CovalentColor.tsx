@@ -43,7 +43,7 @@ import {
   Upload
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
-import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3 } from '../lib/audio';
+import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings } from '../lib/audio';
 import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
 import { TAUTOLOGY } from '../data/tautology';
 import { GRAPHENE_LATTICE } from '../data/grapheneLattice';
@@ -381,6 +381,80 @@ export default function CovalentColor({
       return false;
     }
   });
+
+  // --- Gameboard Orchestra State ---
+  const [orchestraEnabled, setOrchestraEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_orchestra_enabled');
+      return saved !== 'false'; // default to true
+    } catch {
+      return true;
+    }
+  });
+
+  const [stringsVolume, setStringsVolume] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_orch_strings_vol');
+      return saved !== null ? parseFloat(saved) : 0.6;
+    } catch { return 0.6; }
+  });
+
+  const [celestaVolume, setCelestaVolume] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_orch_celesta_vol');
+      return saved !== null ? parseFloat(saved) : 0.8;
+    } catch { return 0.8; }
+  });
+
+  const [woodwindVolume, setWoodwindVolume] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_orch_woodwind_vol');
+      return saved !== null ? parseFloat(saved) : 0.5;
+    } catch { return 0.5; }
+  });
+
+  const [brassVolume, setBrassVolume] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_orch_brass_vol');
+      return saved !== null ? parseFloat(saved) : 0.4;
+    } catch { return 0.4; }
+  });
+
+  const [timpaniVolume, setTimpaniVolume] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_orch_timpani_vol');
+      return saved !== null ? parseFloat(saved) : 0.7;
+    } catch { return 0.7; }
+  });
+
+  const [orchestraStyle, setOrchestraStyle] = useState<'symphony' | 'chamber' | 'brass' | 'choir'>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_orch_style');
+      return (saved as any) || 'symphony';
+    } catch { return 'symphony'; }
+  });
+
+  // Dynamic visual trigger states to pulse dashboard LEDs when sections play
+  const [activeSections, setActiveSections] = useState({
+    strings: false,
+    celesta: false,
+    woodwind: false,
+    brass: false,
+    timpani: false
+  });
+
+  // Local storage persistence for orchestra settings
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_orchestra_enabled', String(orchestraEnabled));
+      localStorage.setItem('covalent_orch_strings_vol', String(stringsVolume));
+      localStorage.setItem('covalent_orch_celesta_vol', String(celestaVolume));
+      localStorage.setItem('covalent_orch_woodwind_vol', String(woodwindVolume));
+      localStorage.setItem('covalent_orch_brass_vol', String(brassVolume));
+      localStorage.setItem('covalent_orch_timpani_vol', String(timpaniVolume));
+      localStorage.setItem('covalent_orch_style', orchestraStyle);
+    } catch {}
+  }, [orchestraEnabled, stringsVolume, celestaVolume, woodwindVolume, brassVolume, timpaniVolume, orchestraStyle]);
 
   const [downtimeTab, setDowntimeTab] = useState<'breathe' | 'tutor'>('breathe');
 
@@ -923,6 +997,17 @@ export default function CovalentColor({
           v2 = { x: rOuter * factor1 * Math.cos(a1) * warpFactor, y: rOuter * factor1 * Math.sin(a1) * warpFactor, z: 20 * l, w: 30 * Math.sin(rotationalPhase) };
           v3 = { x: rOuter * factor2 * Math.cos(a2) * warpFactor, y: rOuter * factor2 * Math.sin(a2) * warpFactor, z: 20 * l, w: 30 * Math.sin(rotationalPhase) };
           v4 = { x: rInner * Math.cos(a2), y: rInner * Math.sin(a2), z: -10 * l, w: -20 * l };
+        } else if (style === "klein_bottle") {
+          const u = (s + 0.5) * (2 * Math.PI / sectors);
+          const zInner = 30 * Math.cos(u) * warpFactor;
+          const wInner = 30 * Math.sin(u) * Math.sin(rotationalPhase);
+          const zOuter = 60.75 * Math.cos(u) * warpFactor;
+          const wOuter = 60.75 * Math.sin(u) * Math.sin(rotationalPhase);
+
+          v1 = { x: rInner * Math.cos(a1), y: rInner * Math.sin(a1), z: zInner, w: wInner };
+          v2 = { x: rOuter * Math.cos(a1), y: rOuter * Math.sin(a1), z: zOuter, w: wOuter };
+          v3 = { x: rOuter * Math.cos(a2), y: rOuter * Math.sin(a2), z: zOuter, w: wOuter };
+          v4 = { x: rInner * Math.cos(a2), y: rInner * Math.sin(a2), z: zInner, w: wInner };
         } else {
           v1 = { x: rInner * Math.cos(a1), y: rInner * Math.sin(a1), z: 30 * Math.cos(midA), w: 30 * Math.sin(midA) };
           v2 = { x: rOuter * Math.cos(a1), y: rOuter * Math.sin(a1), z: 45 * Math.cos(midA) * warpFactor, w: 45 * Math.sin(midA) * warpFactor };
@@ -963,6 +1048,44 @@ export default function CovalentColor({
       musicTrack: bp.musicTrack || [264.00, 316.80, 396.00, 528.00, 639.00]
     };
   }, []);
+
+  // Reactively auto-apply calibration config panel values to the active custom/generated puzzle in real-time
+  useEffect(() => {
+    if (!activePuzzleId.startsWith('gemini_p_')) return;
+
+    setGeminiPuzzles(prev => {
+      let list = [...prev];
+      const exists = list.some(p => p.id === activePuzzleId);
+      if (!exists && activePuzzleId === "gemini_p_1783282604461") {
+        list.push({ ...RECURSIVE_KLEIN_RESONATOR, seedType: 'klein_bottle' });
+      }
+
+      return list.map(p => {
+        if (p.id === activePuzzleId) {
+          const updatedBlueprint = {
+            id: p.id,
+            name: p.name,
+            description: p.description,
+            entropyWeight: p.entropyWeight,
+            seedType: p.seedType || 'klein_bottle',
+            targetNodes: p.targetNodes,
+            tensionField: p.tensionField,
+            musicalCadence: p.musicalCadence,
+            musicTrack: p.musicTrack,
+            geometryParameters: {
+              sectors: genSectors,
+              layers: genLayers,
+              warpFactor: genWarpFactor,
+              rotationalPhase: genRotationalPhase,
+              colorPaletteTheme: genColorPaletteTheme
+            }
+          };
+          return generatePuzzleFromBlueprint(updatedBlueprint);
+        }
+        return p;
+      });
+    });
+  }, [genSectors, genLayers, genWarpFactor, genRotationalPhase, genColorPaletteTheme, activePuzzleId, generatePuzzleFromBlueprint]);
 
   // Dynamic local color theme override helper
   const getOverriddenColor = useCallback((colorId: number) => {
@@ -1656,6 +1779,26 @@ export default function CovalentColor({
       const standardFreqs = [220.00, 246.94, 277.18, 329.63, 369.99, 440.00, 493.88, 554.37];
       const freqs = melissaModeActive ? melissaFreqs : standardFreqs;
       const baseFreq = customFreq || freqs[(colorId - 1) % freqs.length];
+
+      if (orchestraEnabled) {
+        // Multi-instrument Orchestrated Chime Player
+        const currentStyleSettings: OrchestralSettings = {
+          stringsVolume: orchestraStyle === 'brass' ? stringsVolume * 0.3 : orchestraStyle === 'choir' ? stringsVolume * 1.2 : stringsVolume,
+          celestaVolume: orchestraStyle === 'brass' ? celestaVolume * 0.2 : celestaVolume,
+          woodwindVolume: orchestraStyle === 'brass' ? woodwindVolume * 0.3 : woodwindVolume,
+          brassVolume: orchestraStyle === 'brass' ? brassVolume * 1.5 : orchestraStyle === 'chamber' ? brassVolume * 0.2 : brassVolume,
+          timpaniVolume: timpaniVolume,
+          style: orchestraStyle
+        };
+        
+        playOrchestratedChime(baseFreq, currentStyleSettings, (section: string) => {
+          setActiveSections(prev => ({ ...prev, [section]: true }));
+          setTimeout(() => {
+            setActiveSections(prev => ({ ...prev, [section]: false }));
+          }, 350);
+        });
+        return;
+      }
 
       // Add a double-sine bell chime with beautiful long decay
       const osc1 = ctx.createOscillator();
@@ -4392,6 +4535,200 @@ export default function CovalentColor({
               <Compass className="w-3 h-3" />
               <span>ALIGN_AURA</span>
             </button>
+          </div>
+
+          {/* GAMEBOARD ORCHESTRA CONDUCTOR & MIXER DECK */}
+          <div className="pt-3 border-t border-[#3C424A] space-y-2.5 text-left">
+            <div className="flex justify-between items-center text-[9px] font-bold text-[#AAA] pb-0.5 uppercase tracking-wider">
+              <span className="flex items-center gap-1">
+                <Music className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+                <span>GAMEBOARD ORCHESTRA</span>
+              </span>
+              <button
+                onClick={() => {
+                  const nextVal = !orchestraEnabled;
+                  setOrchestraEnabled(nextVal);
+                  onAddLog(nextVal ? "[ORCHESTRA] Multi-instrument symphony engaged." : "[ORCHESTRA] Single-sine solo mode engaged.", "special");
+                }}
+                className={`text-[7.5px] px-1.5 py-0.5 rounded border transition-all uppercase font-bold cursor-pointer ${
+                  orchestraEnabled
+                    ? 'bg-purple-500/10 text-purple-400 border-purple-500/30 font-extrabold'
+                    : 'bg-transparent text-[#666] border-[#2A2D30]'
+                }`}
+              >
+                {orchestraEnabled ? 'Active' : 'Bypassed'}
+              </button>
+            </div>
+
+            {orchestraEnabled && (
+              <>
+                {/* Orchestra Style Presets */}
+                <div className="space-y-1">
+                  <label className="text-[7.5px] font-mono text-[#888] uppercase block">Symphonic Preset Style</label>
+                  <div className="grid grid-cols-4 gap-1 text-[7px] font-bold">
+                    {(['symphony', 'chamber', 'brass', 'choir'] as const).map((style) => (
+                      <button
+                        key={style}
+                        onClick={() => {
+                          setOrchestraStyle(style);
+                          onAddLog(`[ORCHESTRA] Re-aligned orchestra to ${style.toUpperCase()} ensemble.`, "system");
+                        }}
+                        className={`py-1 rounded border text-center uppercase transition-all cursor-pointer ${
+                          orchestraStyle === style
+                            ? 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/40 font-extrabold'
+                            : 'bg-[#0E1012] text-[#666] border-[#1C1F22] hover:text-[#BBB]'
+                        }`}
+                      >
+                        {style}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Volume Mixer Deck */}
+                <div className="space-y-2 pt-1.5 border-t border-[#2A2D30]/60">
+                  <div className="flex justify-between items-center text-[7.5px] font-mono text-[#AAA] font-bold">
+                    <span>MIXER CHANNELS</span>
+                    <div className="flex gap-1 items-center">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                      <span className="text-[6.5px] text-[#00FF41]">LIVE METRICS</span>
+                    </div>
+                  </div>
+
+                  {/* Strings Channel */}
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between items-center text-[7px] font-mono">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${activeSections.strings ? 'bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]' : 'bg-[#333]'}`} />
+                        <span className="text-[#888] uppercase">Strings (Pad)</span>
+                      </span>
+                      <span className="text-purple-400 font-bold">{(stringsVolume * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={stringsVolume}
+                      onChange={(e) => setStringsVolume(parseFloat(e.target.value))}
+                      className="w-full accent-purple-500 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Woodwind Channel */}
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between items-center text-[7px] font-mono">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${activeSections.woodwind ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-[#333]'}`} />
+                        <span className="text-[#888] uppercase">Woodwind (Solo)</span>
+                      </span>
+                      <span className="text-purple-400 font-bold">{(woodwindVolume * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={woodwindVolume}
+                      onChange={(e) => setWoodwindVolume(parseFloat(e.target.value))}
+                      className="w-full accent-emerald-400 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Celesta Channel */}
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between items-center text-[7px] font-mono">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${activeSections.celesta ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]' : 'bg-[#333]'}`} />
+                        <span className="text-[#888] uppercase">Celesta (Chimes)</span>
+                      </span>
+                      <span className="text-purple-400 font-bold">{(celestaVolume * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={celestaVolume}
+                      onChange={(e) => setCelestaVolume(parseFloat(e.target.value))}
+                      className="w-full accent-amber-400 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Brass Channel */}
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between items-center text-[7px] font-mono">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${activeSections.brass ? 'bg-red-400 shadow-[0_0_8px_#f87171]' : 'bg-[#333]'}`} />
+                        <span className="text-[#888] uppercase">Brass (Horns)</span>
+                      </span>
+                      <span className="text-purple-400 font-bold">{(brassVolume * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={brassVolume}
+                      onChange={(e) => setBrassVolume(parseFloat(e.target.value))}
+                      className="w-full accent-red-400 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Timpani Channel */}
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between items-center text-[7px] font-mono">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${activeSections.timpani ? 'bg-indigo-400 shadow-[0_0_8px_#818cf8]' : 'bg-[#333]'}`} />
+                        <span className="text-[#888] uppercase">Timpani (Perc)</span>
+                      </span>
+                      <span className="text-purple-400 font-bold">{(timpaniVolume * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={timpaniVolume}
+                      onChange={(e) => setTimpaniVolume(parseFloat(e.target.value))}
+                      className="w-full accent-indigo-400 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {/* Dynamic Soundwave Spectrum Visualizer */}
+                <div className="bg-[#0A0B0C] border border-[#1C1E20] rounded p-2 flex flex-col gap-1.5">
+                  <div className="flex justify-between items-center text-[6.5px] font-mono text-[#666]">
+                    <span>FREQUENCY SPECTRUM</span>
+                    <span>DECIBELS</span>
+                  </div>
+                  <div className="flex items-end justify-between h-8 px-1">
+                    {Array.from({ length: 18 }).map((_, i) => {
+                      const isAnyActive = Object.values(activeSections).some(Boolean);
+                      const randomHeight = isAnyActive 
+                        ? Math.floor(Math.random() * 85) + 15 
+                        : Math.floor(Math.random() * 15) + 5;
+                      const duration = 0.2 + (i % 4) * 0.08;
+
+                      return (
+                        <div
+                          key={i}
+                          style={{ 
+                            height: `${randomHeight}%`, 
+                            transition: `height ${duration}s ease-in-out` 
+                          }}
+                          className={`w-[3px] rounded-t-sm transition-all ${
+                            isAnyActive 
+                              ? 'bg-gradient-to-t from-purple-500 to-[#00F0FF]' 
+                              : 'bg-zinc-800'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* LOCAL GAMEBOARD STYLE VARIABLES (.COVALENT FOCUS - Moved from left panel) */}

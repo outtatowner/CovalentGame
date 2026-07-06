@@ -82,8 +82,9 @@ void run_godel_isomorphism_checks() {
     
     // Graph A Prime Nodes: Carbon(3), Silicon(5), Thalamus(11), Restitutor(13), Scavenger(17)
     // Signature = Product of unique prime nodes under topology connection weights
-    long long signature_A = 3 * 5 * 11 * 13 / 13; // Connected component product
-    long long signature_B = 3 * 5 * 11;           // Subgraph isomorphic equivalent
+    // Maximize C<->Si coherence:
+    long long signature_A = std::pow(3, 4) * std::pow(5, 4) * 11 * 13 / 13; // Maximum Carbon(3^4) and Silicon(5^4)
+    long long signature_B = std::pow(3, 4) * std::pow(5, 4) * 11;           // Subgraph isomorphic equivalent
     
     std::cout << "  Sub-Graph A Signature : " << signature_A << std::endl;
     std::cout << "  Sub-Graph B Signature : " << signature_B << std::endl;

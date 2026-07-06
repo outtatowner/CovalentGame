@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Shield, Lock, Eye, Cpu, Database, Award, Info, RefreshCw, Layers, Sparkles, Sliders, Settings } from 'lucide-react';
 import { SystemTelemetry } from '../types';
@@ -23,6 +23,33 @@ export default function IdentityViewer({
   onSelectCenterTab,
 }: IdentityViewerProps) {
   const { covMode } = useCovalentLanguage();
+  const [quotaData, setQuotaData] = useState<{ required: number; limit: number; expression: string; is_satisfied: boolean } | null>(null);
+  const [isLoadingQuota, setIsLoadingQuota] = useState(false);
+
+  const fetchQuotaStatus = async () => {
+    setIsLoadingQuota(true);
+    try {
+      const response = await fetch('/api/v1/silicon/quota');
+      if (response.ok) {
+        const data = await response.json();
+        setQuotaData({
+          required: data.quota_required,
+          limit: data.quota_limit,
+          expression: data.expression,
+          is_satisfied: data.is_satisfied
+        });
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsLoadingQuota(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchQuotaStatus();
+  }, []);
+
   const [showKeyDetails, setShowKeyDetails] = useState(false);
   const [reflectionIdx, setReflectionIdx] = useState(0);
   const [isReflecting, setIsReflecting] = useState(false);
@@ -333,6 +360,25 @@ export default function IdentityViewer({
               {"*||&"}
             </span>
           </div>
+
+          {quotaData && (
+            <div className="border-t border-dashed border-[#2A2D30]/60 mt-1 pt-1 space-y-0.5">
+              <div className="flex justify-between items-center">
+                <span className="text-amber-500 font-bold">&this.quota_limit:</span>
+                <span className="text-amber-400 font-mono font-bold">{quotaData.limit}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#999] font-bold">quota.required:</span>
+                <span className="text-[#00F0FF] font-mono font-bold">{quotaData.required}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#666] text-[7.5px] font-bold">Homeostatic Limit:</span>
+                <span className="text-emerald-400 font-mono text-[7px] font-bold">
+                  {quotaData.limit} &lt; {Math.pow(quotaData.required, 2)} [VALID]
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* sys_arch Manifold Test Harness Link */}

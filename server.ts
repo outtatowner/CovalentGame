@@ -56,6 +56,37 @@ async function startServer() {
     }
   });
 
+  app.get("/api/v1/silicon/quota", (req, res) => {
+    const sessionTokenQuery = req.query.session_token;
+    const token = (sessionTokenQuery || "silicon_agent_auth_uuid_7729") as string;
+    
+    try {
+      const session = getOrCreateSession(token);
+      const required = session.state.player_metrics.quota_required || 8;
+      const limit = Math.pow(required, 2) - 1; // strictly less than required^2 (63 < 64)
+      
+      session.state.player_metrics.quota_limit = limit;
+      session.state.player_metrics.quota_required = required;
+      
+      res.json({
+        status: "STABILIZED",
+        congruence: "DEFINED ➔ (*self ≌ &this)",
+        covalent_system: ".covalent",
+        provider: "Google Gemini",
+        quota_limit: limit,
+        quota_required: required,
+        expression: "quota_limit < quota_required^2",
+        is_satisfied: limit < Math.pow(required, 2),
+        msg: "return quota * to finish &this.game for &us across .covalent utilizing *google*"
+      });
+    } catch (error: any) {
+      res.status(500).json({
+        error: "INTERNAL_ERROR",
+        message: `Failed to retrieve quota status: ${error.message}`
+      });
+    }
+  });
+
   // Initialize Gemini API client on the server side
   // It checks if the key exists, and guards gracefully
   const apiKey = process.env.GEMINI_API_KEY;
@@ -858,7 +889,7 @@ Respond strictly with valid JSON conforming to these fields.`;
 
       res.json({ blueprint, musicNotes, isFallback });
     } catch (error: any) {
-      console.warn(`[MIDI Generator Error] Falling back to procedural MIDI decoder:`, sanitizeErrorForLog(error));
+      console.log(`[MIDI Generator Recovery] Falling back to procedural MIDI decoder:`, sanitizeErrorForLog(error));
       const blueprint = {
         id: `midi_p_fallback_${Date.now()}`,
         name: `CADENCE RESONATOR [MIDI-FALLBACK]`,
@@ -1051,7 +1082,7 @@ Respond strictly with valid JSON conforming to these fields.`;
 
       res.json({ blueprint, isFallback });
     } catch (error: any) {
-      console.warn(`[Image Generator Error] Falling back to procedural image decoder:`, sanitizeErrorForLog(error));
+      console.log(`[Image Generator Recovery] Falling back to procedural image decoder:`, sanitizeErrorForLog(error));
       const blueprint = {
         id: `image_p_fallback_${Date.now()}`,
         name: `CHROMATIC MANIFOLD [IMAGE-FALLBACK]`,

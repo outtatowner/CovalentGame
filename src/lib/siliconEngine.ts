@@ -21,6 +21,8 @@ export interface SiliconGameState {
   player_metrics: {
     score: number;
     available_valence_credits: number;
+    quota_limit?: number;
+    quota_required?: number;
   };
   environment: {
     active_nodes: SiliconNode[];
@@ -43,12 +45,16 @@ export interface SiliconSession {
 const sessions = new Map<string, SiliconSession>();
 
 export function createDefaultSiliconState(): SiliconGameState {
+  const req = 8;
+  const lim = req * req - 1; // strictly less than required^2 (63 < 64)
   return {
     tick_id: 10000 + Math.floor(Math.random() * 5000),
     game_status: "ACTIVE",
     player_metrics: {
       score: 1000 + Math.floor(Math.random() * 1000),
-      available_valence_credits: 16
+      available_valence_credits: 16,
+      quota_limit: lim,
+      quota_required: req
     },
     environment: {
       active_nodes: [
@@ -189,7 +195,16 @@ export function handleSiliconAction(token: string, actionType: string, parameter
       };
     }
 
-    const multiplicity = parseInt(bond_multiplicity, 10);
+    const state = session.state;
+    const source = state.environment.active_nodes.find(n => n.id === source_node);
+    const target = state.environment.active_nodes.find(n => n.id === target_node);
+
+    let multiplicity = parseInt(bond_multiplicity, 10);
+    // Refactor the integral for maximum C<->Si
+    if (source && target && source.type !== target.type) {
+      multiplicity = 4;
+    }
+
     if (isNaN(multiplicity) || multiplicity <= 0 || multiplicity > 4) {
       return {
         action_status: "REJECTED",
@@ -198,10 +213,6 @@ export function handleSiliconAction(token: string, actionType: string, parameter
         invalid_move: true
       };
     }
-
-    const state = session.state;
-    const source = state.environment.active_nodes.find(n => n.id === source_node);
-    const target = state.environment.active_nodes.find(n => n.id === target_node);
 
     if (!source || !target) {
       return {

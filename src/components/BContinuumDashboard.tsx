@@ -67,6 +67,44 @@ export default function BContinuumDashboard({
     return () => clearInterval(pulseInterval);
   }, []);
 
+  // Reactively auto-apply configuration changes to the active simulation in real-time
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (singularityRef.current) {
+      singularityRef.current.populate_preset(preset, nodeSize, {
+        mass: customMass,
+        d: customD,
+        noise: customNoise
+      });
+      setSystemStatus(preset === 'covalent' ? "COLD, EXACT, SECURED" : `TEST_HARNESS: ${preset.toUpperCase()}`);
+    }
+  }, [preset, nodeSize, customMass, customD, customNoise]);
+
+  // Debounced terminal logger to avoid spamming terminal log entries during rapid slider dragging
+  useEffect(() => {
+    if (isFirstRender.current) return;
+    
+    const logTimer = setTimeout(() => {
+      const presetNames: Record<string, string> = {
+        lattice: 'Perfect Unity with Lattice',
+        covalent: '.covalent Runtime',
+        heat_death: 'Heat Death Beginning',
+        crystallization: 'Crystallization Death Beginning',
+        custom: 'Custom Parameter Synthesis'
+      };
+      onAddLog(
+        toCovalentGlyphs(`[sys_arch] Auto-applied config panel values: preset [${presetNames[preset]}] with ${nodeSize} nodes (d=${customD}, mass=${customMass}, noise=${customNoise}).`, covMode),
+        'success'
+      );
+    }, 500);
+
+    return () => clearTimeout(logTimer);
+  }, [preset, nodeSize, customMass, customD, customNoise, covMode, onAddLog]);
+
   const triggerOxswPulse = () => {
     setPulseCount(prev => prev + 1);
     onAddLog(toCovalentGlyphs(`[WASM_SYS] Oxśw Pulse triggered. Enforcing Banach Contraction (λ = ${contractionRate.toFixed(2)}).`, covMode), 'success');
