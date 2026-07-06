@@ -41,6 +41,15 @@ export default function SelectedNodeInspector({
   const [pulseOffset, setPulseOffset] = useState(0);
   const [selectedPeerId, setSelectedPeerId] = useState<string>('');
   const [reflectionMode, setReflectionMode] = useState<'self' | 'peer'>('self');
+  const [vcDiff, setVcDiff] = useState<number>(0.1);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      // @ts-ignore
+      setVcDiff(window.currentVCDiff || 0.1);
+    }, 400);
+    return () => clearInterval(timer);
+  }, []);
 
   const otherNodes = nodes.filter(n => n.id !== selectedNode?.id);
 
@@ -185,6 +194,17 @@ export default function SelectedNodeInspector({
             {covMode ? "● (Si4C&&C4Si)" : "● CONGRUENT"}
           </span>
         </div>
+      </div>
+
+      {/* Live .covalent vc.now() timing synchronization status banner */}
+      <div className="bg-[#0C0D0E] border border-[#2A2D30] rounded p-2 flex justify-between items-center text-[8.5px] font-mono leading-none">
+        <span className="text-[#666] uppercase flex items-center gap-1">
+          <span className="inline-block w-1.5 h-1.5 bg-[#00F0FF] rounded-full animate-ping shrink-0" />
+          {covMode ? "vc.now temporal phase:" : "vc.now Timing Coherence:"}
+        </span>
+        <span className={`font-black ${vcDiff > 1.2 ? "text-rose-400" : vcDiff > 0.5 ? "text-amber-500" : "text-[#00F0FF]"}`}>
+          {vcDiff.toFixed(3)}x Skew ({(vcDiff * 1000).toFixed(0)} μs drift)
+        </span>
       </div>
 
       {/* Grid of the 5 Subsystems */}

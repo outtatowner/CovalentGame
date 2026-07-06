@@ -21,6 +21,15 @@ export default function SNaNValidator({ onAddLog, onAlignPulse, selectedNode }: 
   const [matchCount, setMatchCount] = useState<number>(32);
   const [check1Str, setCheck1Str] = useState<string>('');
   const [check2Str, setCheck2Str] = useState<string>('');
+  const [vcDiff, setVcDiff] = useState<number>(0.1);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      // @ts-ignore
+      setVcDiff(window.currentVCDiff || 0.1);
+    }, 400);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleSyncWithNode = () => {
     if (!selectedNode) return;
@@ -114,6 +123,14 @@ export default function SNaNValidator({ onAddLog, onAlignPulse, selectedNode }: 
           <CovalentIcon conceptKey="Sync Register" onClick={handleSyncWithNode} />
         </div>
       )}
+
+      {/* Live .covalent vc.now() feedback strip */}
+      <div className="bg-[#0C0D0E] p-2 border border-[#2A2D30] rounded flex justify-between items-center font-mono text-[8px] shrink-0">
+        <span className="text-[#666] uppercase">VC.NOW TIMING BIAS:</span>
+        <span className={`font-bold uppercase tracking-wider ${vcDiff > 1.2 ? "text-rose-400" : vcDiff > 0.5 ? "text-amber-500" : "text-[#00F0FF]"}`}>
+          {vcDiff.toFixed(3)}x skew ({Math.round(vcDiff * 1000)} μs drift)
+        </span>
+      </div>
 
       {/* Hex Custom Vector Input */}
       <div className="grid grid-cols-2 gap-3 items-center shrink-0">

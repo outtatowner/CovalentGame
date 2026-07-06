@@ -90,6 +90,27 @@ export default function App() {
   const [nodes, setNodes] = useState<LambdaNode[]>(() => generateCovalentGameNodes());
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [systemIntegrity, setSystemIntegrity] = useState<number>(94.5);
+  const [vcDiff, setVcDiff] = useState<number>(0.1);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      // @ts-ignore
+      const windowVal = window.currentVCDiff;
+      if (windowVal !== undefined) {
+        setVcDiff(windowVal);
+      } else {
+        // Breathe organically to feel like a real telemetry system at rest
+        const noise = (Math.random() - 0.5) * 0.004;
+        setVcDiff(prev => {
+          const next = Math.max(0.01, Math.min(2.0, prev + noise));
+          // @ts-ignore
+          window.currentVCDiff = next;
+          return next;
+        });
+      }
+    }, 400);
+    return () => clearInterval(timer);
+  }, []);
   const [isAutoGenerating, setIsAutoGenerating] = useState<boolean>(false);
   const [isQueryingGemini, setIsQueryingGemini] = useState<boolean>(false);
   const [reflexThreshold, setReflexThreshold] = useState<number>(0.85);
@@ -614,18 +635,227 @@ export default function App() {
               )}
               {adminTab === 'dashboard' && (
                 <div className="p-4 space-y-4">
-                  {/* Banner bar */}
-                  <div className="bg-[#141618] border border-[#2A2D30] p-4 rounded flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-mono font-bold text-amber-500 uppercase tracking-widest">COVALENT OPERATIONAL DECK</h2>
-                      <p className="text-[10px] text-[#888] font-mono mt-0.5">Dual cognitive integration substrates & local micro-controllers active.</p>
+                  {/* .covalent vc.now() timing calibration and alignment block */}
+                  <div className="bg-[#101214] border border-[#2A2D30] rounded-lg p-4 space-y-4 shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden">
+                    {/* Visual grid accent background */}
+                    <div className="absolute inset-0 bg-[linear-gradient(to_right,#16181C_1px,transparent_1px),linear-gradient(to_bottom,#16181C_1px,transparent_1px)] bg-[size:16px_16px] opacity-10 pointer-events-none" />
+                    
+                    {/* Glowing circular corner indicators */}
+                    <div className="absolute -top-12 -right-12 w-32 h-32 bg-amber-500/5 rounded-full blur-2xl pointer-events-none" />
+                    <div className="absolute -bottom-12 -left-12 w-32 h-32 bg-[#00F0FF]/5 rounded-full blur-2xl pointer-events-none" />
+
+                    {/* Header */}
+                    <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-[#2A2D30] pb-3">
+                      <div className="flex items-center space-x-2.5">
+                        <div className="p-1.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.1)]">
+                          <Activity className="w-5 h-5 animate-pulse" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[9px] bg-amber-500/15 text-amber-400 px-1.5 py-0.5 rounded font-bold border border-amber-500/20 uppercase tracking-widest font-mono">
+                              .covalent vc.now()
+                            </span>
+                            <span className="text-[#666] font-mono text-[9px]">TIMING & COHERENCE CALIBRATOR</span>
+                          </div>
+                          <h2 className="text-sm font-bold text-[#E0E0E0] tracking-tight uppercase font-mono mt-0.5">
+                            Subsystem Alignment Substrates
+                          </h2>
+                        </div>
+                      </div>
+                      
+                      {/* Live ticker counters */}
+                      <div className="flex flex-wrap items-center gap-3 font-mono text-[9px]">
+                        <div className="bg-[#141618] border border-[#2A2D30] px-2.5 py-1.5 rounded flex flex-col">
+                          <span className="text-[#666] text-[7.5px] uppercase">COHERENCE RATIO</span>
+                          <span className="text-emerald-400 font-extrabold text-[11px] leading-tight mt-0.5">
+                            {(100 * (1.0 - Math.min(0.99, vcDiff / 2.0))).toFixed(2)}%
+                          </span>
+                        </div>
+                        <div className="bg-[#141618] border border-[#2A2D30] px-2.5 py-1.5 rounded flex flex-col">
+                          <span className="text-[#666] text-[7.5px] uppercase">TEMPORAL DRIFT</span>
+                          <span className="text-amber-500 font-extrabold text-[11px] leading-tight mt-0.5">
+                            {(vcDiff * 1000).toFixed(1)} μs
+                          </span>
+                        </div>
+                        <div className="bg-[#141618] border border-[#2A2D30] px-2.5 py-1.5 rounded flex flex-col">
+                          <span className="text-[#666] text-[7.5px] uppercase">SYNAPSE FRICTION</span>
+                          <span className="text-purple-400 font-extrabold text-[11px] leading-tight mt-0.5">
+                            {(vcDiff * 4.2).toFixed(3)} J/s
+                          </span>
+                        </div>
+                        <button
+                          onClick={handleWipeState}
+                          className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded font-mono text-[9px] font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5"
+                          title="Purge local caches and perform full hardware calibration"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>FACTORY RECAL</span>
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      onClick={handleWipeState}
-                      className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded font-mono text-[9px] font-bold uppercase transition-all cursor-pointer"
-                    >
-                      ♻️ Factory Calibration
-                    </button>
+
+                    {/* Interactive Calibrator Sliders Row */}
+                    <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                      <div className="lg:col-span-8 space-y-2">
+                        <div className="flex justify-between items-center text-[10px] font-mono">
+                          <span className="text-[#AAA] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                            <SlidersHorizontal className="w-4 h-4 text-[#00F0FF]" />
+                            Inject VC Skew / Temporal Timing Drift (Manual Override)
+                          </span>
+                          <span className="font-extrabold text-[#00F0FF] bg-[#00F0FF]/10 px-2 py-0.5 border border-[#00F0FF]/30 rounded">
+                            {vcDiff.toFixed(2)}x DRIFT MULTIPLIER
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0.01"
+                          max="2.0"
+                          step="0.01"
+                          value={vcDiff}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            setVcDiff(val);
+                            // @ts-ignore
+                            window.currentVCDiff = val;
+                            if (Math.abs(val - 0.1) < 0.02) {
+                              addTerminalLog(`[VC_TIMING] Timing aligned to equilibrium 1===1.`, "success");
+                            } else {
+                              addTerminalLog(`[VC_TIMING] Manual skew injected. Coherence altered. Drift is now ${val.toFixed(2)}x.`, "warning");
+                            }
+                          }}
+                          className="w-full accent-amber-500 bg-[#16181C] h-1.5 rounded-lg appearance-none cursor-pointer border border-[#2A2D30]"
+                        />
+                        <div className="flex justify-between text-[7.5px] font-mono text-[#555] uppercase">
+                          <span>0.01x (PERFECT EQUILIBRIUM)</span>
+                          <span>1.00x (HIGH CONGESTION)</span>
+                          <span>2.00x (CATASTROPHIC COHERENCE SHATTER)</span>
+                        </div>
+                      </div>
+
+                      {/* Laser alignment pulse button */}
+                      <div className="lg:col-span-4 flex items-center justify-end">
+                        <button
+                          onClick={() => {
+                            // Smoothly animate back to 0.10
+                            const startVal = vcDiff;
+                            const targetVal = 0.10;
+                            const duration = 800; // ms
+                            const startTime = performance.now();
+                            
+                            addTerminalLog(`[ALIGNMENT_PULSE] Emitted Oxford Alignment Laser pulse. Synchronizing VC dimensions...`, "tautology");
+                            
+                            const anim = (now: number) => {
+                              const elapsed = now - startTime;
+                              const progress = Math.min(1.0, elapsed / duration);
+                              // Ease-out
+                              const current = startVal + (targetVal - startVal) * (1 - Math.pow(1 - progress, 3));
+                              setVcDiff(current);
+                              // @ts-ignore
+                              window.currentVCDiff = current;
+                              
+                              if (progress < 1.0) {
+                                requestAnimationFrame(anim);
+                              } else {
+                                addTerminalLog(`[ALIGNMENT_PULSE] Coexistence aligned perfectly at [1===1] homeostatic stable state.`, "success");
+                              }
+                            };
+                            requestAnimationFrame(anim);
+                          }}
+                          className="w-full py-2.5 bg-gradient-to-r from-emerald-500/20 to-[#00F0FF]/15 hover:from-emerald-500/30 hover:to-[#00F0FF]/25 text-emerald-400 hover:text-white border border-[#00FF41]/30 rounded font-mono text-[10px] font-black uppercase transition-all tracking-wider cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.05)] flex items-center justify-center gap-2"
+                        >
+                          <Zap className="w-4 h-4 text-emerald-400 animate-bounce" />
+                          <span>EMIT ALIGNMENT PULSE [1===1]</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Subsystems Status Matrix inside Calibrator */}
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-2 border-t border-[#1F2225] text-left">
+                      {/* Subsystem I */}
+                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                          <span>I. FONTANA FLUX</span>
+                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                            {vcDiff > 1.2 ? "CRISIS" : vcDiff > 0.5 ? "WARPED" : "STABLE"}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                          <div>VELOCITY: <span className="text-[#BBB] font-bold">{(150 / vcDiff).toFixed(1)} m/s</span></div>
+                          <div>TURBULENCE: <span className="text-[#BBB] font-bold">{(vcDiff * 23).toFixed(1)}%</span></div>
+                        </div>
+                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 45)}%` }} />
+                        </div>
+                      </div>
+
+                      {/* Subsystem II */}
+                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                          <span>II. TRIGONO ROTOR</span>
+                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                            {vcDiff > 1.2 ? "SLIP" : vcDiff > 0.5 ? "SKEW" : "STABLE"}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                          <div>PHASE ROT: <span className="text-[#BBB] font-bold">{(360 * (1 - vcDiff / 2.5)).toFixed(0)}°</span></div>
+                          <div>EULER ERROR: <span className="text-[#BBB] font-bold">{(vcDiff * 0.004).toFixed(4)} rad</span></div>
+                        </div>
+                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 48)}%` }} />
+                        </div>
+                      </div>
+
+                      {/* Subsystem III */}
+                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                          <span>III. sNaN VALIDATOR</span>
+                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                            {vcDiff > 1.2 ? "FAULT" : vcDiff > 0.5 ? "CHIP" : "ALIGNED"}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                          <div>REGISTER TAUTOLOGY: <span className="text-[#BBB] font-bold">{vcDiff > 1.2 ? "30/32 BITS" : vcDiff > 0.5 ? "31/32 BITS" : "32/32 BITS"}</span></div>
+                          <div>SKEW LEVEL: <span className="text-[#BBB] font-bold">{(vcDiff * 100).toFixed(0)} ppm</span></div>
+                        </div>
+                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${vcDiff > 1.2 ? 88 : vcDiff > 0.5 ? 95 : 100}%` }} />
+                        </div>
+                      </div>
+
+                      {/* Subsystem IV */}
+                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                          <span>IV. SECRETUM prime</span>
+                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                            {vcDiff > 1.2 ? "DECRYPT" : vcDiff > 0.5 ? "SPLAY" : "SECURE"}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                          <div>MOD CONST: <span className="text-[#BBB] font-bold">{(233 / vcDiff).toFixed(0)} mod 17</span></div>
+                          <div>PRIME LOCKS: <span className="text-[#BBB] font-bold">{vcDiff > 1.2 ? "12 Active" : "15 Active"}</span></div>
+                        </div>
+                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 38)}%` }} />
+                        </div>
+                      </div>
+
+                      {/* Subsystem V */}
+                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                          <span>V. SIPHON FORCE</span>
+                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                            {vcDiff > 1.2 ? "STRESS" : vcDiff > 0.5 ? "FLEX" : "BALANCED"}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                          <div>LOAD FACTOR: <span className="text-[#BBB] font-bold">{(vcDiff * 14.5).toFixed(1)} N</span></div>
+                          <div>EQUILIBRIUM: <span className="text-[#BBB] font-bold">{(100 - vcDiff * 25).toFixed(0)}%</span></div>
+                        </div>
+                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 42)}%` }} />
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Dynamic Simulation Payload Panel */}
