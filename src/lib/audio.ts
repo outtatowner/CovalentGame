@@ -6,6 +6,7 @@
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let currentSongInterval: NodeJS.Timeout | null = null;
+let metalInterval: NodeJS.Timeout | null = null;
 
 export interface OrchestralSettings {
   stringsVolume: number;
@@ -259,26 +260,186 @@ export const startAmbientSong = (active: boolean, melissaMode: boolean) => {
     clearInterval(currentSongInterval);
     currentSongInterval = null;
   }
+  if (metalInterval) {
+    clearInterval(metalInterval);
+    metalInterval = null;
+  }
 
   if (!active) return;
 
-  const { ctx } = getAudioContext();
+  const { ctx, master } = getAudioContext();
   if (ctx.state === 'suspended') ctx.resume();
 
-  // Soothing harmonic sequences
-  const melissaFreqs = [264.00, 316.80, 396.00, 528.00, 639.00];
-  const standardFreqs = [220.00, 246.94, 277.18, 329.63, 440.00];
-  const freqs = melissaMode ? melissaFreqs : standardFreqs;
+  if (melissaMode) {
+    // Soothing Solfeggio 528Hz base harmonic sequence
+    const melissaFreqs = [264.00, 316.80, 396.00, 528.00, 639.00];
+    let noteIdx = 0;
+    playNote(melissaFreqs[noteIdx], 'sine', 2.5, true);
 
-  let noteIdx = 0;
-  
-  // Play initial note
-  playNote(freqs[noteIdx], 'sine', 2, melissaMode);
+    currentSongInterval = setInterval(() => {
+      noteIdx = (noteIdx + 1) % melissaFreqs.length;
+      playNote(melissaFreqs[noteIdx], 'sine', 2.5, true);
+    }, 2000);
+  } else {
+    // 🎸 Tom Araya Thrash Metal & Progressive 7/8 Polyrhythmic Chaos Loop!
+    // We create a high-speed distortion wave shaper for genuine guitar grit!
+    const makeDistortionCurve = (amount = 120) => {
+      const k = typeof amount === 'number' ? amount : 50;
+      const n_samples = 44100;
+      const curve = new Float32Array(n_samples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < n_samples; ++i) {
+        const x = (i * 2) / n_samples - 1;
+        curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+      }
+      return curve;
+    };
 
-  currentSongInterval = setInterval(() => {
-    noteIdx = (noteIdx + 1) % freqs.length;
-    playNote(freqs[noteIdx], 'sine', 2, melissaMode);
-  }, 2000);
+    const distortion = ctx.createWaveShaper();
+    distortion.curve = makeDistortionCurve(180);
+    distortion.oversample = '4x';
+    distortion.connect(master!);
+
+    // Play a heavy guitar riff voice with stereo panning
+    const playGuitarChug = (freq: number, startTime: number, duration: number, panValue: number) => {
+      const osc = ctx.createOscillator();
+      const oscSub = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const panner = ctx.createStereoPanner();
+
+      osc.type = 'sawtooth';
+      oscSub.type = 'square';
+      osc.frequency.setValueAtTime(freq, startTime);
+      oscSub.frequency.setValueAtTime(freq * 0.5, startTime); // Sub-octave for heavy weight!
+
+      panner.pan.setValueAtTime(panValue, startTime);
+
+      // Tight, palm-muted style rapid decay
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(0.24, startTime + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      oscSub.connect(gain);
+      gain.connect(panner);
+      panner.connect(distortion);
+
+      osc.start(startTime);
+      oscSub.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+      oscSub.stop(startTime + duration + 0.05);
+    };
+
+    const playMetalDrum = (type: 'kick' | 'snare' | 'ride', startTime: number, duration: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      if (type === 'kick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, startTime);
+        osc.frequency.exponentialRampToValueAtTime(32, startTime + 0.1);
+        gain.gain.setValueAtTime(0.4, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(master!);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      } else if (type === 'snare') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, startTime);
+        gain.gain.setValueAtTime(0.25, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(master!);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      } else {
+        // High-frequency ride bell
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(3200, startTime);
+        gain.gain.setValueAtTime(0.05, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(master!);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      }
+    };
+
+    // Slayer-style chromatic tritone progressive sequences
+    const metalRiff = [
+      82.41, 87.31, 82.41, 116.54, // E1, F1, E1, Bb1 (Diminished 5th Tritone!)
+      82.41, 87.31, 92.50, 110.00, // E1, F1, F#1, A1
+      82.41, 87.31, 82.41, 116.54, // E1, F1, E1, Bb1
+      123.47, 116.54, 110.00, 103.83 // B1, Bb1, A1, Ab1 chromatic down-run
+    ];
+
+    let step = 0;
+    // We run a fast sixteenth-note loop at 135ms per step (~111 BPM)
+    metalInterval = setInterval(() => {
+      const now = ctx.currentTime;
+      const beatLen = 0.13;
+
+      // 1. Double-Kick Roll (Machine gun rhythm!)
+      if (step % 2 === 0) {
+        playMetalDrum('kick', now, 0.08);
+      }
+      // 2. Snare hits on standard backbeats
+      if (step % 8 === 4) {
+        playMetalDrum('snare', now, 0.12);
+      }
+      // 3. Steady high cymbal / ride
+      if (step % 4 === 0) {
+        playMetalDrum('ride', now, 0.15);
+      }
+
+      // 4. Heavy dual tracked stereo guitar chugging
+      const currentNote = metalRiff[step % metalRiff.length];
+      playGuitarChug(currentNote, now, beatLen * 0.9, -0.7); // Left Guitar
+      playGuitarChug(currentNote * 1.008, now, beatLen * 0.9, 0.7); // Right Guitar
+
+      // 5. Tom Araya Pinch Harmonics & Slayer High Screams!
+      if (step % 32 === 15) {
+        // High pitched screaming lead note!
+        const leadFreq = currentNote * 8 * 1.414; // Multiplier of octaves + tritone
+        const leadOsc = ctx.createOscillator();
+        const leadGain = ctx.createGain();
+        
+        leadOsc.type = 'square';
+        leadOsc.frequency.setValueAtTime(leadFreq, now);
+        // Add extreme pitch slide up
+        leadOsc.frequency.exponentialRampToValueAtTime(leadFreq * 1.5, now + 0.5);
+
+        leadGain.gain.setValueAtTime(0, now);
+        leadGain.gain.linearRampToValueAtTime(0.12, now + 0.05);
+        leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+        leadOsc.connect(leadGain);
+        leadGain.connect(distortion);
+        leadOsc.start(now);
+        leadOsc.stop(now + 0.65);
+      } else if (step % 32 === 31) {
+        // Extreme sliding frequency scream (Tom Araya style "Angel of Death" high scream intro!)
+        const screamOsc = ctx.createOscillator();
+        const screamGain = ctx.createGain();
+        screamOsc.type = 'sawtooth';
+        screamOsc.frequency.setValueAtTime(880, now);
+        // Slide screamingly high up to 3.5kHz!
+        screamOsc.frequency.exponentialRampToValueAtTime(3520, now + 0.8);
+
+        screamGain.gain.setValueAtTime(0, now);
+        screamGain.gain.linearRampToValueAtTime(0.18, now + 0.1);
+        screamGain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+        screamOsc.connect(screamGain);
+        screamGain.connect(distortion);
+        screamOsc.start(now);
+        screamOsc.stop(now + 0.85);
+      }
+
+      step = (step + 1) % 64;
+    }, 135);
+  }
 };
 
 export const playAutoplayPhase1 = () => {
@@ -402,4 +563,316 @@ export const playAutoplayPhase3 = (customHarmonics?: number[]) => {
     osc.stop(ctx.currentTime + ev.delay + ev.duration);
   });
 };
+
+export let speechQueue: { text: string; options?: { pitch?: number; rate?: number; volume?: number; covalentFilter?: boolean; contiguous?: boolean; voiceMux?: boolean; voiceDistort?: boolean } }[] = [];
+export let isProcessingQueue = false;
+
+export const clearSpeechQueue = () => {
+  speechQueue = [];
+  isProcessingQueue = false;
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
+};
+
+const makeDistortionCurve = (amount = 120) => {
+  const k = typeof amount === 'number' ? amount : 120;
+  const n_samples = 44100;
+  const curve = new Float32Array(n_samples);
+  const deg = Math.PI / 180;
+  for (let i = 0; i < n_samples; ++i) {
+    const x = (i * 2) / n_samples - 1;
+    curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+  }
+  return curve;
+};
+
+const triggerCovalentVoiceDistort = (text: string) => {
+  try {
+    const { ctx, master } = getAudioContext();
+    if (ctx && ctx.state !== 'suspended') {
+      const osc = ctx.createOscillator();
+      const dist = ctx.createWaveShaper();
+      const gain = ctx.createGain();
+      
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(95.0, ctx.currentTime); // Low guttural growl
+      
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.setValueAtTime(14.0, ctx.currentTime); // High speed gutter tremolo
+      lfoGain.gain.setValueAtTime(35.0, ctx.currentTime);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      
+      dist.curve = makeDistortionCurve(160);
+      dist.oversample = '4x';
+      
+      const durationSec = Math.max(1.2, text.length * 0.08);
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.05);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + durationSec - 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationSec);
+      
+      osc.connect(dist);
+      dist.connect(gain);
+      gain.connect(master || ctx.destination);
+      
+      osc.start();
+      lfo.start();
+      osc.stop(ctx.currentTime + durationSec);
+      lfo.stop(ctx.currentTime + durationSec);
+    }
+  } catch (e) {
+    console.error("Covalent voice distortion filter failed:", e);
+  }
+};
+
+const triggerCovalentVoiceMuxFilter = (text: string) => {
+  try {
+    const { ctx, master } = getAudioContext();
+    if (ctx && ctx.state !== 'suspended') {
+      const oscCarrier = ctx.createOscillator();
+      const oscModulator = ctx.createOscillator();
+      const modulationGain = ctx.createGain();
+      const mainGain = ctx.createGain();
+      
+      // Cybernetic low frequency grunt and ring modulation
+      oscCarrier.type = 'sawtooth';
+      oscCarrier.frequency.setValueAtTime(82.41, ctx.currentTime); // E2 low drone
+      
+      oscModulator.type = 'sine';
+      oscModulator.frequency.setValueAtTime(45.0, ctx.currentTime); // Fast modulation rate
+      
+      modulationGain.gain.setValueAtTime(120.0, ctx.currentTime); // Deep FM depth
+      
+      oscModulator.connect(modulationGain);
+      modulationGain.connect(oscCarrier.frequency);
+      
+      const durationSec = Math.max(1.1, text.length * 0.08);
+      mainGain.gain.setValueAtTime(0, ctx.currentTime);
+      mainGain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 0.1);
+      mainGain.gain.setValueAtTime(0.08, ctx.currentTime + durationSec - 0.2);
+      mainGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationSec);
+      
+      oscCarrier.connect(mainGain);
+      mainGain.connect(master || ctx.destination);
+      
+      oscCarrier.start();
+      oscModulator.start();
+      oscCarrier.stop(ctx.currentTime + durationSec);
+      oscModulator.stop(ctx.currentTime + durationSec);
+    }
+  } catch (e) {
+    console.error("Covalent voice mux filter failed:", e);
+  }
+};
+
+const triggerCovalentSynthesisFilter = (text: string) => {
+  try {
+    const { ctx, master } = getAudioContext();
+    if (ctx && ctx.state !== 'suspended') {
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filterNode = ctx.createBiquadFilter();
+      const ampGate = ctx.createGain();
+      
+      // Low cybernetic fundamental and rich detuned harmonics
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(63.86, ctx.currentTime); // Covalent drone frequency
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(127.72, ctx.currentTime); // Octave
+      
+      // Dynamic bandpass filter sweep
+      filterNode.type = 'bandpass';
+      filterNode.Q.setValueAtTime(5.0, ctx.currentTime);
+      filterNode.frequency.setValueAtTime(120, ctx.currentTime);
+      filterNode.frequency.exponentialRampToValueAtTime(950, ctx.currentTime + 0.2);
+      filterNode.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 1.4);
+      
+      const durationSec = Math.max(1.0, text.length * 0.08);
+      ampGate.gain.setValueAtTime(0, ctx.currentTime);
+      ampGate.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.1);
+      ampGate.gain.setValueAtTime(0.06, ctx.currentTime + durationSec - 0.2);
+      ampGate.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationSec);
+      
+      osc1.connect(filterNode);
+      osc2.connect(filterNode);
+      filterNode.connect(ampGate);
+      ampGate.connect(master || ctx.destination);
+      
+      osc1.start();
+      osc2.start();
+      osc1.stop(ctx.currentTime + durationSec);
+      osc2.stop(ctx.currentTime + durationSec);
+    }
+  } catch (e) {
+    console.error("Covalent filter audio generation failed:", e);
+  }
+};
+
+const processNextInSpeechQueue = () => {
+  if (typeof window === 'undefined' || !window.speechSynthesis) {
+    isProcessingQueue = false;
+    return;
+  }
+
+  if (speechQueue.length === 0) {
+    isProcessingQueue = false;
+    return;
+  }
+
+  isProcessingQueue = true;
+  const current = speechQueue.shift()!;
+  
+  try {
+    const utterance = new SpeechSynthesisUtterance(current.text);
+    const voices = window.speechSynthesis.getVoices();
+    
+    let chosenVoice = voices.find(v => 
+      (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft')) && 
+      v.name.toLowerCase().includes('male') && 
+      v.lang.startsWith('en')
+    );
+    
+    if (!chosenVoice) {
+      chosenVoice = voices.find(v => 
+        v.name.toLowerCase().includes('david') || 
+        v.name.toLowerCase().includes('male') ||
+        v.name.toLowerCase().includes('zira')
+      );
+    }
+
+    if (!chosenVoice) {
+      chosenVoice = voices.find(v => v.lang.startsWith('en'));
+    }
+
+    if (chosenVoice) {
+      utterance.voice = chosenVoice;
+    }
+
+    utterance.pitch = current.options?.pitch !== undefined ? current.options.pitch : 0.65;
+    utterance.rate = current.options?.rate !== undefined ? current.options.rate : 0.95;
+    utterance.volume = current.options?.volume !== undefined ? current.options.volume : 1.0;
+
+    utterance.onend = () => {
+      setTimeout(() => {
+        processNextInSpeechQueue();
+      }, 100);
+    };
+    utterance.onerror = () => {
+      processNextInSpeechQueue();
+    };
+
+    if (current.options?.covalentFilter) {
+      triggerCovalentSynthesisFilter(current.text);
+    }
+    if (current.options?.voiceMux) {
+      triggerCovalentVoiceMuxFilter(current.text);
+    }
+    if (current.options?.voiceDistort) {
+      triggerCovalentVoiceDistort(current.text);
+    }
+
+    (window as any)._lastUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+  } catch (err) {
+    console.error("Queue speech error:", err);
+    processNextInSpeechQueue();
+  }
+};
+
+export const speakWithTomVoice = (
+  text: string, 
+  options?: { 
+    pitch?: number; 
+    rate?: number; 
+    volume?: number; 
+    covalentFilter?: boolean; 
+    contiguous?: boolean; 
+    voiceMux?: boolean;
+    voiceDistort?: boolean;
+  }
+) => {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+
+  let processedText = text;
+  if (options?.covalentFilter) {
+    processedText = `[COVALENT RESONANCE ACTIVE] ${text}`;
+  }
+  if (options?.voiceMux) {
+    processedText = `[VOICE MUX ACTIVE] ${processedText}`;
+  }
+  if (options?.voiceDistort) {
+    processedText = `[VOICE.DISTORT TO *SELF] ${processedText}`;
+  }
+
+  if (options?.contiguous) {
+    speechQueue.push({ text: processedText, options });
+    if (!isProcessingQueue) {
+      processNextInSpeechQueue();
+    }
+    return;
+  }
+
+  try {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+
+    window.speechSynthesis.cancel();
+
+    setTimeout(() => {
+      try {
+        const utterance = new SpeechSynthesisUtterance(processedText);
+        const voices = window.speechSynthesis.getVoices();
+        
+        let chosenVoice = voices.find(v => 
+          (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft')) && 
+          v.name.toLowerCase().includes('male') && 
+          v.lang.startsWith('en')
+        );
+        
+        if (!chosenVoice) {
+          chosenVoice = voices.find(v => 
+            v.name.toLowerCase().includes('david') || 
+            v.name.toLowerCase().includes('male') ||
+            v.name.toLowerCase().includes('zira')
+          );
+        }
+
+        if (!chosenVoice) {
+          chosenVoice = voices.find(v => v.lang.startsWith('en'));
+        }
+
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+        }
+
+        utterance.pitch = options?.pitch !== undefined ? options.pitch : 0.65;
+        utterance.rate = options?.rate !== undefined ? options.rate : 0.95;
+        utterance.volume = options?.volume !== undefined ? options.volume : 1.0;
+
+        if (options?.covalentFilter) {
+          triggerCovalentSynthesisFilter(processedText);
+        }
+        if (options?.voiceMux) {
+          triggerCovalentVoiceMuxFilter(processedText);
+        }
+        if (options?.voiceDistort) {
+          triggerCovalentVoiceDistort(processedText);
+        }
+
+        (window as any)._lastUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+      } catch (innerErr) {
+        console.error("Inner Tom voice synthesis error:", innerErr);
+      }
+    }, 80);
+
+  } catch (err) {
+    console.error("Tom Araya speech engine failure:", err);
+  }
+};
+
 

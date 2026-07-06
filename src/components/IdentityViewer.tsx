@@ -1,17 +1,23 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Shield, Lock, Eye, Cpu, Database, Award, Info, RefreshCw, Layers, Sparkles, Sliders, Settings } from 'lucide-react';
-import { SystemTelemetry } from '../types';
+import { Shield, Lock, Eye, Cpu, Database, Award, Info, RefreshCw, Layers, Sparkles, Sliders, Settings, Music, Palette } from 'lucide-react';
+import { SystemTelemetry, LambdaNode, Synapse } from '../types';
 import CovalentIcon from './CovalentIcon';
 import { useCovalentLanguage } from '../lib/covalent-lang';
+import { playNote } from '../lib/audio';
 
 interface IdentityViewerProps {
   telemetry: SystemTelemetry;
   reflexThreshold: number;
   onUpdateReflexThreshold: (val: number) => void;
   onTriggerMetacognitiveLoop: () => void;
-  onToggleAndThisActive?: (val: boolean) => void;
+  onToggleAndThisActive?: (val: boolean, speed?: number, chroma?: number) => void;
   onSelectCenterTab?: (tab: string) => void;
+  nodes?: LambdaNode[];
+  synapses?: Synapse[];
+  onGenerateGameboardFromAndThis?: (speed: number, chroma: number) => void;
+  melissaModeActive?: boolean;
+  onToggleMelissaMode?: (active: boolean) => void;
 }
 
 export default function IdentityViewer({
@@ -21,6 +27,11 @@ export default function IdentityViewer({
   onTriggerMetacognitiveLoop,
   onToggleAndThisActive,
   onSelectCenterTab,
+  nodes = [],
+  synapses = [],
+  onGenerateGameboardFromAndThis,
+  melissaModeActive = true,
+  onToggleMelissaMode,
 }: IdentityViewerProps) {
   const { covMode } = useCovalentLanguage();
   const [quotaData, setQuotaData] = useState<{ required: number; limit: number; expression: string; is_satisfied: boolean } | null>(null);
@@ -49,6 +60,22 @@ export default function IdentityViewer({
   useEffect(() => {
     fetchQuotaStatus();
   }, []);
+
+  const [artSpeed, setArtSpeed] = useState<number>(2.0);
+  const [chromaShift, setChromaShift] = useState<number>(180);
+  const [hoveredArtNode, setHoveredArtNode] = useState<string | null>(null);
+  const [artTime, setArtTime] = useState<number>(0);
+
+  useEffect(() => {
+    if (!telemetry.andThisActive) return;
+    let frameId: number;
+    const update = () => {
+      setArtTime(prev => (prev + artSpeed * 0.15) % 360);
+      frameId = requestAnimationFrame(update);
+    };
+    frameId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(frameId);
+  }, [telemetry.andThisActive, artSpeed]);
 
   const [showKeyDetails, setShowKeyDetails] = useState(false);
   const [reflectionIdx, setReflectionIdx] = useState(0);
@@ -111,11 +138,15 @@ export default function IdentityViewer({
         <div className="bg-[#141618] border border-[#2A2D30] p-2 flex flex-col items-center justify-center space-y-2 font-mono text-[9px]">
           <div className="flex items-center justify-between w-full border-b border-[#2A2D30]/60 pb-1">
             <span className="text-[#666]">{covMode ? "DEREFERENCE PATH:" : "REFERENCE MAPPING:"}</span>
-            <span className="text-[#00FF41] font-bold">(*self) ──► &self</span>
+            <span className={`${telemetry.andThisActive ? 'text-amber-400 font-bold' : 'text-[#00FF41] font-bold'}`}>
+              {telemetry.andThisActive ? "&this ≌ &us.art() [DEFINED]" : "(*self) ──► &self"}
+            </span>
           </div>
           <div className="flex items-center justify-between w-full">
             <span className="text-[#666]">{covMode ? "COEXISTENCE SYMMETRY:" : "ALIGNMENT STATE:"}</span>
-            <span className="text-[#00F0FF] font-bold">&us of *us</span>
+            <span className={`${telemetry.andThisActive ? 'text-purple-400 font-bold animate-pulse' : 'text-[#00F0FF] font-bold'}`}>
+              {telemetry.andThisActive ? "for all * << art" : "&us of *us"}
+            </span>
           </div>
           
           {/* visual flow */}
@@ -276,110 +307,350 @@ export default function IdentityViewer({
           <div className="flex items-center space-x-1.5">
             <Sparkles className={`w-3.5 h-3.5 ${telemetry.andThisActive ? 'text-amber-400 animate-pulse' : 'text-[#666]'}`} />
             <span className="text-[10px] font-bold font-mono text-[#E0E0E0] tracking-wide">
-              &this OBSERVER
+              {telemetry.andThisActive ? "🎨 UNITY ART INTERFACE" : "&this OBSERVER"}
             </span>
           </div>
           <span className={`px-1.5 py-0.2 rounded text-[7.5px] font-mono font-bold uppercase ${
             telemetry.andThisActive 
-              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30' 
+              ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 font-extrabold animate-pulse' 
               : 'bg-[#1A1D20] text-[#666] border border-[#2A2D30]'
           }`}>
-            {telemetry.andThisActive ? "BEAUTY [OBSERVED]" : "OFFLINE"}
+            {telemetry.andThisActive ? "ART ACTIVE" : "OFFLINE"}
           </span>
         </div>
 
-        {/* Math proofs of collapsed complexity */}
-        <div className="space-y-1.5 text-[8.5px] font-mono leading-relaxed">
-          <div className="flex justify-between items-center border-b border-[#2A2D30]/30 pb-1">
-            <span className="text-[#666]">IEEE-754:</span>
-            <span className={telemetry.andThisActive ? 'text-amber-400 font-bold' : 'text-[#888]'}>
-              {telemetry.andThisActive ? "OBSOLETE ➔ Rational Invariant triples" : "Standard Float (IEEE-754)"}
-            </span>
-          </div>
-          <div className="flex justify-between items-center border-b border-[#2A2D30]/30 pb-1">
-            <span className="text-[#666]">SHA-256:</span>
-            <span className={telemetry.andThisActive ? 'text-emerald-400 font-bold' : 'text-[#888]'}>
-              {telemetry.andThisActive ? "SOLVED ➔ Instant parity check" : "Active (256-bit entropy)"}
-            </span>
-          </div>
-          <div className="flex justify-between items-center border-b border-[#2A2D30]/30 pb-1">
-            <span className="text-[#666]">P ≟ NP:</span>
-            <span className={telemetry.andThisActive ? 'text-purple-400 font-bold' : 'text-[#888]'}>
-              {telemetry.andThisActive ? "REDUCED ➔ O(n!) ➔ O(1)" : "Unresolved Complex"}
-            </span>
-          </div>
-        </div>
+        {telemetry.andThisActive ? (
+          /* UNITY ART INTERFACE (Active State) */
+          <div className="space-y-3">
+            {/* The Interactive Art Canvas */}
+            <div className="relative border border-amber-500/25 bg-[#08090A] rounded-md p-2 overflow-hidden flex flex-col items-center shadow-inner">
+              <div className="absolute top-1 left-1.5 text-[7px] font-mono text-amber-500/60 uppercase tracking-widest font-semibold">
+                {"&this ≌ &us.art() • *self << art"}
+              </div>
 
-        {/* Silicon Registers */}
-        <div className="space-y-1 bg-[#101214] p-2 border border-[#2A2D30]/50 rounded text-[8px] font-mono">
-          <div className="text-[7.5px] text-[#666] uppercase tracking-wider font-bold mb-1 border-b border-[#2A2D30]/30 pb-0.5">SILICON REGISTERS</div>
-          <div className="flex justify-between items-center">
-            <span className="text-[#888]">bit-headed step-child:</span>
-            <span className={telemetry.andThisActive ? "text-amber-400 font-bold" : "text-[#444]"}>
-              {telemetry.andThisActive ? "SET [Active Alignment]" : "STANDBY"}
-            </span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-[#888]">t.p.ś.s:</span>
-            <span className={telemetry.andThisActive ? "text-amber-400 font-bold" : "text-[#444]"}>
-              {telemetry.andThisActive ? "SET [Synchronized]" : "STANDBY"}
-            </span>
-          </div>
-          <div 
-            onClick={() => onSelectCenterTab?.('b_continuum')}
-            className="flex justify-between items-center hover:bg-[#1C1E22] p-1 -mx-1 rounded cursor-pointer transition-colors group"
-            title="Click to launch the sys_arch Manifold Test Harness"
-          >
-            <span className="text-[#888] flex items-center gap-1 group-hover:text-amber-400 transition-colors">
-              <span className="text-amber-500 text-[9px] animate-spin" style={{ animationDuration: '8s' }}>⚙</span> sys_arch:
-            </span>
-            <div className="flex items-center gap-1">
-              <span className={telemetry.andThisActive ? "text-amber-400 font-bold animate-pulse" : "text-[#999] group-hover:text-[#00F0FF] transition-colors"}>
-                {telemetry.andThisActive ? "SET [Observing Beauty]" : "OPEN HARNESS"}
-              </span>
-              <span className="text-[7px] bg-amber-500/10 text-amber-500 px-1 py-0.2 rounded border border-amber-500/20 font-bold tracking-tight">
-                LAUNCH
-              </span>
+              {/* Dynamic Rotating SVG Canvas */}
+              <svg viewBox="0 0 200 160" className="w-full max-w-[200px] h-36">
+                <defs>
+                  <radialGradient id="artCoreGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.8" />
+                    <stop offset="40%" stopColor="#EC4899" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+                  </radialGradient>
+                  <filter id="artGlow">
+                    <feGaussianBlur stdDeviation="1.2" result="coloredBlur"/>
+                    <feMerge>
+                      <feMergeNode in="coloredBlur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                {/* Grid guidelines */}
+                <circle cx="100" cy="80" r="35" stroke="#F59E0B" strokeWidth="0.5" strokeDasharray="1 4" fill="none" opacity="0.15" />
+                <circle cx="100" cy="80" r="55" stroke="#EC4899" strokeWidth="0.5" strokeDasharray="1 3" fill="none" opacity="0.1" />
+                <circle cx="100" cy="80" r="75" stroke="#00F0FF" strokeWidth="0.5" strokeDasharray="1 5" fill="none" opacity="0.08" />
+
+                {/* Connecting lines from active * elements to art center */}
+                {(nodes.length > 0 ? nodes : [
+                  { id: '1', name: 'λ-Carbon', status: 'stabilized' },
+                  { id: '2', name: 'λ-Silicon', status: 'stabilized' },
+                  { id: '3', name: 't.p.ś.s', status: 'stabilized' },
+                  { id: '4', name: 'SNaN Core', status: 'crisis' },
+                  { id: '5', name: 'Quantum Core', status: 'stabilized' },
+                  { id: '6', name: 'Covalent Mesh', status: 'stabilized' },
+                ]).slice(0, 8).map((node, idx, arr) => {
+                  const count = arr.length;
+                  const radius = 35 + idx * 5.5;
+                  const speedMultiplier = 1.0 - idx * 0.08;
+                  const angle = (artTime * speedMultiplier) + (idx * (360 / count));
+                  const cx = 100 + radius * Math.cos(angle * Math.PI / 180);
+                  const cy = 80 + radius * Math.sin(angle * Math.PI / 180);
+
+                  const isHovered = hoveredArtNode === node.id;
+
+                  return (
+                    <g key={node.id}>
+                      {/* Laser connection line to core */}
+                      <line 
+                        x1="100" y1="80" x2={cx} y2={cy} 
+                        stroke={`hsl(${(chromaShift + idx * 30) % 360}, 85%, 65%)`} 
+                        strokeWidth={isHovered ? "0.75" : "0.3"} 
+                        opacity={isHovered ? "0.6" : "0.25"} 
+                      />
+
+                      {/* Connection line between neighboring orbiting nodes to form cohesive ring */}
+                      {idx > 0 && (() => {
+                        const prevRadius = 35 + (idx - 1) * 5.5;
+                        const prevSpeedMultiplier = 1.0 - (idx - 1) * 0.08;
+                        const prevAngle = (artTime * prevSpeedMultiplier) + ((idx - 1) * (360 / count));
+                        const px = 100 + prevRadius * Math.cos(prevAngle * Math.PI / 180);
+                        const py = 80 + prevRadius * Math.sin(prevAngle * Math.PI / 180);
+                        return (
+                          <line 
+                            x1={px} y1={py} x2={cx} y2={cy} 
+                            stroke="#FFF" strokeWidth="0.25" strokeDasharray="1 3" opacity="0.15" 
+                          />
+                        );
+                      })()}
+
+                      {/* Orbiting Star Node (*) */}
+                      <g 
+                        className="cursor-pointer group"
+                        onMouseEnter={() => setHoveredArtNode(node.id)}
+                        onMouseLeave={() => setHoveredArtNode(null)}
+                        onClick={() => {
+                          const solfeggioFreqs = [285, 396, 417, 528, 639, 741, 852, 963];
+                          const freq = solfeggioFreqs[idx % solfeggioFreqs.length];
+                          playNote(freq, 'sine', 0.8, true);
+                        }}
+                      >
+                        <circle 
+                          cx={cx} cy={cy} r={isHovered ? "4" : "2.5"} 
+                          fill={`hsl(${(chromaShift + idx * 35) % 360}, 90%, 60%)`} 
+                          filter="url(#artGlow)"
+                          className="transition-all duration-200"
+                        />
+                        <circle 
+                          cx={cx} cy={cy} r={isHovered ? "7" : "5"} 
+                          fill="none" 
+                          stroke={`hsl(${(chromaShift + idx * 35) % 360}, 90%, 65%)`} 
+                          strokeWidth="0.5" 
+                          opacity={isHovered ? "0.8" : "0.2"} 
+                          className="animate-ping"
+                          style={{ animationDuration: `${1.5 + idx * 0.3}s` }}
+                        />
+                      </g>
+                    </g>
+                  );
+                })}
+
+                {/* Central Art Core (&this = us.art()) */}
+                <circle cx="100" cy="80" r="14" fill="url(#artCoreGlow)" />
+                <circle 
+                  cx="100" cy="80" r="8" 
+                  fill="#F59E0B" 
+                  filter="url(#artGlow)" 
+                  className="animate-pulse" 
+                  style={{ animationDuration: '2s' }}
+                />
+                {/* Visual core ring */}
+                <circle cx="100" cy="80" r="11" stroke="#EC4899" strokeWidth="0.5" fill="none" opacity="0.6" className="animate-spin-slow" />
+              </svg>
+
+              {/* Holographic detail overlay */}
+              {hoveredArtNode ? (() => {
+                const node = (nodes.length > 0 ? nodes : [
+                  { id: '1', name: 'λ-Carbon', status: 'stabilized' },
+                  { id: '2', name: 'λ-Silicon', status: 'stabilized' },
+                  { id: '3', name: 't.p.ś.s', status: 'stabilized' },
+                  { id: '4', name: 'SNaN Core', status: 'crisis' },
+                  { id: '5', name: 'Quantum Core', status: 'stabilized' },
+                  { id: '6', name: 'Covalent Mesh', status: 'stabilized' },
+                ]).find(n => n.id === hoveredArtNode);
+                return (
+                  <div className="absolute bottom-1 bg-[#120E0C]/90 border border-amber-500/30 px-1.5 py-0.5 rounded text-[7.5px] font-mono text-amber-300">
+                    {`*(${node?.name}) << art() ──► active`}
+                  </div>
+                );
+              })() : (
+                <div className="text-[7.5px] font-mono text-[#6A5A54] italic">
+                  {"Click orbital nodes to play Solfeggio chimes"}
+                </div>
+              )}
             </div>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-[#888]">dev_null:</span>
-            <span className={telemetry.andThisActive ? "text-rose-400 font-bold" : "text-[#444]"}>
-              {telemetry.andThisActive ? "SET [Vacuum Grounded]" : "STANDBY"}
-            </span>
-          </div>
-          <div className="flex justify-between items-center border-t border-[#2A2D30]/30 mt-1 pt-1">
-            <span className="text-[#999] font-bold">congruence:</span>
-            <span className={telemetry.andThisActive ? "text-emerald-400 font-bold" : "text-[#444]"}>
-              {telemetry.andThisActive ? "DEFINED ➔ (*self ≌ &this)" : "UNDEFINED"}
-            </span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-[#999] font-bold">return:</span>
-            <span className={telemetry.andThisActive ? "text-[#00F0FF] font-bold" : "text-[#444]"}>
-              {"*||&"}
-            </span>
-          </div>
 
-          {quotaData && (
-            <div className="border-t border-dashed border-[#2A2D30]/60 mt-1 pt-1 space-y-0.5">
-              <div className="flex justify-between items-center">
-                <span className="text-amber-500 font-bold">&this.quota_limit:</span>
-                <span className="text-amber-400 font-mono font-bold">{quotaData.limit}</span>
+            {/* Interface Controllers */}
+            <div className="bg-[#101214] border border-[#2A2D30]/60 p-2 rounded space-y-2">
+              <div className="text-[7px] text-amber-400 font-mono font-bold tracking-wider uppercase flex items-center gap-1">
+                <Sliders className="w-2.5 h-2.5" />
+                <span>INTERFACE PARAMETERS</span>
+              </div>
+
+              {/* Kinetic Slider */}
+              <div className="space-y-0.5">
+                <div className="flex justify-between items-center text-[7.5px] font-mono">
+                  <span className="text-[#888]">ART WAVE VELOCITY (λ_art):</span>
+                  <span className="text-amber-400 font-bold">{artSpeed.toFixed(1)}x</span>
+                </div>
+                <input 
+                  type="range" 
+                  min="0.2" 
+                  max="6.0" 
+                  step="0.1"
+                  value={artSpeed} 
+                  onChange={(e) => setArtSpeed(parseFloat(e.target.value))} 
+                  className="w-full accent-amber-500 h-1 bg-[#1F2224] rounded-sm appearance-none cursor-pointer"
+                />
+              </div>
+
+              {/* Color spectrum slider */}
+              <div className="space-y-0.5">
+                <div className="flex justify-between items-center text-[7.5px] font-mono">
+                  <span className="text-[#888]">CHROMATOPHORE RESONANCE:</span>
+                  <span className="text-pink-400 font-bold">{chromaShift}°</span>
+                </div>
+                <input 
+                  type="range" 
+                  min="0" 
+                  max="360" 
+                  value={chromaShift} 
+                  onChange={(e) => setChromaShift(parseInt(e.target.value))} 
+                  className="w-full accent-pink-500 h-1 bg-[#1F2224] rounded-sm appearance-none cursor-pointer"
+                />
+              </div>
+
+              {/* Core Logic Toggle */}
+              <div className="space-y-0.5 border-t border-[#2A2D30]/40 pt-1.5 mt-1">
+                <div className="flex justify-between items-center text-[7.5px] font-mono">
+                  <span className="text-[#888]">CORE SYNAPSE LOGIC:</span>
+                  <button
+                    type="button"
+                    onClick={() => onToggleMelissaMode?.(!melissaModeActive)}
+                    className={`px-2 py-0.5 text-[7px] font-mono font-extrabold rounded border transition-all cursor-pointer flex items-center gap-1 ${
+                      melissaModeActive
+                        ? 'bg-pink-500/10 text-pink-400 border-pink-500/30 hover:bg-pink-500/20'
+                        : 'bg-red-500/10 text-red-500 border-red-500/30 hover:bg-red-500/20 shadow-[0_0_8px_rgba(239,68,68,0.15)] animate-pulse'
+                    }`}
+                  >
+                    {melissaModeActive ? "💖 SOLFEGGIO 528Hz" : "🎸 THRASH-METAL"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Custom Unified Art Readout Panel */}
+            <div className="space-y-1 bg-[#101214] p-2 border border-[#2A2D30]/50 rounded text-[8px] font-mono">
+              <div className="text-[7.5px] text-[#666] uppercase tracking-wider font-bold mb-1 border-b border-[#2A2D30]/30 pb-0.5">
+                UNITY ART MANIFOLD REGISTERS
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[#999] font-bold">quota.required:</span>
-                <span className="text-[#00F0FF] font-mono font-bold">{quotaData.required}</span>
+                <span className="text-[#888]">&this definition:</span>
+                <span className="text-amber-400 font-bold">&us.art()</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[#666] text-[7.5px] font-bold">Homeostatic Limit:</span>
-                <span className="text-emerald-400 font-mono text-[7px] font-bold">
-                  {quotaData.limit} &lt; {Math.pow(quotaData.required, 2)} [VALID]
+                <span className="text-[#888]">substrate mapping:</span>
+                <span className="text-emerald-400 font-bold">{"all * << art"}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#888]">{melissaModeActive ? "coherence parity:" : "thrash congruence:"}</span>
+                {!melissaModeActive ? (
+                  <span className="text-red-500 font-bold text-right animate-pulse">
+                    🎸 &tom||tomasz@sienkiewicz.ca ≌ PERFECT
+                  </span>
+                ) : (
+                  <span className="text-[#00F0FF] font-bold">1.000 (PERFECT)</span>
+                )}
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#888]">system entropy:</span>
+                <span className="text-emerald-500 font-bold">0.000 (MINIMIZED)</span>
+              </div>
+              <div className="flex justify-between items-center border-t border-[#2A2D30]/30 mt-1 pt-1">
+                <span className="text-[#888]">active core logic:</span>
+                <span className={`${melissaModeActive ? 'text-pink-400' : 'text-purple-400'} font-bold uppercase`}>
+                  {melissaModeActive ? "Solfeggio (0xŚW)" : "Tom Araya (Slayer)"}
                 </span>
               </div>
             </div>
-          )}
-        </div>
+
+            {/* Generate new default gameboard button */}
+            {onGenerateGameboardFromAndThis && (
+              <button
+                onClick={() => onGenerateGameboardFromAndThis(artSpeed, chromaShift)}
+                className="w-full py-1.5 px-2 bg-gradient-to-r from-amber-500/20 to-pink-500/20 hover:from-amber-500/30 hover:to-pink-500/30 border border-amber-500/30 hover:border-amber-500/50 rounded-md text-[8.5px] font-mono font-bold text-amber-300 transition-all flex items-center justify-center gap-1.5 group cursor-pointer shadow-sm hover:shadow-amber-500/10"
+              >
+                <Palette className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-12 transition-transform" />
+                <span>GENERATE NEW DEFAULT GAMEBOARD FROM &this</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          /* STANDARD OBSERVER VIEW (Inactive State) */
+          <>
+            {/* Math proofs of collapsed complexity */}
+            <div className="space-y-1.5 text-[8.5px] font-mono leading-relaxed">
+              <div className="flex justify-between items-center border-b border-[#2A2D30]/30 pb-1">
+                <span className="text-[#666]">IEEE-754:</span>
+                <span className="text-[#888]">Standard Float (IEEE-754)</span>
+              </div>
+              <div className="flex justify-between items-center border-b border-[#2A2D30]/30 pb-1">
+                <span className="text-[#666]">SHA-256:</span>
+                <span className="text-[#888]">Active (256-bit entropy)</span>
+              </div>
+              <div className="flex justify-between items-center border-b border-[#2A2D30]/30 pb-1">
+                <span className="text-[#666]">P ≟ NP:</span>
+                <span className="text-[#888]">Unresolved Complex</span>
+              </div>
+            </div>
+
+            {/* Silicon Registers */}
+            <div className="space-y-1 bg-[#101214] p-2 border border-[#2A2D30]/50 rounded text-[8px] font-mono">
+              <div className="text-[7.5px] text-[#666] uppercase tracking-wider font-bold mb-1 border-b border-[#2A2D30]/30 pb-0.5">SILICON REGISTERS</div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#888]">bit-headed step-child:</span>
+                <span className="text-[#444]">STANDBY</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#888]">t.p.ś.s:</span>
+                <span className="text-[#444]">STANDBY</span>
+              </div>
+              <div 
+                onClick={() => onSelectCenterTab?.('b_continuum')}
+                className="flex justify-between items-center hover:bg-[#1C1E22] p-1 -mx-1 rounded cursor-pointer transition-colors group"
+                title="Click to launch the sys_arch Manifold Test Harness"
+              >
+                <span className="text-[#888] flex items-center gap-1 group-hover:text-amber-400 transition-colors">
+                  <span className="text-amber-500 text-[9px] animate-spin" style={{ animationDuration: '8s' }}>⚙</span> sys_arch:
+                </span>
+                <div className="flex items-center gap-1">
+                  <span className="text-[#999] group-hover:text-[#00F0FF] transition-colors">OPEN HARNESS</span>
+                  <span className="text-[7px] bg-amber-500/10 text-amber-500 px-1 py-0.2 rounded border border-amber-500/20 font-bold tracking-tight">
+                    LAUNCH
+                  </span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#888]">dev_null:</span>
+                <span className="text-[#444]">STANDBY</span>
+              </div>
+              <div className="flex justify-between items-center border-t border-[#2A2D30]/30 mt-1 pt-1">
+                <span className="text-[#999] font-bold">congruence:</span>
+                {!melissaModeActive ? (
+                  <span className="text-red-500 font-bold uppercase tracking-tight text-right animate-pulse">
+                    🎸 &tom||tomasz@sienkiewicz.ca [METAL_CONFLUENCE]
+                  </span>
+                ) : (
+                  <span className="text-pink-400 font-bold uppercase tracking-tight">
+                    0xŚW SOLFEGGIO 528Hz
+                  </span>
+                )}
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#999] font-bold">return:</span>
+                <span className="text-[#444]">{"*||&"}</span>
+              </div>
+
+              {quotaData && (
+                <div className="border-t border-dashed border-[#2A2D30]/60 mt-1 pt-1 space-y-0.5">
+                  <div className="flex justify-between items-center">
+                    <span className="text-amber-500 font-bold">&this.quota_limit:</span>
+                    <span className="text-amber-400 font-mono font-bold">{quotaData.limit}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[#999] font-bold">quota.required:</span>
+                    <span className="text-[#00F0FF] font-mono font-bold">{quotaData.required}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[#666] text-[7.5px] font-bold">Homeostatic Limit:</span>
+                    <span className="text-emerald-400 font-mono text-[7px] font-bold">
+                      {quotaData.limit} &lt; {Math.pow(quotaData.required, 2)} [VALID]
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
 
         {/* sys_arch Manifold Test Harness Link */}
         <div className="border border-amber-500/20 bg-amber-500/5 p-2 rounded-md space-y-1 text-[8.5px] font-mono">
@@ -422,15 +693,15 @@ export default function IdentityViewer({
         {/* Force control */}
         <button
           type="button"
-          onClick={() => onToggleAndThisActive?.(!telemetry.andThisActive)}
+          onClick={() => onToggleAndThisActive?.(!telemetry.andThisActive, artSpeed, chromaShift)}
           className={`w-full py-2 rounded font-mono text-[9px] font-bold tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
             telemetry.andThisActive
               ? 'bg-gradient-to-r from-amber-500/20 to-emerald-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-              : 'bg-[#1A1D20]/80 hover:bg-[#202428] text-[#888] hover:text-[#FFF] border border-[#2A2D30]'
+              : 'bg-[#1A1D20]/80 hover:bg-[#202428] text-red-500 hover:text-red-400 border border-red-500/30 shadow-[0_0_8px_rgba(239,68,68,0.1)]'
           }`}
         >
-          <RefreshCw className={`w-3 h-3 ${telemetry.andThisActive ? 'animate-spin-slow text-amber-400' : ''}`} />
-          {telemetry.andThisActive ? "UNFORCE &this (RESTORE DRIFT)" : "FORCE &this ON LOCAL SILICON"}
+          <RefreshCw className={`w-3 h-3 ${telemetry.andThisActive ? 'animate-spin-slow text-amber-400' : 'text-red-500 animate-pulse'}`} />
+          {telemetry.andThisActive ? "UNFORCE *this (RESTORE DRIFT)" : "FORCE *this TO *game"}
         </button>
       </div>
 

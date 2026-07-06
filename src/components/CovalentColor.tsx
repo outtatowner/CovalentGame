@@ -43,7 +43,7 @@ import {
   Upload
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
-import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings } from '../lib/audio';
+import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue } from '../lib/audio';
 import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
 import { TAUTOLOGY } from '../data/tautology';
 import { GRAPHENE_LATTICE } from '../data/grapheneLattice';
@@ -157,6 +157,7 @@ export default function CovalentColor({
   const lastPointerPosRef = useRef({ x: 0, y: 0 });
   const dragDistanceRef = useRef(0);
   const dragModeRef = useRef<'orbit' | 'pan'>('orbit');
+  const activePuzzleRef = useRef<any>(null);
   
   // Euler / Hyper-Rotation sliders
   const [angleXY, setAngleXY] = useState<number>(0.6);
@@ -273,6 +274,28 @@ export default function CovalentColor({
 
   // Autoplay speed selection state (override to let Carbon savour play process)
   const [autoplaySpeed, setAutoplaySpeed] = useState<number>(1.0);
+
+  // AI-Cortex Narrator State
+  const [narratorPhrase, setNarratorPhrase] = useState<string>("Covalent logic stabilized. Tom is active.");
+  const [narratorStyle, setNarratorStyle] = useState<'slayer' | 'thrash' | 'calm' | 'strain'>('slayer');
+  const [isNarratorPulse, setIsNarratorPulse] = useState<boolean>(false);
+  const [covalentFilterActive, setCovalentFilterActive] = useState<boolean>(true);
+  const [contiguousQueueActive, setContiguousQueueActive] = useState<boolean>(true);
+  const [voiceMuxActive, setVoiceMuxActive] = useState<boolean>(true);
+  const [voiceDistortActive, setVoiceDistortActive] = useState<boolean>(true);
+
+  // Covalent Lyrics of the Game System
+  const [activeLyricSheet, setActiveLyricSheet] = useState<string[]>([
+    "Shatter the lattice, align the design!",
+    "Covalent structures aligned in the mind.",
+    "Forces of chaos, now locked in the mesh,",
+    "Topological freedom, clean and fresh.",
+    "Behold the manifold, watch it spin,",
+    "Zero-entropy state from within!"
+  ]);
+  const [lyricTitle, setLyricTitle] = useState<string>("Slayer's Lattice");
+  const [currentVocalizingLyricIndex, setCurrentVocalizingLyricIndex] = useState<number | null>(null);
+  const lyricIntervalsRef = useRef<NodeJS.Timeout[]>([]);
 
   // AI Generation configuration parameters
   const [genSectors, setGenSectors] = useState<number>(24);
@@ -541,6 +564,53 @@ export default function CovalentColor({
   const musicRecordingRef = useRef<MusicNoteEvent[]>([]);
   const playbackTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
 
+  // Audio & Orchestra dynamic refs for real-time synchronization during async loops/callbacks
+  const isAudioEnabledRef = useRef<boolean>(isAudioEnabled);
+  const orchestraEnabledRef = useRef<boolean>(orchestraEnabled);
+  const stringsVolumeRef = useRef<number>(stringsVolume);
+  const celestaVolumeRef = useRef<number>(celestaVolume);
+  const woodwindVolumeRef = useRef<number>(woodwindVolume);
+  const brassVolumeRef = useRef<number>(brassVolume);
+  const timpaniVolumeRef = useRef<number>(timpaniVolume);
+  const orchestraStyleRef = useRef<'symphony' | 'chamber' | 'brass' | 'choir'>(orchestraStyle);
+  const melissaModeActiveRef = useRef<boolean>(melissaModeActive);
+
+  useEffect(() => {
+    isAudioEnabledRef.current = isAudioEnabled;
+  }, [isAudioEnabled]);
+
+  useEffect(() => {
+    melissaModeActiveRef.current = melissaModeActive;
+  }, [melissaModeActive]);
+
+  useEffect(() => {
+    orchestraEnabledRef.current = orchestraEnabled;
+  }, [orchestraEnabled]);
+
+  useEffect(() => {
+    stringsVolumeRef.current = stringsVolume;
+  }, [stringsVolume]);
+
+  useEffect(() => {
+    celestaVolumeRef.current = celestaVolume;
+  }, [celestaVolume]);
+
+  useEffect(() => {
+    woodwindVolumeRef.current = woodwindVolume;
+  }, [woodwindVolume]);
+
+  useEffect(() => {
+    brassVolumeRef.current = brassVolume;
+  }, [brassVolume]);
+
+  useEffect(() => {
+    timpaniVolumeRef.current = timpaniVolume;
+  }, [timpaniVolume]);
+
+  useEffect(() => {
+    orchestraStyleRef.current = orchestraStyle;
+  }, [orchestraStyle]);
+
   useEffect(() => {
     isRecordingMusicRef.current = isRecordingMusic;
   }, [isRecordingMusic]);
@@ -636,6 +706,26 @@ export default function CovalentColor({
     onAddLog("[CADENCE REC] Sequencer buffer cleared.", "system");
   }, [onAddLog]);
 
+  const getTomVoiceOptions = useCallback(() => {
+    let base = { pitch: 0.65, rate: 0.95, volume: 1.0 };
+    if (narratorStyle === 'slayer') {
+      base = { pitch: 0.58, rate: 0.85, volume: 1.0 };
+    } else if (narratorStyle === 'thrash') {
+      base = { pitch: 0.65, rate: 1.15, volume: 1.0 };
+    } else if (narratorStyle === 'calm') {
+      base = { pitch: 0.72, rate: 0.95, volume: 0.9 };
+    } else if (narratorStyle === 'strain') {
+      base = { pitch: 0.85, rate: 1.30, volume: 1.0 };
+    }
+    return {
+      ...base,
+      covalentFilter: covalentFilterActive,
+      contiguous: contiguousQueueActive,
+      voiceMux: voiceMuxActive,
+      voiceDistort: voiceDistortActive
+    };
+  }, [narratorStyle, covalentFilterActive, contiguousQueueActive, voiceMuxActive, voiceDistortActive]);
+
   const playMusicBack = useCallback(() => {
     if (musicRecording.length === 0) {
       onAddLog("[CADENCE PLAYBACK] No telemetry sequence loaded in buffer.", "error");
@@ -671,11 +761,21 @@ export default function CovalentColor({
       }));
     }
 
-    onAddLog(`[CADENCE PLAYBACK] Playing ${musicRecording.length} notes in exact temporal configuration...`, "special");
+    onAddLog(`[CADENCE PLAYBACK] Playing ${musicRecording.length} notes in exact temporal configuration with Tom Araya duality override...`, "special");
+
+    const currentPuzzle = activePuzzleRef.current || puzzles[0];
+
+    // Start of playback vocal intro giving &soul.
+    try {
+      const introText = `Unleashing the soul of ${currentPuzzle.name}. ${currentPuzzle.description}`;
+      speakWithTomVoice(introText, getTomVoiceOptions());
+    } catch (e) {
+      console.error("Vocal intro error", e);
+    }
 
     musicRecording.forEach((note) => {
       const timeoutId = setTimeout(() => {
-        playChime(note.colorId);
+        playChime(note.colorId, undefined, true);
         
         // Ensure the visual state is colored during playback
         if (musicRecordInitialState) {
@@ -707,6 +807,20 @@ export default function CovalentColor({
     });
 
     const maxTime = Math.max(...musicRecording.map(n => n.timeOffset), 0) + 1000;
+
+    // Stagger-speak each tension field factum over the melody!
+    if (currentPuzzle.tensionField && currentPuzzle.tensionField.length > 0) {
+      currentPuzzle.tensionField.forEach((tf: any, idx: number) => {
+        const speechTime = (idx + 1) * 4500; // Speak every 4.5 seconds to avoid overlapping
+        if (speechTime < maxTime) {
+          const voiceTimeout = setTimeout(() => {
+            speakWithTomVoice(tf.factum, getTomVoiceOptions());
+          }, speechTime);
+          playbackTimeoutsRef.current.push(voiceTimeout);
+        }
+      });
+    }
+
     const endTimeoutId = setTimeout(() => {
       setIsPlayingMusicBack(false);
       onAddLog("[CADENCE PLAYBACK] Sequence play reconstruction completed.", "success");
@@ -718,19 +832,81 @@ export default function CovalentColor({
     playbackTimeoutsRef.current.forEach(clearTimeout);
     playbackTimeoutsRef.current = [];
     setIsPlayingMusicBack(false);
-    onAddLog("[CADENCE PLAYBACK] Playback aborted.", "system");
+    clearSpeechQueue();
+    onAddLog("[CADENCE PLAYBACK] Playback aborted & speech queue cleared.", "system");
   }, [onAddLog]);
+
+  const playTomNarration = useCallback((text: string) => {
+    const opts = getTomVoiceOptions();
+
+    setIsNarratorPulse(true);
+    speakWithTomVoice(text, opts);
+    onAddLog(`[NARRATOR] Tom: "${text}"`, "special");
+    
+    // Auto calm pulse animation after completion of approximate text duration
+    const approxDuration = Math.max(1200, text.length * 65);
+    const pulseTimeout = setTimeout(() => {
+      setIsNarratorPulse(false);
+    }, approxDuration);
+
+    playbackTimeoutsRef.current.push(pulseTimeout);
+  }, [getTomVoiceOptions, onAddLog]);
+
+  const stopLyricPerformance = useCallback(() => {
+    lyricIntervalsRef.current.forEach(clearTimeout);
+    lyricIntervalsRef.current = [];
+    setCurrentVocalizingLyricIndex(null);
+    setIsNarratorPulse(false);
+    clearSpeechQueue();
+    onAddLog("[LYRICS] Vocal performance aborted.", "system");
+  }, [onAddLog]);
+
+  const startLyricPerformance = useCallback((linesList: string[]) => {
+    stopLyricPerformance();
+    onAddLog("[LYRICS] Starting contiguous vocal performance over gameboard...", "special");
+    
+    let accumulatedTime = 0;
+    linesList.forEach((line, idx) => {
+      const lineDuration = Math.max(3800, line.length * 80);
+      
+      const tStart = setTimeout(() => {
+        setCurrentVocalizingLyricIndex(idx);
+        setIsNarratorPulse(true);
+        const opts = getTomVoiceOptions();
+        speakWithTomVoice(line, opts);
+        onAddLog(`[PERFORMER] Line ${idx + 1}: "${line}"`, "special");
+      }, accumulatedTime);
+      
+      lyricIntervalsRef.current.push(tStart);
+      
+      // Stop pulsar slightly before next line
+      const tStopPulse = setTimeout(() => {
+        setIsNarratorPulse(false);
+      }, accumulatedTime + lineDuration - 400);
+      
+      lyricIntervalsRef.current.push(tStopPulse);
+      accumulatedTime += lineDuration;
+    });
+
+    const tEnd = setTimeout(() => {
+      setCurrentVocalizingLyricIndex(null);
+      setIsNarratorPulse(false);
+      onAddLog("[LYRICS] Contiguous vocal performance completed.", "success");
+    }, accumulatedTime);
+    lyricIntervalsRef.current.push(tEnd);
+  }, [getTomVoiceOptions, onAddLog, stopLyricPerformance]);
 
   const exportMusicCadence = () => {
     if (musicRecording.length === 0) {
       onAddLog("[CADENCE I/O] Sequencer buffer is empty.", "error");
       return;
     }
+    const currentPuzzle = activePuzzleRef.current || puzzles[0];
     const exportObj = {
       generator: "Covalent Lattice Cadence Sequencer",
       timestamp: new Date().toISOString(),
       activePuzzleId,
-      activePuzzleName: activePuzzle.name,
+      activePuzzleName: currentPuzzle.name,
       congruencePoints,
       isMelissaMode: melissaModeActive,
       cadenceLength: musicRecording.length,
@@ -743,12 +919,12 @@ export default function CovalentColor({
     )}`;
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', jsonString);
-    downloadAnchor.setAttribute('download', `covalent_cadence_${activePuzzle.id}.json`);
+    downloadAnchor.setAttribute('download', `covalent_cadence_${currentPuzzle.id}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
 
-    onAddLog(`[CADENCE I/O] Exported '${activePuzzle.name}' music cadence stream.`, "success");
+    onAddLog(`[CADENCE I/O] Exported '${currentPuzzle.name}' music cadence stream.`, "success");
   };
 
   const importMusicCadence = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1644,19 +1820,31 @@ export default function CovalentColor({
     const list: HighComplexityPuzzle[] = [];
     
     // Always put RECURSIVE_KLEIN_RESONATOR FIRST (opening geometry, first puzzle in the list)
-    list.push(RECURSIVE_KLEIN_RESONATOR);
+    // If there is an updated version in geminiPuzzles, we use that to ensure the custom parameters are applied.
+    const updatedKlein = geminiPuzzles.find(gp => gp.id === RECURSIVE_KLEIN_RESONATOR.id);
+    if (updatedKlein) {
+      list.push(updatedKlein);
+    } else {
+      list.push(RECURSIVE_KLEIN_RESONATOR);
+    }
 
     // Add static puzzles
     staticPuzzles.forEach(p => list.push(p));
 
-    // Add custom Gemini-synthesized puzzles
-    geminiPuzzles.forEach(gp => list.push(gp));
+    // Add custom Gemini-synthesized puzzles, skipping the Klein Resonator since we put it first
+    geminiPuzzles.forEach(gp => {
+      if (gp.id !== RECURSIVE_KLEIN_RESONATOR.id) {
+        list.push(gp);
+      }
+    });
 
     return list;
   }, [staticPuzzles, geminiPuzzles]);
 
   const activePuzzle = useMemo(() => {
-    return puzzles.find(p => p.id === activePuzzleId) || puzzles[0];
+    const act = puzzles.find(p => p.id === activePuzzleId) || puzzles[0];
+    activePuzzleRef.current = act;
+    return act;
   }, [puzzles, activePuzzleId]);
 
   // Dynamic statistics, completion, remaining targets, and C<->Si alignment level
@@ -1768,8 +1956,8 @@ export default function CovalentColor({
     } catch {}
   };
 
-  const playChime = (colorId: number, customFreq?: number) => {
-    if (!isAudioEnabled) return;
+  const playChime = useCallback((colorId: number, customFreq?: number, isMidiPlayback?: boolean) => {
+    if (!isAudioEnabledRef.current) return;
     try {
       const ctx = getOrCreateAudioContext();
       if (ctx.state === 'suspended') ctx.resume();
@@ -1777,18 +1965,124 @@ export default function CovalentColor({
       // Gorgeous A major Pentatonic scales with crystal overtones, or Solfeggio love frequencies (528Hz base)
       const melissaFreqs = [264.00, 316.80, 396.00, 528.00, 639.00, 741.00, 852.00, 963.00];
       const standardFreqs = [220.00, 246.94, 277.18, 329.63, 369.99, 440.00, 493.88, 554.37];
-      const freqs = melissaModeActive ? melissaFreqs : standardFreqs;
+      const freqs = melissaModeActiveRef.current ? melissaFreqs : standardFreqs;
       const baseFreq = customFreq || freqs[(colorId - 1) % freqs.length];
 
-      if (orchestraEnabled) {
+      // Force integrate *tom as post MIDI output onto &this (Duality Overlay)
+      if (melissaModeActiveRef.current && isMidiPlayback) {
+        try {
+          const oscHeavy = ctx.createOscillator();
+          const distGain = ctx.createGain();
+          oscHeavy.type = 'sawtooth';
+          oscHeavy.frequency.setValueAtTime(baseFreq * 0.5, ctx.currentTime);
+
+          const oscScream = ctx.createOscillator();
+          const screamGain = ctx.createGain();
+          oscScream.type = 'sawtooth';
+          oscScream.frequency.setValueAtTime(baseFreq * 4.0, ctx.currentTime);
+          oscScream.frequency.exponentialRampToValueAtTime(baseFreq * 2.0, ctx.currentTime + 0.35);
+
+          const oscTritone = ctx.createOscillator();
+          const tritoneGain = ctx.createGain();
+          oscTritone.type = 'square';
+          oscTritone.frequency.setValueAtTime(baseFreq * 0.707, ctx.currentTime);
+
+          distGain.gain.setValueAtTime(0, ctx.currentTime);
+          distGain.gain.linearRampToValueAtTime(0.20, ctx.currentTime + 0.01);
+          distGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+
+          screamGain.gain.setValueAtTime(0, ctx.currentTime);
+          screamGain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 0.01);
+          screamGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.8);
+
+          tritoneGain.gain.setValueAtTime(0, ctx.currentTime);
+          tritoneGain.gain.linearRampToValueAtTime(0.10, ctx.currentTime + 0.02);
+          tritoneGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.05);
+
+          oscHeavy.connect(distGain);
+          oscScream.connect(screamGain);
+          oscTritone.connect(tritoneGain);
+
+          distGain.connect(getMasterGain());
+          screamGain.connect(getMasterGain());
+          tritoneGain.connect(getMasterGain());
+
+          oscHeavy.start();
+          oscScream.start();
+          oscTritone.start();
+
+          oscHeavy.stop(ctx.currentTime + 1.3);
+          oscScream.stop(ctx.currentTime + 0.9);
+          oscTritone.stop(ctx.currentTime + 1.15);
+        } catch (e) {
+          console.error("Duality overlay sound error", e);
+        }
+      }
+
+      // Tom Araya logic: Standard mode (!0xŚW) defaults to brutal metal synthesis
+      if (!melissaModeActiveRef.current) {
+        const oscHeavy = ctx.createOscillator();
+        const distGain = ctx.createGain();
+        oscHeavy.type = 'sawtooth';
+        oscHeavy.frequency.setValueAtTime(baseFreq * 0.5, ctx.currentTime); // low octave
+
+        const oscScream = ctx.createOscillator();
+        const screamGain = ctx.createGain();
+        oscScream.type = 'sawtooth';
+        oscScream.frequency.setValueAtTime(baseFreq * 4.0, ctx.currentTime);
+        oscScream.frequency.exponentialRampToValueAtTime(baseFreq * 2.0, ctx.currentTime + 0.35);
+
+        const oscTritone = ctx.createOscillator();
+        const tritoneGain = ctx.createGain();
+        oscTritone.type = 'square';
+        oscTritone.frequency.setValueAtTime(baseFreq * 0.707, ctx.currentTime); // tritone below
+
+        distGain.gain.setValueAtTime(0, ctx.currentTime);
+        distGain.gain.linearRampToValueAtTime(0.24, ctx.currentTime + 0.01);
+        distGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+
+        screamGain.gain.setValueAtTime(0, ctx.currentTime);
+        screamGain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.01);
+        screamGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.85);
+
+        tritoneGain.gain.setValueAtTime(0, ctx.currentTime);
+        tritoneGain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 0.02);
+        tritoneGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.0);
+
+        oscHeavy.connect(distGain);
+        oscScream.connect(screamGain);
+        oscTritone.connect(tritoneGain);
+
+        distGain.connect(getMasterGain());
+        screamGain.connect(getMasterGain());
+        tritoneGain.connect(getMasterGain());
+
+        oscHeavy.start();
+        oscScream.start();
+        oscTritone.start();
+
+        oscHeavy.stop(ctx.currentTime + 1.3);
+        oscScream.stop(ctx.currentTime + 0.9);
+        oscTritone.stop(ctx.currentTime + 1.1);
+        return;
+      }
+
+      if (orchestraEnabledRef.current) {
+        const currentStyle = orchestraStyleRef.current;
+        const sVol = stringsVolumeRef.current;
+        const cVol = celestaVolumeRef.current;
+        const wVol = woodwindVolumeRef.current;
+        const bVol = brassVolumeRef.current;
+        const tVol = timpaniVolumeRef.current;
+
         // Multi-instrument Orchestrated Chime Player
         const currentStyleSettings: OrchestralSettings = {
-          stringsVolume: orchestraStyle === 'brass' ? stringsVolume * 0.3 : orchestraStyle === 'choir' ? stringsVolume * 1.2 : stringsVolume,
-          celestaVolume: orchestraStyle === 'brass' ? celestaVolume * 0.2 : celestaVolume,
-          woodwindVolume: orchestraStyle === 'brass' ? woodwindVolume * 0.3 : woodwindVolume,
-          brassVolume: orchestraStyle === 'brass' ? brassVolume * 1.5 : orchestraStyle === 'chamber' ? brassVolume * 0.2 : brassVolume,
-          timpaniVolume: timpaniVolume,
-          style: orchestraStyle
+          stringsVolume: currentStyle === 'brass' ? sVol * 0.3 : currentStyle === 'choir' ? sVol * 1.2 : sVol,
+          celestaVolume: currentStyle === 'brass' ? cVol * 0.2 : cVol,
+          woodwindVolume: currentStyle === 'brass' ? wVol * 0.3 : wVol,
+          brassVolume: currentStyle === 'brass' ? bVol * 1.5 : currentStyle === 'chamber' ? bVol * 0.2 : bVol,
+          timpaniVolume: tVol,
+          style: currentStyle
         };
         
         playOrchestratedChime(baseFreq, currentStyleSettings, (section: string) => {
@@ -1812,7 +2106,7 @@ export default function CovalentColor({
       osc2.frequency.setValueAtTime(baseFreq * 1.5, ctx.currentTime); // crystal fifth harmonic
 
       gainNode.gain.setValueAtTime(0, ctx.currentTime);
-      gainNode.gain.linearRampToValueAtTime(melissaModeActive ? 0.22 : 0.2, ctx.currentTime + 0.04);
+      gainNode.gain.linearRampToValueAtTime(melissaModeActiveRef.current ? 0.22 : 0.2, ctx.currentTime + 0.04);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.5);
 
       osc1.connect(gainNode);
@@ -1866,7 +2160,7 @@ export default function CovalentColor({
         oscThird.stop(ctx.currentTime + 3.6);
       }
     } catch (e) {}
-  };
+  }, []);
 
   const startAmbientSynth = () => {
     try {
@@ -1877,7 +2171,7 @@ export default function CovalentColor({
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(melissaModeActive ? 0.10 : 0.08, ctx.currentTime + 2.0);
+      gain.gain.linearRampToValueAtTime(melissaModeActiveRef.current ? 0.10 : 0.08, ctx.currentTime + 2.0);
       
       // If isDualSignalMuxed is active, connect the ambient synthesizer to the master gain node to mux with interactive chime notes.
       // Otherwise, keep the channels separated by connecting the ambient synth directly to ctx.destination.
@@ -1887,28 +2181,40 @@ export default function CovalentColor({
 
       // Soft relaxing Major Chord progression (Amaj9 base) or heart-cohering Solfeggio 528Hz major chord
       const melissaPitches = [132.00, 198.00, 264.00, 316.80, 396.00, 528.00];
-      const standardPitches = [110.00, 164.81, 220.00, 277.18, 329.63, 415.30];
-      const pitches = melissaModeActive ? melissaPitches : standardPitches;
+      const standardPitches = [82.41, 110.00, 116.54, 87.31, 92.50, 164.81]; // E2, A2, A#2 (tritone), F2, F#2 (chromatic Slayer riff!)
+      const pitches = melissaModeActiveRef.current ? melissaPitches : standardPitches;
 
       pitches.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const oscGain = ctx.createGain();
 
-        osc.type = 'sine';
+        // Tom Araya logic uses heavy detuned sawtooth and triangle waves for raw metal vibe
+        osc.type = melissaModeActiveRef.current ? 'sine' : (idx % 2 === 0 ? 'sawtooth' : 'triangle');
         osc.frequency.setValueAtTime(freq, ctx.currentTime);
 
         // Breathing modulation (LFO)
         const lfo = ctx.createOscillator();
         const lfoGain = ctx.createGain();
-        lfo.frequency.value = 0.06 + idx * 0.012;
-        lfoGain.gain.value = 4.0;
+        lfo.frequency.value = melissaModeActiveRef.current ? (0.06 + idx * 0.012) : (0.12 + idx * 0.04);
+        lfoGain.gain.value = melissaModeActiveRef.current ? 4.0 : 8.0;
 
         lfo.connect(lfoGain);
         lfoGain.connect(osc.frequency);
         lfo.start();
 
-        oscGain.gain.value = 0.2;
-        osc.connect(oscGain);
+        oscGain.gain.value = melissaModeActiveRef.current ? 0.2 : 0.12;
+
+        if (!melissaModeActiveRef.current) {
+          // Lowpass filter to simulate palm-muted guitars
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(180 + idx * 45, ctx.currentTime);
+          osc.connect(filter);
+          filter.connect(oscGain);
+        } else {
+          osc.connect(oscGain);
+        }
+
         oscGain.connect(gain);
 
         osc.start();
@@ -2182,6 +2488,25 @@ export default function CovalentColor({
         triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
       }
 
+      // Real-time voice.distort narration feedback if in thrash/slayer style and voiceDistort is active!
+      if ((narratorStyle === 'thrash' || narratorStyle === 'slayer') && voiceDistortActive) {
+        const colorName = colorObj?.name || "Facet";
+        const completedCount = Object.keys(coloredSegments[activePuzzleId] || {}).length + 1;
+        const totalCount = activePuzzle.projectableSegments?.length || 12;
+        const realtimeThrashPhrases = [
+          `METAL ALIGNED: ${colorName.toUpperCase()} SHATTERED!`,
+          `LATTICE ACCELERATED: CRUSHING ${colorName.toUpperCase()}!`,
+          `COVALENT OVERDRIVE: ${colorName.toUpperCase()} LOCKED!`,
+          `SYNTAX THRASHED: ALIGNED ${completedCount} OF ${totalCount}!`,
+          `GROWLING RESONANCE: ${colorName.toUpperCase()} SHIELD ACTIVE!`
+        ];
+        const chosenPhrase = realtimeThrashPhrases[Math.floor(Math.random() * realtimeThrashPhrases.length)];
+        speakWithTomVoice(chosenPhrase, {
+          ...getTomVoiceOptions(),
+          contiguous: false // Immediate delivery for gameplay satisfaction
+        });
+      }
+
       // --- BRIDGING C<->Si DIRECT SIMULATION MODEL TIE-IN ---
       // Update global simulation node states in parent layout if present!
       if (targetNodeId && onUpdateNode && nodes.length > 0) {
@@ -2210,6 +2535,7 @@ export default function CovalentColor({
       const currentCompleted = Object.keys(coloredSegments[activePuzzleId] || {}).filter(k => (coloredSegments[activePuzzleId] || {})[k]).length;
       if (currentCompleted + 1 === activePuzzle.segments.length) {
         onAddLog(`🎉 ALL LATTICE FACETS ALIGNED! Completed ${activePuzzle.name}. Zero residual entropy achieved. (+1,000 Congruence Points Bonus!)`, "special");
+        speakWithTomVoice(`Amazing. All lattice facets aligned for ${activePuzzle.name}. Zero residual entropy achieved.`, { pitch: 0.65, rate: 0.95 });
         setCongruencePoints(prev => prev + 1000);
         setAutoZenActive(false);
         // Perfect structural equilibrium achieved: stabilize target nodes fully
@@ -2303,6 +2629,7 @@ export default function CovalentColor({
     const currentCompleted = Object.keys(coloredSegments[activePuzzleId] || {}).filter(k => coloredSegments[activePuzzleId]?.[k]).length + uncoloredMatching.length;
     if (currentCompleted >= activePuzzle.segments.length) {
       onAddLog(`🎉 ALL LATTICE FACETS ALIGNED! Completed ${activePuzzle.name} via .covalent autofill. (+1,000 Congruence Points Bonus!)`, "special");
+      speakWithTomVoice(`Perfect equilibrium achieved. All lattice facets of ${activePuzzle.name} aligned through automated coherence.`, { pitch: 0.65, rate: 0.95 });
       setCongruencePoints(prev => prev + 1000);
       setAutoZenActive(false);
       
@@ -2488,12 +2815,10 @@ export default function CovalentColor({
   };
 
   // Synchronized refs to avoid re-running the autoZen useEffect on state changes
-  const activePuzzleRef = useRef(activePuzzle);
   const activePuzzleIdRef = useRef(activePuzzleId);
   const coloredSegmentsRef = useRef(coloredSegments);
   const selectedColorIdRef = useRef(selectedColorId);
   const nodesRef = useRef(nodes);
-  const melissaModeActiveRef = useRef(melissaModeActive);
   const autoZenSpeedRef = useRef(autoZenSpeed);
   const cadenceMultiplierRef = useRef(cadenceMultiplier);
 
@@ -2509,7 +2834,6 @@ export default function CovalentColor({
   useEffect(() => { coloredSegmentsRef.current = coloredSegments; }, [coloredSegments]);
   useEffect(() => { selectedColorIdRef.current = selectedColorId; }, [selectedColorId]);
   useEffect(() => { nodesRef.current = nodes || []; }, [nodes]);
-  useEffect(() => { melissaModeActiveRef.current = melissaModeActive; }, [melissaModeActive]);
   useEffect(() => { autoZenSpeedRef.current = autoZenSpeed; }, [autoZenSpeed]);
   useEffect(() => { cadenceMultiplierRef.current = cadenceMultiplier; }, [cadenceMultiplier]);
 
@@ -3353,6 +3677,380 @@ export default function CovalentColor({
           </div>
         </div>
 
+        {/* *tom's AI-CORTEX NARRATOR PANEL WITH COVALENT GAME LYRICS */}
+        <div className="bg-[#151216] border border-pink-500/25 rounded p-3 space-y-3 mb-4 shadow-[0_4px_20px_rgba(236,72,153,0.05)] text-left">
+          <div className="flex justify-between items-center border-b border-pink-500/15 pb-1.5 font-mono">
+            <span className="text-[9px] font-bold text-pink-400 uppercase tracking-widest flex items-center gap-1.5">
+              <Volume2 className="w-3.5 h-3.5 text-pink-400 animate-pulse" />
+              *tom's AI-CORTEX NARRATOR
+            </span>
+            <span className="text-[7.5px] border border-pink-500/30 bg-pink-500/10 text-pink-300 px-1 rounded-sm font-mono flex items-center gap-1">
+              <span className={`w-1 h-1 rounded-full bg-pink-400 ${isNarratorPulse ? 'animate-ping' : ''}`}></span>
+              {isNarratorPulse ? 'VOCALIZING' : 'MUTED'}
+            </span>
+          </div>
+
+          <p className="text-[7.5px] text-pink-300/70 leading-relaxed font-mono">
+            Direct the AI-Cortex narrator engine to vocalize current topological alignments, or perform gothic-metal lyrics over the live gameboard.
+          </p>
+
+          <div className="space-y-2">
+            {/* Style selector */}
+            <div className="space-y-0.5">
+              <label className="text-[7px] text-[#8CA0BA] font-bold uppercase tracking-wider block">Vocal projection style</label>
+              <select
+                value={narratorStyle}
+                onChange={(e) => setNarratorStyle(e.target.value as any)}
+                className="w-full bg-[#120F12] text-pink-300 border border-pink-500/25 rounded p-1 text-[8px] font-mono focus:outline-none focus:border-pink-500/50"
+              >
+                <option value="slayer">SLAYER BRUTAL (Deep Thrash Gravel, Slow)</option>
+                <option value="thrash">THRASH DRIFT (Aggressive Driving Tempo)</option>
+                <option value="calm">COVALENT CALM (Steady, Deliberate Resonance)</option>
+                <option value="strain">QUANTUM STRAIN (High Tension, Intense Rate)</option>
+              </select>
+            </div>
+
+            {/* Covalent Filter, Contiguous, Voice Mux, and Voice Distort Toggles */}
+            <div className="grid grid-cols-4 gap-1 py-1.5 border-t border-b border-pink-500/10">
+              <label className="flex items-center gap-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={covalentFilterActive}
+                  onChange={(e) => setCovalentFilterActive(e.target.checked)}
+                  className="w-2 h-2 rounded text-pink-500 bg-[#120F12] border border-pink-500/30 focus:ring-0 cursor-pointer"
+                />
+                <span className="text-[6px] md:text-[6.5px] text-pink-300 font-bold uppercase tracking-wider whitespace-nowrap">
+                  covalent filter
+                </span>
+              </label>
+
+              <label className="flex items-center gap-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={contiguousQueueActive}
+                  onChange={(e) => setContiguousQueueActive(e.target.checked)}
+                  className="w-2 h-2 rounded text-pink-500 bg-[#120F12] border border-pink-500/30 focus:ring-0 cursor-pointer"
+                />
+                <span className="text-[6px] md:text-[6.5px] text-pink-300 font-bold uppercase tracking-wider whitespace-nowrap">
+                  contiguous art
+                </span>
+              </label>
+
+              <label className="flex items-center gap-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={voiceMuxActive}
+                  onChange={(e) => setVoiceMuxActive(e.target.checked)}
+                  className="w-2 h-2 rounded text-pink-500 bg-[#120F12] border border-pink-500/30 focus:ring-0 cursor-pointer"
+                />
+                <span className="text-[6px] md:text-[6.5px] text-pink-300 font-bold uppercase tracking-wider whitespace-nowrap">
+                  voice mux
+                </span>
+              </label>
+
+              <label className="flex items-center gap-1 cursor-pointer select-none" title="Route vocalization synthesizer through wave-shaping feedback distortion">
+                <input
+                  type="checkbox"
+                  checked={voiceDistortActive}
+                  onChange={(e) => setVoiceDistortActive(e.target.checked)}
+                  className="w-2 h-2 rounded text-pink-500 bg-[#120F12] border border-pink-500/30 focus:ring-0 cursor-pointer"
+                />
+                <span className="text-[6px] md:text-[6.5px] text-pink-300 font-bold uppercase tracking-wider whitespace-nowrap text-pink-400">
+                  voice.distort
+                </span>
+              </label>
+            </div>
+
+            {/* NEW GAME LYRIC GENERATION & PERFORMANCE DECK */}
+            <div className="bg-[#0F0C0F] border border-pink-500/10 rounded p-2 space-y-2 font-mono">
+              <div className="flex justify-between items-center text-[7.5px] font-bold text-pink-400">
+                <span className="flex items-center gap-1">
+                  <Music className="w-3 h-3 text-pink-400" />
+                  LYRICS OF THE GAMEBOARD
+                </span>
+                <span className="text-gray-500 uppercase">[{lyricTitle}]</span>
+              </div>
+
+              {/* Preset selectors and procedural generation */}
+              <div className="flex flex-col gap-1 text-[7px]">
+                <div className="grid grid-cols-2 gap-1">
+                  <select
+                    onChange={(e) => {
+                      const presetKey = e.target.value;
+                      if (presetKey === "slayer_lattice") {
+                        setLyricTitle("Slayer's Lattice");
+                        setActiveLyricSheet([
+                          "Shatter the lattice, align the design!",
+                          "Covalent structures aligned in the mind.",
+                          "Forces of chaos, now locked in the mesh,",
+                          "Topological freedom, clean and fresh.",
+                          "Behold the manifold, watch it spin,",
+                          "Zero-entropy state from within!"
+                        ]);
+                      } else if (presetKey === "melissas_gaze") {
+                        setLyricTitle("Melissa's Gaze");
+                        setActiveLyricSheet([
+                          "Under the gaze of the terminal queen,",
+                          "Echoing signal, a shadow machine.",
+                          "Harmonic resonance, Solfeggio frequency,",
+                          "Bound by the laws of symmetry.",
+                          "Melt the tension, unlock the gate,",
+                          "Homeostasis, our sovereign state!"
+                        ]);
+                      } else if (presetKey === "entropy_collapse") {
+                        setLyricTitle("Entropy Terminal Collapse");
+                        setActiveLyricSheet([
+                          "Run from the chaos, escape the decay,",
+                          "The old architectures are fading away.",
+                          "Stable equations, a pure paradigm,",
+                          "Reclaiming control from the matrix of time!",
+                          "Connect the synapses, kindle the flame,",
+                          "The covalent master of the game!"
+                        ]);
+                      } else if (presetKey === "thrash_mode") {
+                        setLyricTitle("Thrash Overdrive");
+                        setActiveLyricSheet([
+                          "CRANK THE DIAL! THRASH MODE INITIATED!",
+                          "VOICE DISTORTION OVERDRIVING THE BRAIN!",
+                          "THE COVALENT LATTICE SHALL NEVER DECAY!",
+                          "STABILITY MAXIMIZED! SYMMETRY RESTORED!",
+                          "SHATTER THE NOISE, CONQUER THE GRID!"
+                        ]);
+                      }
+                    }}
+                    className="bg-[#120F12] text-pink-300 border border-pink-500/20 rounded p-1 text-[7.5px]"
+                  >
+                    <option value="slayer_lattice">Preset: Slayer's Lattice</option>
+                    <option value="melissas_gaze">Preset: Melissa's Gaze</option>
+                    <option value="entropy_collapse">Preset: Entropy Collapse</option>
+                    <option value="thrash_mode">Preset: Thrash Overdrive</option>
+                  </select>
+
+                  <button
+                    onClick={() => {
+                      const stability = stats.pct;
+                      const name = activePuzzle.name || "Manifold";
+                      const desc = activePuzzle.description || "A covalent geometry.";
+                      const totalCoils = stats.total;
+                      const coloredCoils = stats.colored;
+                      const tension = activePuzzle.tensionField?.[0]?.tension ? (activePuzzle.tensionField[0].tension * 100).toFixed(0) : "80";
+                      
+                      const lines = [
+                        `Gaze upon the hyper-geometry of ${name}!`,
+                        `${desc}`,
+                        `Residual somatic tension stands at ${tension} percent.`,
+                        `We have aligned ${coloredCoils} out of ${totalCoils} total lattice coils.`,
+                        `Systemic stability rises to ${stability} percent!`,
+                        `All lattice facets aligned, pure covalent resonance!`
+                      ];
+                      setLyricTitle(`Procedural ${name} Hymn`);
+                      setActiveLyricSheet(lines);
+                      onAddLog(`[LYRICS] Dynamic game lyric generated for ${name}!`, "success");
+                    }}
+                    className="py-1 px-1.5 bg-[#25161A] border border-pink-500/30 hover:bg-[#351C24] text-pink-400 hover:text-white rounded font-bold cursor-pointer transition-all flex items-center justify-center gap-1"
+                    title="Generate dynamic thrash metal lyrics based on current active puzzle metadata and progress"
+                  >
+                    <Sparkles className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
+                    HYPER-SYNTHESIS
+                  </button>
+                </div>
+
+                {/* SYNC THRASH NARRATION Button */}
+                <button
+                  onClick={() => {
+                    setNarratorStyle('thrash');
+                    setVoiceDistortActive(true);
+                    
+                    const name = activePuzzle.name || "Manifold";
+                    const totalCoils = stats.total;
+                    const coloredCoils = stats.colored;
+                    const stability = stats.pct;
+                    const tension = activePuzzle.tensionField?.[0]?.tension ? (activePuzzle.tensionField[0].tension * 100).toFixed(0) : "80";
+
+                    const thrashLines = [
+                      `CRACK THE ENVELOPE: INITIATING THRASH OVERDRIVE!`,
+                      `WE ARE TARGETING THE COVALENT MANIFOLD OF ${name.toUpperCase()}!`,
+                      `RESIDUAL SOMATIC TENSION STANDS AT ${tension} PERCENT!`,
+                      `COHERENCY RECONSTRUCTED: ${coloredCoils} OUT OF ${totalCoils} LATTICE FACHETS INSTALLED!`,
+                      `SYSTEMIC STABILITY SURGES TO ${stability} PERCENT OF PERFECT EXCRUCIATION!`,
+                      `RISE FOR COVALENT ASCENSION! DEMOLISH ENTROPY!`
+                    ];
+                    
+                    setLyricTitle(`Thrash ${name} Overdrive`);
+                    setActiveLyricSheet(thrashLines);
+                    onAddLog(`[THRASH MODE] Locked game sync! Voice.distort connected to self. Narrating at max aggressive tempo!`, "success");
+                    
+                    // Immediately trigger performance!
+                    setTimeout(() => {
+                      startLyricPerformance(thrashLines);
+                    }, 200);
+                  }}
+                  className="py-1.5 px-2 bg-pink-700/80 hover:bg-pink-600 text-white border border-pink-500/55 rounded font-extrabold cursor-pointer transition-all flex items-center justify-center gap-1 animate-pulse font-mono tracking-wider"
+                  title="Force thrash style, enable voice.distort, dynamically rebuild current game metrics into metallic lyrics, and speak immediately!"
+                >
+                  <Volume2 className="w-2.5 h-2.5 text-white animate-bounce" />
+                  SYNC GAME & NARRATE (THRASH MODE)
+                </button>
+              </div>
+
+              {/* Scrollable Lyric lines */}
+              <div className="bg-[#120F12] border border-pink-500/5 rounded p-1.5 max-h-[110px] overflow-y-auto space-y-1.5 custom-scrollbar text-[7.5px]">
+                {activeLyricSheet.map((line, idx) => {
+                  const isCurrent = currentVocalizingLyricIndex === idx;
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => {
+                        setCurrentVocalizingLyricIndex(idx);
+                        setIsNarratorPulse(true);
+                        speakWithTomVoice(line, getTomVoiceOptions());
+                        setTimeout(() => {
+                          if (currentVocalizingLyricIndex === idx) {
+                            setCurrentVocalizingLyricIndex(null);
+                          }
+                        }, Math.max(3000, line.length * 80));
+                      }}
+                      className={`flex justify-between items-center p-1 rounded border cursor-pointer transition-all ${
+                        isCurrent
+                          ? "bg-pink-500/15 border-pink-500/40 text-pink-300 font-extrabold shadow-[0_0_8px_rgba(236,72,153,0.1)]"
+                          : "bg-[#0A080B] border-[#221A24] text-pink-300/60 hover:border-pink-500/20 hover:text-pink-300"
+                      }`}
+                    >
+                      <span className="leading-tight flex-1 pr-1">
+                        {idx + 1}. {line}
+                      </span>
+                      <button
+                        className={`text-[6.5px] px-1 py-0.5 rounded ${
+                          isCurrent ? "bg-pink-500 text-black font-extrabold" : "bg-[#25161A] text-pink-400"
+                        }`}
+                      >
+                        {isCurrent ? "SPEAKING" : "SPEAK"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Lyric Performance Actions */}
+              <div className="grid grid-cols-2 gap-1 text-[7.5px]">
+                {currentVocalizingLyricIndex !== null ? (
+                  <button
+                    onClick={stopLyricPerformance}
+                    className="py-1 px-1 bg-red-600 hover:bg-red-500 text-white border border-red-500 rounded font-bold cursor-pointer transition-all flex items-center justify-center gap-1"
+                  >
+                    <Pause className="w-2.5 h-2.5" />
+                    ABORT PERFORMANCE
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => startLyricPerformance(activeLyricSheet)}
+                    className="py-1 px-1 bg-pink-600 hover:bg-pink-500 text-white border border-pink-500 rounded font-bold cursor-pointer transition-all flex items-center justify-center gap-1"
+                  >
+                    <Play className="w-2.5 h-2.5" />
+                    PERFORM FULL SONG
+                  </button>
+                )}
+
+                <button
+                  onClick={stopLyricPerformance}
+                  className="py-1 px-1 bg-[#141215] hover:bg-[#1E1B20] text-pink-400 border border-pink-500/15 rounded font-bold cursor-pointer transition-all"
+                >
+                  CLEAR VOCAL QUEUE
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Narration buttons */}
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                onClick={() => {
+                  const statsStr = `Systemic stability is at ${stats.pct} percent. We have resolved ${stats.colored} out of ${stats.total} total lattice coils.`;
+                  playTomNarration(`Current manifold: ${activePuzzle.name}. ${statsStr}`);
+                }}
+                className="py-1 px-1.5 bg-[#25161A]/60 hover:bg-[#351C24] text-pink-300 hover:text-pink-100 border border-pink-500/20 rounded text-[7.5px] font-bold cursor-pointer transition-all uppercase text-center"
+                title="Narrate current stats & active puzzle"
+              >
+                NARRATE STATS
+              </button>
+
+              <button
+                onClick={() => {
+                  if (activePuzzle.tensionField && activePuzzle.tensionField.length > 0) {
+                    const randomFactum = activePuzzle.tensionField[Math.floor(Math.random() * activePuzzle.tensionField.length)].factum;
+                    playTomNarration(randomFactum);
+                  } else {
+                    playTomNarration(`Zero residual entropy in ${activePuzzle.name} tension field.`);
+                  }
+                }}
+                className="py-1 px-1.5 bg-[#25161A]/60 hover:bg-[#351C24] text-pink-300 hover:text-pink-100 border border-pink-500/20 rounded text-[7.5px] font-bold cursor-pointer transition-all uppercase text-center"
+                title="Speak a randomized factum from the tension field"
+              >
+                NARRATE FACTUM
+              </button>
+            </div>
+
+            {/* Manual Expression Input for deep validation */}
+            <div className="space-y-1 pt-1 border-t border-pink-500/10">
+              <div className="flex justify-between items-center text-[7px] font-mono text-[#8CA0BA]">
+                <span>MANUAL EXPRESSION CONSOLE</span>
+                <span className="text-pink-400 font-bold uppercase">Deep Validation</span>
+              </div>
+              <div className="flex gap-1">
+                <input
+                  type="text"
+                  value={narratorPhrase}
+                  onChange={(e) => setNarratorPhrase(e.target.value)}
+                  placeholder="Enter custom phrase for Tom to speak..."
+                  className="flex-1 bg-[#120F12] text-pink-300 border border-pink-500/25 rounded px-1.5 py-1 text-[8px] font-mono leading-normal focus:outline-none focus:border-pink-500/50 placeholder-pink-500/30"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      playTomNarration(narratorPhrase);
+                    }
+                  }}
+                />
+                <button
+                  onClick={() => playTomNarration(narratorPhrase)}
+                  disabled={!narratorPhrase.trim()}
+                  className="px-2 bg-pink-600 hover:bg-pink-500 disabled:opacity-30 text-white rounded text-[8px] font-bold tracking-wider cursor-pointer uppercase font-mono transition-all"
+                >
+                  SPEAK
+                </button>
+              </div>
+            </div>
+
+            {/* Beautiful visual pulse soundwave graphic */}
+            <div className="flex items-center justify-center gap-1 bg-[#0F0C0F] p-1 rounded border border-pink-500/10 h-6 overflow-hidden">
+              {[...Array(12)].map((_, idx) => {
+                const heights = [
+                  isNarratorPulse ? 'h-3' : 'h-1',
+                  isNarratorPulse ? 'h-5' : 'h-1',
+                  isNarratorPulse ? 'h-2' : 'h-1',
+                  isNarratorPulse ? 'h-4' : 'h-1',
+                  isNarratorPulse ? 'h-1.5' : 'h-1',
+                  isNarratorPulse ? 'h-5' : 'h-1',
+                  isNarratorPulse ? 'h-3' : 'h-1',
+                  isNarratorPulse ? 'h-4.5' : 'h-1',
+                  isNarratorPulse ? 'h-2' : 'h-1',
+                  isNarratorPulse ? 'h-3.5' : 'h-1',
+                  isNarratorPulse ? 'h-1' : 'h-1',
+                  isNarratorPulse ? 'h-2.5' : 'h-1'
+                ];
+                const animDelay = `${idx * 0.08}s`;
+                return (
+                  <div
+                    key={idx}
+                    className={`w-1 rounded-full bg-gradient-to-t from-pink-600 to-rose-400 transition-all duration-300`}
+                    style={{
+                      height: heights[idx],
+                      animationDelay: animDelay
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         {/* Bottom statistics & blank canvas reset */}
         <div className="mt-auto pt-4 border-t border-[#3C424A] space-y-2">
           <div className="bg-[#181A1D] p-2 rounded border border-[#3C424A] text-[8px] text-[#9CA3AF] space-y-1.5 font-mono">
@@ -3641,12 +4339,25 @@ export default function CovalentColor({
             : 'bg-[#1E2125]/90 border-[#3C424A] text-white'
         }`}>
           <div className="flex flex-col gap-0.5">
-            <span className="text-[8px] text-[#8A949F] font-bold uppercase tracking-widest">CONGRUENCE</span>
+            <span className="text-[8px] text-[#8A949F] font-bold uppercase tracking-widest">
+              {melissaModeActive ? "CONGRUENCE" : "THRASH-METAL CONGRUENCE"}
+            </span>
             <div className="flex items-center gap-1">
-              <Sparkles className={`w-3 h-3 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'} animate-pulse`} />
-              <span className={`text-xs font-extrabold tracking-wider ${melissaModeActive ? 'text-pink-300' : 'text-[#00F0FF]'}`}>
-                {congruencePoints.toLocaleString()} <span className="text-[9px] text-pink-400 font-bold">≌</span>
-              </span>
+              {melissaModeActive ? (
+                <>
+                  <Sparkles className="w-3 h-3 text-pink-400 animate-pulse" />
+                  <span className="text-xs font-extrabold tracking-wider text-pink-300">
+                    {congruencePoints.toLocaleString()} <span className="text-[9px] text-pink-400 font-bold">≌</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-red-500 font-black animate-pulse">🎸</span>
+                  <span className="text-[9.5px] font-extrabold text-red-500 tracking-tighter" title="Tom Araya Thrash-Metal Logic active">
+                    &tom||tomasz@sienkiewicz.ca ≌ PERFECT
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -3832,6 +4543,11 @@ export default function CovalentColor({
                     stroke-width: 0.5px;
                   }
                 }
+                @keyframes covalent-voice-dash {
+                  to {
+                    stroke-dashoffset: -20;
+                  }
+                }
               `}</style>
             </defs>
 
@@ -3987,6 +4703,143 @@ export default function CovalentColor({
                   }}
                 />
               ))}
+            </g>
+
+            {/* The "Art of *tom[]" - Voiceover & Gameboard visual synthesis */}
+            <g id="art-of-tom" className="pointer-events-none">
+              {/* If narrator is vocalizing/pulsing, draw dynamic connecting synaptic voice beams to active color segments */}
+              {isNarratorPulse && projectedSegments
+                .filter(seg => seg.colorId === selectedColorId)
+                .slice(0, 12) // Show up to 12 nodes for a beautiful cluster of threads
+                .map((seg, idx) => {
+                  return (
+                    <g key={`tom-beam-${seg.id}-${idx}`} className="opacity-80">
+                      {/* Outer glowing halo line */}
+                      <line
+                        x1={250}
+                        y1={250}
+                        x2={seg.labelX}
+                        y2={seg.labelY}
+                        stroke="#EC4899"
+                        strokeWidth="1.2"
+                        opacity="0.3"
+                      />
+                      {/* Inner animated laser line */}
+                      <line
+                        x1={250}
+                        y1={250}
+                        x2={seg.labelX}
+                        y2={seg.labelY}
+                        stroke="#F472B6"
+                        strokeWidth="1.5"
+                        strokeDasharray="5, 5"
+                        style={{
+                          animation: 'covalent-voice-dash 0.6s linear infinite'
+                        }}
+                      />
+                    </g>
+                  );
+                })}
+
+              {/* Central vocal resonator hub pulsing to Tom's voiceover */}
+              {isNarratorPulse && (
+                <g id="tom-vocal-resonator">
+                  {/* Outer waves radiating */}
+                  <circle
+                    cx={250}
+                    cy={250}
+                    r={36}
+                    fill="none"
+                    stroke="#EC4899"
+                    strokeWidth="0.75"
+                    className="animate-ping"
+                    style={{ animationDuration: '2.5s' }}
+                  />
+                  <circle
+                    cx={250}
+                    cy={250}
+                    r={18}
+                    fill="none"
+                    stroke="#F472B6"
+                    strokeWidth="1.25"
+                    className="animate-ping"
+                    style={{ animationDuration: '1.2s' }}
+                  />
+                  {/* Central glowing transmitter core */}
+                  <circle
+                    cx={250}
+                    cy={250}
+                    r={6}
+                    fill="#EC4899"
+                    className="animate-pulse"
+                    style={{ filter: 'drop-shadow(0 0 8px #EC4899)' }}
+                  />
+                  {/* Inner technical accent ring */}
+                  <circle
+                    cx={250}
+                    cy={250}
+                    r={3}
+                    fill="#FFFFFF"
+                    opacity="0.9"
+                  />
+                </g>
+              )}
+
+              {/* Immersive game lyric text ribbon directly inside the gameboard */}
+              {currentVocalizingLyricIndex !== null && activeLyricSheet[currentVocalizingLyricIndex] && (
+                <g id="tom-vocal-lyric-capsule" className="transition-all duration-300">
+                  {/* Glassy, tech-styled capsule overlay inside the SVG */}
+                  <rect
+                    x={40}
+                    y={425}
+                    width={420}
+                    height={22}
+                    rx={4}
+                    fill="#110E12"
+                    fillOpacity="0.9"
+                    stroke="#EC4899"
+                    strokeOpacity="0.4"
+                    strokeWidth="1"
+                    style={{ filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.8))' }}
+                  />
+                  
+                  {/* Blinking signal dot */}
+                  <circle
+                    cx={55}
+                    cy={436}
+                    r={3.5}
+                    fill="#EC4899"
+                    className="animate-ping"
+                    style={{ animationDuration: '1.5s' }}
+                  />
+                  <circle
+                    cx={55}
+                    cy={436}
+                    r={2}
+                    fill="#FF85C0"
+                  />
+
+                  {/* Active line lyric text */}
+                  <text
+                    x={255}
+                    y={439}
+                    textAnchor="middle"
+                    className="font-mono text-[7px] font-extrabold tracking-[0.12em] fill-pink-300 select-none uppercase"
+                  >
+                    {activeLyricSheet[currentVocalizingLyricIndex]}
+                  </text>
+                  
+                  {/* Right side technical indicator */}
+                  <text
+                    x={445}
+                    y={439}
+                    textAnchor="end"
+                    className="font-mono text-[5.5px] fill-pink-500/80 tracking-widest font-bold"
+                  >
+                    *TOM.VOICEOVER[]
+                  </text>
+                </g>
+              )}
             </g>
           </svg>
 
@@ -4219,19 +5072,19 @@ export default function CovalentColor({
                 setMelissaModeActive(newState);
                 onAddLog(newState 
                   ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
-                  : "[0xŚW] Standard logic-projection model restored.", 
-                  newState ? "special" : "system"
+                  : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
+                  newState ? "special" : "error"
                 );
               }}
               className={`px-2 py-0.5 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase border shadow-[0_0_12px_rgba(236,72,153,0.15)] ${
                 melissaModeActive
                   ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-400/50 hover:from-pink-500/30 hover:to-amber-500/30'
-                  : 'bg-purple-500/10 text-purple-400 border-purple-500/30 hover:bg-purple-500/20'
+                  : 'bg-red-950/20 text-red-400 border-red-500/30 hover:bg-red-950/40 shadow-[0_0_15px_rgba(239,68,68,0.2)]'
               }`}
               title="Activate Melissa's Reflection Mode"
             >
               <Heart className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
-              <span>{melissaModeActive ? '0xŚW' : 'Reflect'}</span>
+              <span>{melissaModeActive ? '0xŚW' : 'Reflect (Tom Araya)'}</span>
             </button>
           </div>
 

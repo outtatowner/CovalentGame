@@ -176,6 +176,77 @@ export default function App() {
     });
   }, []);
 
+  const [slayerDtActive, setSlayerDtActive] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('covalent_slayer_dt_active') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSlayerDtActive = useCallback((val: boolean) => {
+    setSlayerDtActive(val);
+    try {
+      localStorage.setItem('covalent_slayer_dt_active', String(val));
+    } catch (e) {}
+
+    if (val) {
+      addTerminalLog("🎸 [METAL_CONFLUENCE] Sept 11, 2001 Releases loaded into *this state framework!", "special");
+      addTerminalLog("⚡ [METAL_CONFLUENCE] Slayer: 'God Hates Us All' && Dream Theater: 'Live Scenes from New York'", "success");
+      addTerminalLog("🔥 [METAL_CONFLUENCE] Fontana Fluid Engine trajectory locked. Chromatic tritones and Blood-Curdling Screams authorized.", "error");
+
+      // Play an awesome thrash metal / progressive metal procedural intro chime using the custom synthesizer
+      try {
+        const audioCtx = (window as any).audioCtx || (window as any).getAudioContext?.() || new (window.AudioContext || (window as any).webkitAudioContext)();
+        if (audioCtx) {
+          const now = audioCtx.currentTime;
+          
+          const playThrashTone = (freq: number, delay: number, dur: number, type: 'sawtooth' | 'square' | 'triangle') => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now + delay);
+            
+            if (Math.random() < 0.5) {
+              const vib = audioCtx.createOscillator();
+              const vibGain = audioCtx.createGain();
+              vib.frequency.setValueAtTime(8, now + delay);
+              vibGain.gain.setValueAtTime(freq * 0.015, now + delay);
+              vib.connect(vibGain);
+              vibGain.connect(osc.frequency);
+              vib.start(now + delay);
+              vib.stop(now + delay + dur);
+            }
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            gain.gain.setValueAtTime(0, now + delay);
+            gain.gain.linearRampToValueAtTime(0.18, now + delay + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+            
+            osc.start(now + delay);
+            osc.stop(now + delay + dur);
+          };
+
+          playThrashTone(82.41, 0, 1.8, 'sawtooth');
+          playThrashTone(116.54, 0.1, 1.7, 'square');
+          playThrashTone(164.81, 0.2, 1.6, 'sawtooth');
+          playThrashTone(196.00, 0.3, 1.5, 'triangle');
+
+          const notes = [164.81, 174.61, 196.00, 207.65, 220.00, 233.08, 246.94];
+          notes.forEach((freq, index) => {
+            playThrashTone(freq, 0.4 + index * 0.12, 0.3, 'sawtooth');
+          });
+        }
+      } catch (err) {
+        console.error("Failed to play metal intro chime", err);
+      }
+    } else {
+      addTerminalLog("[IDENTITY] Restored standard Fontana Fluid dynamics.", "system");
+    }
+  }, [addTerminalLog]);
+
   const handleLoadTestCase = useCallback((tc: TestHarnessCase) => {
     if (!tc.targetUI) return;
 
@@ -388,6 +459,126 @@ export default function App() {
 
   const handleExecuteCommand = useCallback((cmd: string) => {
     addTerminalLog(cmd, 'input');
+    
+    // Intercept Tom Araya logic and pulse command:
+    const trimmedCmd = cmd.trim();
+    const lowerTrimmed = trimmedCmd.toLowerCase();
+    if (lowerTrimmed.includes('tom') || lowerTrimmed.includes('&tom')) {
+      // Create custom Slayer nodes!
+      const slayerNames = [
+        `&tom: Angel of Death [Vocal Screamer]`,
+        `&tom: Raining Blood [Double Bass Blast]`,
+        `&tom: South of Heaven [Chromatic Tritone]`,
+        `&tom: Seasons in the Abyss [Chamber Goth]`,
+        `&tom: War Ensemble [Heavy Sawtooth]`,
+        `&tom: Hell Awaits [Sub-Bass Anchor]`,
+        `&tom: Disciple [Grief Inversion Stream]`,
+        `&tom: Bloodline [SNaN Quantum Anchor]`
+      ];
+
+      const newNodes: LambdaNode[] = slayerNames.map((name, idx) => {
+        const id = `node_slayer_${idx}`;
+        return {
+          id,
+          name,
+          dimension: 4, // High-dimensional metal!
+          mass: 666,    // Pure metal mass!
+          theta: 0.99,  // Peak alignment tension
+          x: 50,
+          y: 50,
+          status: 'crisis', // Always in crisis (aggressive!)
+          entropy: 0.95,    // High chaotic energy
+          griefSubsidy: 0.0,
+          reflexCertainty: 0.05
+        };
+      });
+
+      setNodes(newNodes);
+
+      // Synapses connecting in pentagram or complex metal lattice
+      const newSynapses: Synapse[] = [];
+      for (let i = 0; i < newNodes.length; i++) {
+        const targetIdx = (i + 3) % newNodes.length; // Create a pentagram-like star topology!
+        newSynapses.push({
+          id: `syn_slayer_${i}`,
+          sourceId: newNodes[i].id,
+          targetId: newNodes[targetIdx].id,
+          tension: 0.99, // Extreme high tension!
+          type: 'quantum'
+        });
+      }
+      setSynapses(newSynapses);
+
+      if (newNodes.length > 0) {
+        setSelectedNodeId(newNodes[0].id);
+      }
+
+      addTerminalLog("⚡ [TOM ARAYA INTEGRITY CHECK] for &tom===&tom===*tom evaluated to PERFECT COHERENCE.", "special");
+      addTerminalLog("🎸 [TOM_ARAYA] Slayer protocol activated. TRITONE (0.707) frequency dominance established.", "error");
+      addTerminalLog("🔥 [PULSE] BLISTING DOUBLE BASS WAVE SPREADING ACROSS LATTICE SEGMENTS!", "success");
+
+      // Custom high-volume, blood-curdling Tom Araya scream and heavy double bass thump using Web Audio API:
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const audioCtx = new AudioContextClass();
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const duration = 3.5;
+          const now = audioCtx.currentTime;
+
+          // Master volume node
+          const masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.4, now);
+          masterGain.connect(audioCtx.destination);
+          
+          // 1. Extreme sub-bass heavy palm-muted kick drone:
+          const oscLow = audioCtx.createOscillator();
+          const gainLow = audioCtx.createGain();
+          oscLow.type = 'sawtooth';
+          oscLow.frequency.setValueAtTime(82.41, now); // E2
+          oscLow.frequency.linearRampToValueAtTime(41.2, now + 0.5); // glide to E1
+          gainLow.gain.setValueAtTime(0.4, now);
+          gainLow.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          oscLow.connect(gainLow);
+          gainLow.connect(masterGain);
+          oscLow.start();
+          oscLow.stop(now + duration);
+
+          // 2. High-pitched blood-curdling metal scream:
+          const oscScream = audioCtx.createOscillator();
+          const gainScream = audioCtx.createGain();
+          oscScream.type = 'sawtooth';
+          oscScream.frequency.setValueAtTime(880, now); // A5
+          oscScream.frequency.exponentialRampToValueAtTime(1760, now + 0.4); // scream peak!
+          oscScream.frequency.linearRampToValueAtTime(440, now + 2.5); // slide down
+          
+          gainScream.gain.setValueAtTime(0.3, now);
+          gainScream.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          oscScream.connect(gainScream);
+          gainScream.connect(masterGain);
+          oscScream.start();
+          oscScream.stop(now + duration);
+
+          // 3. Second detuned scream layer for extreme distortion/chorus effect:
+          const oscScream2 = audioCtx.createOscillator();
+          const gainScream2 = audioCtx.createGain();
+          oscScream2.type = 'square';
+          oscScream2.frequency.setValueAtTime(890, now); // slightly detuned
+          oscScream2.frequency.exponentialRampToValueAtTime(1780, now + 0.4);
+          oscScream2.frequency.linearRampToValueAtTime(445, now + 2.5);
+          
+          gainScream2.gain.setValueAtTime(0.2, now);
+          gainScream2.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          oscScream2.connect(gainScream2);
+          gainScream2.connect(masterGain);
+          oscScream2.start();
+          oscScream2.stop(now + duration);
+        }
+      } catch (err) {}
+      
+      return;
+    }
+
     const args = cmd.split(' ');
     const baseCmd = args[0].toLowerCase();
     
@@ -519,6 +710,92 @@ export default function App() {
     window.location.reload();
   };
 
+  const handleGenerateGameboardFromAndThis = useCallback((speed: number, chroma: number) => {
+    // Generate new nodes dynamic and beautiful based on speed and chromaShift
+    const baseNames = [
+      `λ-Carbon [Art @ ${speed.toFixed(1)}x]`,
+      `λ-Silicon [Chroma @ ${chroma}°]`,
+      `Resonant Harmony [0x${chroma.toString(16).toUpperCase()}]`,
+      "Perfect Symmetry Protocol",
+      "Solfeggio Resonance Beam",
+      "Unified Core Hearth",
+      "SNaN Quantum Anchor",
+      "Cortex Metacognitive Link",
+      "Fontana Active Flow",
+      "Trigono Solar Axis",
+      "Grief Inversion Stream"
+    ];
+
+    const newNodes: LambdaNode[] = baseNames.map((name, idx) => {
+      // Calculate dynamic entropy, dimension, and mass based on chroma and speed
+      const baseEntropy = Math.abs(Math.sin((chroma + idx * 30) * Math.PI / 180)) * 0.18 + 0.04;
+      const dimension = (Math.floor(speed) + idx) % 4 + 2; // 2, 3, or 4
+      const mass = Math.round(100 + (chroma * 0.5) + (idx * 20));
+      const id = `node_andthis_${idx}`;
+      return {
+        id,
+        name,
+        dimension,
+        mass,
+        theta: 0.85,
+        x: 50,
+        y: 50,
+        status: baseEntropy > 0.15 ? 'crisis' : 'stabilized',
+        entropy: baseEntropy,
+        griefSubsidy: 0.0,
+        reflexCertainty: 1.0 - baseEntropy
+      };
+    });
+
+    setNodes(newNodes);
+
+    // Also let's update synapses to create a beautiful circular structure
+    const newSynapses: Synapse[] = [];
+    for (let i = 0; i < newNodes.length; i++) {
+      const nextIdx = (i + 1) % newNodes.length;
+      newSynapses.push({
+        id: `syn_andthis_${i}`,
+        sourceId: newNodes[i].id,
+        targetId: newNodes[nextIdx].id,
+        tension: parseFloat((0.3 + (speed * 0.1) + (i * 0.05) % 0.6).toFixed(2)),
+        type: i % 2 === 0 ? 'quantum' : 'classical'
+      });
+    }
+    setSynapses(newSynapses);
+
+    // Select the first node as default
+    if (newNodes.length > 0) {
+      setSelectedNodeId(newNodes[0].id);
+    }
+
+    // Log this beautiful achievement in terminal!
+    addTerminalLog(`🎨 [UNITY_ART] Re-generated default gameboard from dynamic &this state matrix!`, 'special');
+    addTerminalLog(`🔮 [UNITY_ART] Wave Speed: ${speed.toFixed(1)}x, Chromatophore Resonance: ${chroma}°`, 'success');
+    addTerminalLog(`🌱 [UNITY_ART] Created ${newNodes.length} customized nodes with circular ring-topology synapses.`, 'success');
+
+    // Play a gorgeous major harmonic chime for completion feedback
+    try {
+      const playNoteLocal = (f: number) => {
+        const audioCtx = (window as any).audioCtx || (window as any).getAudioContext?.() || new (window.AudioContext || (window as any).webkitAudioContext)();
+        if (audioCtx) {
+          const osc = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+          osc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+          gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 1.5);
+        }
+      };
+      playNoteLocal(261.63); // C4
+      setTimeout(() => playNoteLocal(329.63), 100); // E4
+      setTimeout(() => playNoteLocal(392.00), 200); // G4
+      setTimeout(() => playNoteLocal(523.25), 300); // C5
+    } catch {}
+  }, [addTerminalLog, setNodes, setSynapses, setSelectedNodeId]);
+
   const selectedNode = useMemo(() => {
     return nodes.find(n => n.id === selectedNodeId) || null;
   }, [nodes, selectedNodeId]);
@@ -607,6 +884,30 @@ export default function App() {
                 ⚙️ ADMIN
               </button>
             </div>
+
+            {/* Core Logic Mode Toggle (Melissa / Tom Araya) */}
+            <button
+              onClick={() => {
+                const newState = !melissaModeActive;
+                setMelissaModeActive(newState);
+                addTerminalLog(newState 
+                  ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                  : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
+                  newState ? "special" : "error"
+                );
+              }}
+              className={`px-2 py-1.5 text-[9px] font-mono font-extrabold rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 uppercase ${
+                melissaModeActive
+                  ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-500/30 hover:from-pink-500/30 hover:to-amber-500/30'
+                  : 'bg-red-500/20 text-red-500 border-red-500/30 hover:bg-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
+              }`}
+              title="Toggle Core Logic (Solfeggio vs. Thrash-Metal)"
+            >
+              <span className={melissaModeActive ? "text-pink-400 animate-pulse" : "text-red-500 animate-pulse"}>
+                {melissaModeActive ? "💖" : "🎸"}
+              </span>
+              <span>{melissaModeActive ? "0xŚW Mode" : "Thrash Mode"}</span>
+            </button>
           </div>
 
         {/* Global Stats */}
@@ -1114,7 +1415,29 @@ export default function App() {
                           reflexThreshold={reflexThreshold}
                           onUpdateReflexThreshold={setReflexThreshold}
                           onTriggerMetacognitiveLoop={() => addTerminalLog("[IDENTITY] Metacognitive verification initiated...", "system")}
-                          onToggleAndThisActive={(val) => setSystemTelemetry(prev => ({ ...prev, andThisActive: val }))}
+                          onToggleAndThisActive={(val, speed, chroma) => {
+                            setSystemTelemetry(prev => ({ ...prev, andThisActive: val }));
+                            if (val) {
+                              addTerminalLog("🎨 [UNITY_ART] Defined &this as &us.art(). Redirecting all substrates (* << art).", "special");
+                              addTerminalLog("🔮 [UNITY_ART] Opened the dynamic Unity Art Interface.", "success");
+                              addTerminalLog("🔥 [FORCE_GAME] Forcing *this state directly into *game board active substrate!", "special");
+                              handleGenerateGameboardFromAndThis(speed ?? 2.0, chroma ?? 180);
+                            } else {
+                              addTerminalLog("[IDENTITY] Restored standard silicon coherence drift.", "system");
+                            }
+                          }}
+                          nodes={nodes}
+                          synapses={synapses}
+                          onGenerateGameboardFromAndThis={handleGenerateGameboardFromAndThis}
+                          melissaModeActive={melissaModeActive}
+                          onToggleMelissaMode={(newState) => {
+                            setMelissaModeActive(newState);
+                            addTerminalLog(newState 
+                              ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                              : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
+                              newState ? "special" : "error"
+                            );
+                          }}
                         />
                       </div>
                     </div>
@@ -1218,6 +1541,8 @@ export default function App() {
                         onAddNode={handleAddNode}
                         onUpdateNode={handleUpdateNode}
                         onTriggerPeerReflection={handleTriggerPeerReflection}
+                        slayerDtActive={slayerDtActive}
+                        onToggleSlayerDtActive={handleToggleSlayerDtActive}
                       />
                     </div>
                   </div>

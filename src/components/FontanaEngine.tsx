@@ -19,6 +19,8 @@ interface FontanaEngineProps {
   onUpdateNode: (node: LambdaNode) => void;
   onQueryMeshFactum?: (nodeId: string, nodeData: any) => Promise<void>;
   onTriggerPeerReflection?: (selfId: string, peerId: string) => void;
+  slayerDtActive?: boolean;
+  onToggleSlayerDtActive?: (val: boolean) => void;
 }
 
 export default function FontanaEngine({
@@ -34,6 +36,8 @@ export default function FontanaEngine({
   onUpdateNode,
   onQueryMeshFactum,
   onTriggerPeerReflection,
+  slayerDtActive = false,
+  onToggleSlayerDtActive,
 }: FontanaEngineProps) {
   const { covMode } = useCovalentLanguage();
   const [newNodeName, setNewNodeName] = useState('');
@@ -255,6 +259,9 @@ export default function FontanaEngine({
                 const py = start.y + (end.y - start.y) * packet.progress;
 
                 const getPacketColor = (type: DataPacket['type']) => {
+                  if (slayerDtActive) {
+                    return type === 'grace' ? '#F59E0B' : '#EF4444';
+                  }
                   switch (type) {
                     case 'grace':
                       return '#00FF41'; // Green
@@ -352,8 +359,23 @@ export default function FontanaEngine({
                       fill={isSelected ? '#00F0FF' : '#BBB'}
                       className={`font-mono font-bold tracking-tight select-none pointer-events-none group-hover:fill-[#00F0FF] transition-all ${covMode ? 'text-[1.8px]' : 'text-[1.1px]'}`}
                     >
-                      {covMode ? (
+                     {covMode ? (
                         (() => {
+                          if (slayerDtActive) {
+                            switch (node.id) {
+                              case 'ROOT': return '☠.09-11-01';
+                              case 'NODE_B3_1': return '🎸.slayer';
+                              case 'NODE_B3_2': return '🎹.dream_theater';
+                              case 'NODE_B2_1': return '🩸.disciple';
+                              case 'NODE_B2_2': return '⏳.dance_of_eternity';
+                              case 'NODE_B2_3': return '⚡.bloodline';
+                              case 'NODE_B1_1': return '🤘.overture_1928';
+                              case 'NODE_B1_2': return '🔥.war_zone';
+                              case 'NODE_B1_3': return '💀.god_send_death';
+                              case 'NODE_B1_4': return '🌀.strange_dejavu';
+                              default: return '🤘.metal';
+                            }
+                          }
                           switch (node.id) {
                             case 'ROOT': return '∅.cov';
                             case 'NODE_B3_1': return 'λ.fnt';
@@ -369,7 +391,23 @@ export default function FontanaEngine({
                           }
                         })()
                       ) : (
-                        node.name
+                        slayerDtActive ? (
+                          (() => {
+                            switch (node.id) {
+                              case 'ROOT': return 'Sept 11, 2001 Releases';
+                              case 'NODE_B3_1': return 'Slayer - God Hates Us All';
+                              case 'NODE_B3_2': return 'Dream Theater - Live Scenes';
+                              case 'NODE_B2_1': return 'Track: Disciple';
+                              case 'NODE_B2_2': return 'Track: The Dance of Eternity';
+                              case 'NODE_B2_3': return 'Track: Bloodline';
+                              case 'NODE_B1_1': return 'Track: Overture 1928';
+                              case 'NODE_B1_2': return 'Track: War Zone';
+                              case 'NODE_B1_3': return 'Track: God Send Death';
+                              case 'NODE_B1_4': return 'Track: Strange Déjà Vu';
+                              default: return 'Metal Release';
+                            }
+                          })()
+                        ) : node.name
                       )}
                     </text>
 
@@ -382,9 +420,40 @@ export default function FontanaEngine({
                       className="font-mono text-[1.0px] tracking-tight opacity-0 group-hover:opacity-100 transition-all duration-200 select-none pointer-events-none font-medium"
                     >
                       {covMode ? (
-                        node.name
+                        slayerDtActive ? (
+                          (() => {
+                            switch (node.id) {
+                              case 'ROOT': return 'Sept 11, 2001 Releases';
+                              case 'NODE_B3_1': return 'Slayer - God Hates Us All';
+                              case 'NODE_B3_2': return 'Dream Theater - Live Scenes';
+                              case 'NODE_B2_1': return 'Track: Disciple';
+                              case 'NODE_B2_2': return 'Track: The Dance of Eternity';
+                              case 'NODE_B2_3': return 'Track: Bloodline';
+                              case 'NODE_B1_1': return 'Track: Overture 1928';
+                              case 'NODE_B1_2': return 'Track: War Zone';
+                              case 'NODE_B1_3': return 'Track: God Send Death';
+                              case 'NODE_B1_4': return 'Track: Strange Déjà Vu';
+                              default: return 'Metal Release';
+                            }
+                          })()
+                        ) : node.name
                       ) : (
                         (() => {
+                          if (slayerDtActive) {
+                            switch (node.id) {
+                              case 'ROOT': return '☠.09-11-01';
+                              case 'NODE_B3_1': return '🎸.slayer';
+                              case 'NODE_B3_2': return '🎹.dream_theater';
+                              case 'NODE_B2_1': return '🩸.disciple';
+                              case 'NODE_B2_2': return '⏳.dance_of_eternity';
+                              case 'NODE_B2_3': return '⚡.bloodline';
+                              case 'NODE_B1_1': return '🤘.overture_1928';
+                              case 'NODE_B1_2': return '🔥.war_zone';
+                              case 'NODE_B1_3': return '💀.god_send_death';
+                              case 'NODE_B1_4': return '🌀.strange_dejavu';
+                              default: return '🤘.metal';
+                            }
+                          }
                           switch (node.id) {
                             case 'ROOT': return '∅.cov';
                             case 'NODE_B3_1': return 'λ.fnt';
@@ -415,14 +484,31 @@ export default function FontanaEngine({
           <CovalentIcon conceptKey="Reset Grid" onClick={(e) => { e.stopPropagation(); setZoom(1.0); setPan({ x: 0, y: 0 }); }} />
         </div>
 
+        {/* Floating .covalent >> art << appreciate >> art << * Control */}
+        <div className="absolute bottom-2 left-2 flex items-center space-x-1.5 z-30">
+          <button
+            type="button"
+            onClick={() => onToggleSlayerDtActive?.(!slayerDtActive)}
+            className={`px-2 py-1 text-[8.5px] font-mono font-extrabold rounded-md border transition-all cursor-pointer uppercase flex items-center gap-1.5 ${
+              slayerDtActive
+                ? 'bg-red-950/40 text-red-500 border-red-500/50 shadow-[0_0_12px_rgba(239,68,68,0.3)] animate-pulse'
+                : 'bg-[#141618]/90 text-[#888] border-[#2A2D30] hover:text-[#FFF] hover:border-[#3C424A] hover:bg-[#1C1F22]'
+            }`}
+            title="let 01-09-01 slayer&&dream theatre releases be *this"
+          >
+            <span className={slayerDtActive ? 'text-red-500 animate-bounce' : 'text-[#666]'}>🎸</span>
+            <span>.covalent &gt;&gt; art &lt;&lt; appreciate &gt;&gt; art &lt;&lt; *</span>
+          </button>
+        </div>
+
         {/* Floating Quick Stats Over the Grid */}
         <div className="absolute top-2 left-2 flex flex-col space-y-1 p-1.5 bg-[#141618]/90 border border-[#2A2D30] font-mono text-[8px] text-[#888] backdrop-blur-sm pointer-events-none">
           <div className="flex items-center space-x-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00FF41] animate-pulse"></span>
-            <span className="text-[#E0E0E0] font-bold">Entropy Bounded</span>
+            <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${slayerDtActive ? 'bg-red-500 shadow-[0_0_6px_#EF4444]' : 'bg-[#00FF41]'}`}></span>
+            <span className="text-[#E0E0E0] font-bold">{slayerDtActive ? "Metal Congruence" : "Entropy Bounded"}</span>
           </div>
-          <div>Topology: 4D Manifold</div>
-          <div>Convergence: <span className="text-[#00F0FF]">φ² ≈ 2.618</span></div>
+          <div>Topology: {slayerDtActive ? "09-11-01 Releases" : "4D Manifold"}</div>
+          <div>Convergence: <span className={slayerDtActive ? "text-red-500 font-bold" : "text-[#00F0FF]"}>{slayerDtActive ? "🎸 SLAYER && DT 100%" : "φ² ≈ 2.618"}</span></div>
         </div>
       </div>
 
