@@ -22,10 +22,14 @@ import {
   HelpCircle,
   FileText,
   Shield,
-  Gauge
+  Gauge,
+  Languages,
+  BookOpen
 } from 'lucide-react';
 import { LambdaNode, TerminalLine, Synapse, DataPacket, SystemTelemetry } from './types';
 import CovalentColor from './components/CovalentColor';
+import { CovalentLanguageContext, toCovalentGlyphs } from './lib/covalent-lang';
+import CovalentTutor from './components/CovalentTutor';
 
 // Admin panel views
 import ProjectionManifoldView from './components/ProjectionManifoldView';
@@ -80,6 +84,7 @@ const generateCovalentGameNodes = (): LambdaNode[] => {
 
 export default function App() {
   const [isGameMode, setIsGameMode] = useState<boolean>(true);
+  const [covMode, setCovMode] = useState<boolean>(false); // EN default
   const [adminTab, setAdminTab] = useState<string>('dashboard');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>('core_lambda_carbon');
   const [nodes, setNodes] = useState<LambdaNode[]>(() => generateCovalentGameNodes());
@@ -388,52 +393,66 @@ export default function App() {
   }, [nodes, selectedNodeId]);
 
   return (
-    <div className="h-dvh w-full bg-[#181A1D] text-[#E0E0E0] font-sans flex flex-col overflow-hidden antialiased selection:bg-[#00F0FF]/30">
-      
-      {/* GLOBAL NAVIGATION HEADER */}
-      <header className="h-12 sm:h-16 border-b border-[#3C424A] bg-[#1D2024] flex items-center justify-between px-2 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-[#141618] border border-[#00F0FF]/30 flex items-center justify-center shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]">
-            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#00F0FF] animate-pulse" />
+    <CovalentLanguageContext.Provider value={{ covMode, setCovMode }}>
+      <div className="h-dvh w-full bg-[#181A1D] text-[#E0E0E0] font-sans flex flex-col overflow-hidden antialiased selection:bg-[#00F0FF]/30">
+        
+        {/* GLOBAL NAVIGATION HEADER */}
+        <header className="h-12 sm:h-16 border-b border-[#3C424A] bg-[#1D2024] flex items-center justify-between px-2 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-[#141618] border border-[#00F0FF]/30 flex items-center justify-center shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]">
+              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#00F0FF] animate-pulse" />
+            </div>
+            <div>
+              <h1 className="text-xs sm:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1.5">
+                .covalent <span className={`text-[10px] px-1.5 py-0.5 rounded border ${isGameMode ? 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'}`}>
+                  {isGameMode ? "GAME ACTIVE" : "ADMIN PORTAL"}
+                </span>
+              </h1>
+              <p className="text-[7px] sm:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden xs:block">
+                {isGameMode ? "4D Projection Manifold & Cohomeostasis Suite" : "Architect System Controls & Top-Level Dashboard"}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xs sm:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1.5">
-              .covalent <span className={`text-[10px] px-1.5 py-0.5 rounded border ${isGameMode ? 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'}`}>
-                {isGameMode ? "GAME ACTIVE" : "ADMIN PORTAL"}
-              </span>
-            </h1>
-            <p className="text-[7px] sm:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden xs:block">
-              {isGameMode ? "4D Projection Manifold & Cohomeostasis Suite" : "Architect System Controls & Top-Level Dashboard"}
-            </p>
-          </div>
-        </div>
 
-        {/* Dynamic Console Mode Switch */}
-        <div className="flex items-center space-x-3">
-          <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden xs:inline">CONSOLE MODE:</span>
-          <div className="bg-[#141618] border border-[#3C424A] p-0.5 rounded-lg flex items-center shadow-inner">
-            <button
-              onClick={() => setIsGameMode(true)}
-              className={`px-3 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                isGameMode 
-                  ? 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
-                  : 'text-[#9CA3AF] hover:text-white'
-              }`}
-            >
-              🕹️ GAME
-            </button>
-            <button
-              onClick={() => setIsGameMode(false)}
-              className={`px-3 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                !isGameMode 
-                  ? 'bg-amber-500 text-[#141618] shadow-[0_0_10px_rgba(245,158,11,0.3)] font-extrabold' 
-                  : 'text-[#9CA3AF] hover:text-white'
-              }`}
-            >
-              ⚙️ ADMIN
-            </button>
+          {/* Dynamic Console Mode Switch */}
+          <div className="flex items-center space-x-3">
+            {!isGameMode && (
+              <button
+                onClick={() => setCovMode(!covMode)}
+                className={`p-2 rounded-lg border transition-all ${
+                  covMode
+                    ? 'bg-[#00F0FF]/20 border-[#00F0FF]/40 text-[#00F0FF]'
+                    : 'bg-[#141618] border-[#3C424A] text-[#9CA3AF] hover:text-white'
+                }`}
+                title="Toggle Language"
+              >
+                <Languages className="w-4 h-4" />
+              </button>
+            )}
+            <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden xs:inline">CONSOLE MODE:</span>
+            <div className="bg-[#141618] border border-[#3C424A] p-0.5 rounded-lg flex items-center shadow-inner">
+              <button
+                onClick={() => setIsGameMode(true)}
+                className={`px-3 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  isGameMode 
+                    ? 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
+                    : 'text-[#9CA3AF] hover:text-white'
+                }`}
+              >
+                🕹️ GAME
+              </button>
+              <button
+                onClick={() => setIsGameMode(false)}
+                className={`px-3 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  !isGameMode 
+                    ? 'bg-amber-500 text-[#141618] shadow-[0_0_10px_rgba(245,158,11,0.3)] font-extrabold' 
+                    : 'text-[#9CA3AF] hover:text-white'
+                }`}
+              >
+                ⚙️ ADMIN
+              </button>
+            </div>
           </div>
-        </div>
 
         {/* Global Stats */}
         <div className="hidden lg:flex items-center space-x-6 font-mono text-[10px] bg-[#141618] px-4 py-2 rounded-lg border border-[#3C424A]">
@@ -463,12 +482,15 @@ export default function App() {
         <div className="flex-1 flex flex-col overflow-hidden relative">
           <CovalentColor
             nodes={nodes}
+            synapses={synapses}
             onUpdateNode={handleUpdateNode}
             onAddLog={addTerminalLog}
             systemIntegrity={systemIntegrity}
             isPlaying={isPlaying}
             terminalLines={terminalLines}
             onWipeState={handleWipeState}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={handleSelectNode}
           />
         </div>
       ) : (
@@ -495,6 +517,16 @@ export default function App() {
               >
                 <Database className="w-3.5 h-3.5" />
                 <span>🎛️ Subsystems Grid</span>
+              </button>
+
+              <button
+                onClick={() => setAdminTab('lattice')}
+                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                  adminTab === 'lattice' ? 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>🧊 Lattice Display</span>
               </button>
 
               <button
@@ -562,6 +594,24 @@ export default function App() {
           {/* Admin Central Component Stage */}
           <main className="flex-1 flex flex-col overflow-hidden bg-[#0A0B0C]">
             <div className="flex-1 overflow-y-auto">
+              {adminTab === 'lattice' && (
+                <div className="flex-1 flex flex-col p-4 overflow-hidden">
+                  <div className="h-full border border-[#2A2D30] rounded bg-[#101214] overflow-hidden">
+                    <CovalentColor
+                      nodes={nodes}
+                      synapses={synapses}
+                      onUpdateNode={handleUpdateNode}
+                      onAddLog={addTerminalLog}
+                      systemIntegrity={systemIntegrity}
+                      isPlaying={isPlaying}
+                      terminalLines={terminalLines}
+                      onWipeState={handleWipeState}
+                      selectedNodeId={selectedNodeId}
+                      onSelectNode={handleSelectNode}
+                    />
+                  </div>
+                </div>
+              )}
               {adminTab === 'dashboard' && (
                 <div className="p-4 space-y-4">
                   {/* Banner bar */}
@@ -709,6 +759,17 @@ export default function App() {
                       />
                     </div>
                   </div>
+
+                  {/* Panel 8: Covalent Language Tutor */}
+                  <div className="border border-[#2A2D30] rounded bg-[#141618] overflow-hidden flex flex-col">
+                    <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                      <span className="text-[10px] font-mono font-bold text-[#00F0FF] uppercase">VIII. Covalent Language Tutor</span>
+                      <BookOpen className="w-3.5 h-3.5 text-[#00F0FF]" />
+                    </div>
+                    <div className="p-4">
+                      <CovalentTutor nodes={nodes} synapses={synapses} onAddLog={addTerminalLog} />
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -793,5 +854,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+  </CovalentLanguageContext.Provider>
   );
 }

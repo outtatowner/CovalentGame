@@ -423,7 +423,7 @@ export default function SelectedNodeInspector({
               <span className={`px-1 py-0.2 rounded-sm text-[7px] font-bold ${
                 selectedNode.status === 'crisis' ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-[#00FF41]/10 text-[#00FF41] border border-[#00FF41]/20'
               }`}>
-                {selectedNode.status.toUpperCase()}
+                {selectedNode.status === 'stabilized' ? '1===1 STABLE' : selectedNode.status.toUpperCase()}
               </span>
             </div>
           </div>
@@ -468,7 +468,7 @@ export default function SelectedNodeInspector({
                     <span className={`px-1 py-0.2 rounded-sm text-[6.5px] ${
                       snap.status === 'crisis' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-[#00FF41]/20 text-[#00FF41] border border-[#00FF41]/30'
                     }`}>
-                      {snap.status.toUpperCase()}
+                      {snap.status === 'stabilized' ? '1===1 STABLE' : snap.status.toUpperCase()}
                     </span>
                   </div>
                 </motion.div>

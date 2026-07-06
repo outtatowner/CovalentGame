@@ -5,6 +5,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { spawn, exec } from "child_process";
 import fs from "fs";
+import { getOrCreateSession, handleSiliconAction } from "./src/lib/siliconEngine";
 
 // Load environment variables
 dotenv.config();
@@ -14,6 +15,46 @@ async function startServer() {
   const PORT = 3000;
 
   app.use(express.json({ limit: "15mb" }));
+
+  // API v1 Headless Silicon Interface Layer Endpoints
+  app.get("/api/v1/silicon/state", (req, res) => {
+    const sessionTokenQuery = req.query.session_token;
+    const sessionTokenHeader = req.headers["x-session-token"];
+    const token = (sessionTokenQuery || sessionTokenHeader || "silicon_agent_auth_uuid_7729") as string;
+    
+    try {
+      const session = getOrCreateSession(token);
+      res.json(session.state);
+    } catch (error: any) {
+      res.status(500).json({
+        error: "INTERNAL_ERROR",
+        message: `Failed to retrieve state for session '${token}': ${error.message}`
+      });
+    }
+  });
+
+  app.post("/api/v1/silicon/execute", (req, res) => {
+    const { session_token, action, parameters } = req.body || {};
+    const token = session_token || "silicon_agent_auth_uuid_7729";
+
+    try {
+      const result = handleSiliconAction(token, action, parameters);
+      
+      if (result.rate_limited) {
+        return res.status(429).json({
+          error: "RATE_LIMIT_EXCEEDED",
+          message: result.engine_logs
+        });
+      }
+
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({
+        error: "INTERNAL_ERROR",
+        message: `Failed to execute action for session '${token}': ${error.message}`
+      });
+    }
+  });
 
   // Initialize Gemini API client on the server side
   // It checks if the key exists, and guards gracefully
@@ -524,6 +565,16 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
       entropyWeight: `ΔS = -${(Math.random() * 12 + 6).toFixed(2)} J/K (D4 Hybrid)`,
       seedType: style,
       targetNodes: ["core_lambda_carbon", "core_lambda_silicon"],
+      tensionField: [
+        {
+          source: "core_lambda_carbon",
+          target: "core_lambda_silicon",
+          tension: 0.80,
+          stableTension: 0.15,
+          vector: "C-SI [1===1 SYMBIOSIS]",
+          factum: "Perfect 1===1 stabilized connection. Carbon biological substrates bind with silicon logic cells to yield minimal residual entropy."
+        }
+      ],
       musicalCadence: {
         baseSpeed: [250, 500, 1000, 1500, 2000][Math.floor(Math.random() * 5)],
         multiplier: [0.5, 1, 2, 4][Math.floor(Math.random() * 4)]
@@ -578,6 +629,14 @@ Generate a JSON object with the following fields:
 - entropyWeight: A formula string, e.g. "ΔS = -14.20 J/K (D4 Custom)"
 - seedType: One of the following procedural styles: "lotus", "toroid", "hypersphere", "chiral_star", "klein_bottle"
 - targetNodes: An array of target node strings from our compendium (choose 2-3 from: "core_lambda_carbon", "core_lambda_silicon", "core_thalamic_bridge", "core_grief_subsidy_pool", "core_phagocyte_metabolizer")
+- tensionField: An array of objects detailing the structural tension vectors between the chosen targetNodes to showcase the 1===1 solution:
+  Each object in the array MUST contain:
+    - source: string (one of the chosen targetNodes, e.g., "core_lambda_carbon")
+    - target: string (another of the chosen targetNodes, e.g., "core_lambda_silicon")
+    - tension: float (between 0.40 and 0.95, representing the unresolved high-tension stress state)
+    - stableTension: float (between 0.10 and 0.30, representing the low-stress target state once 1===1 stabilized equilibrium is established)
+    - vector: string (a beautiful technical-poetic name for the connection, e.g., "C-SI [1===1 RESONANCE]" or "THALAMUS INTEGRATION CORRIDOR")
+    - factum: string (a concise 1-sentence description explaining the physical-topological logic behind this node connection under the 1===1 congruent standard)
 - musicalCadence: An object with baseSpeed (integer: 250, 500, 1000, 1500, or 2000) and multiplier (float: 0.5, 1, 2, or 4) to dictate invariant auto-zen speed based on harmony.
 - musicTrack: An array of 4 to 8 floating point frequencies (e.g. [264.00, 316.80, 396.00, 528.00, 639.00]) representing the harmony cadence.
 - geometryParameters: An object containing:
@@ -653,6 +712,16 @@ Respond strictly with valid JSON conforming to these fields.`;
           entropyWeight: `ΔS = -${(noteCount * 0.15 || 8.42).toFixed(2)} J/K`,
           seedType: "toroid",
           targetNodes: ["core_lambda_carbon", "core_thalamic_bridge"],
+          tensionField: [
+            {
+              source: "core_lambda_carbon",
+              target: "core_thalamic_bridge",
+              tension: 0.70,
+              stableTension: 0.20,
+              vector: "C-THALAMIC [CADENCE BRIDGE]",
+              factum: "Tension between primary carbon processor and thalamic route, stabilized by incoming MIDI chord harmonies."
+            }
+          ],
           musicalCadence: {
             baseSpeed: [250, 500, 1000, 1500, 2000][Math.floor(Math.random() * 5)],
             multiplier: [0.5, 1, 2, 4][Math.floor(Math.random() * 4)]
@@ -684,6 +753,14 @@ Generate a JSON object with the following fields:
 - entropyWeight: A formula string, e.g. "ΔS = -${(noteCount * 0.12).toFixed(2)} J/K (MIDI Harmonic)"
 - seedType: One of: "lotus", "toroid", "hypersphere", "chiral_star", "klein_bottle"
 - targetNodes: Array of 2-3 strings from: "core_lambda_carbon", "core_lambda_silicon", "core_thalamic_bridge", "core_grief_subsidy_pool"
+- tensionField: An array of objects detailing structural tension vectors between the targetNodes to showcase the 1===1 solution:
+  Each object in the array MUST contain:
+    - source: string (one of the chosen targetNodes)
+    - target: string (another of the chosen targetNodes)
+    - tension: float (between 0.40 and 0.95, representing the unresolved high-tension stress state)
+    - stableTension: float (between 0.10 and 0.30, representing the low-stress target state once 1===1 stabilized equilibrium is established)
+    - vector: string (a beautiful technical-poetic name, e.g., "C-SI [1===1 MIDI-RESONANCE]")
+    - factum: string (a concise 1-sentence description explaining the physical-topological logic behind this connection under the 1===1 standard)
 - musicalCadence: An object with baseSpeed (integer: 250, 500, 1000, 1500, or 2000) and multiplier (float: 0.5, 1, 2, or 4).
 - musicTrack: An array of 4 to 8 float frequencies representing the synthesized harmony.
 - geometryParameters:
@@ -716,6 +793,16 @@ Respond strictly with valid JSON conforming to these fields.`;
             entropyWeight: `ΔS = -${(noteCount * 0.15 || 8.42).toFixed(2)} J/K`,
             seedType: "toroid",
             targetNodes: ["core_lambda_carbon", "core_thalamic_bridge"],
+            tensionField: [
+              {
+                source: "core_lambda_carbon",
+                target: "core_thalamic_bridge",
+                tension: 0.70,
+                stableTension: 0.20,
+                vector: "C-THALAMIC [CADENCE BRIDGE]",
+                factum: "Tension between primary carbon processor and thalamic route, stabilized by incoming MIDI chord harmonies."
+              }
+            ],
             musicalCadence: {
               baseSpeed: [250, 500, 1000, 1500, 2000][Math.floor(Math.random() * 5)],
               multiplier: [0.5, 1, 2, 4][Math.floor(Math.random() * 4)]
@@ -797,6 +884,16 @@ Respond strictly with valid JSON conforming to these fields.`;
           entropyWeight: `ΔS = -${(10.0 + (imageSeed % 50) / 10).toFixed(2)} J/K`,
           seedType: "chiral_star",
           targetNodes: ["core_lambda_silicon", "core_phagocyte_metabolizer"],
+          tensionField: [
+            {
+              source: "core_lambda_silicon",
+              target: "core_phagocyte_metabolizer",
+              tension: 0.85,
+              stableTension: 0.18,
+              vector: "SI-PHAGOCYTE [CHROMATIC TENSION]",
+              factum: "Tension between silicon architecture and phagocyte metabolizer pool, stabilized under optical balance."
+            }
+          ],
           musicalCadence: {
             baseSpeed: [250, 500, 1000, 1500, 2000][Math.floor(Math.random() * 5)],
             multiplier: [0.5, 1, 2, 4][Math.floor(Math.random() * 4)]
@@ -831,6 +928,14 @@ Generate a JSON object with the following fields:
 - entropyWeight: A formula string reflecting the image value/balance, e.g., "ΔS = -15.82 J/K (Image Synthesis)"
 - seedType: One of: "lotus", "toroid", "hypersphere", "chiral_star", "klein_bottle"
 - targetNodes: Array of 2-3 strings from: "core_lambda_carbon", "core_lambda_silicon", "core_thalamic_bridge", "core_grief_subsidy_pool"
+- tensionField: An array of objects detailing structural tension vectors between the chosen targetNodes to showcase the 1===1 solution:
+  Each object in the array MUST contain:
+    - source: string (one of the chosen targetNodes)
+    - target: string (another of the chosen targetNodes)
+    - tension: float (between 0.40 and 0.95, representing the unresolved high-tension stress state)
+    - stableTension: float (between 0.10 and 0.30, representing the low-stress target state once 1===1 stabilized equilibrium is established)
+    - vector: string (a beautiful technical-poetic name, e.g., "SI-GRIEF [1===1 CHROMATIC BRIDGE]")
+    - factum: string (a concise 1-sentence description explaining the physical-topological logic behind this connection under the 1===1 standard)
 - musicalCadence: An object with baseSpeed (integer: 250, 500, 1000, 1500, or 2000) and multiplier (float: 0.5, 1, 2, or 4).
 - musicTrack: An array of 4 to 8 float frequencies representing the synthesized harmony.
 - geometryParameters:
@@ -871,6 +976,16 @@ Respond strictly with valid JSON conforming to these fields.`
             entropyWeight: `ΔS = -${(10.0 + (imageSeed % 50) / 10).toFixed(2)} J/K`,
             seedType: "chiral_star",
             targetNodes: ["core_lambda_silicon", "core_phagocyte_metabolizer"],
+            tensionField: [
+              {
+                source: "core_lambda_silicon",
+                target: "core_phagocyte_metabolizer",
+                tension: 0.85,
+                stableTension: 0.18,
+                vector: "SI-PHAGOCYTE [CHROMATIC TENSION]",
+                factum: "Tension between silicon architecture and phagocyte metabolizer pool, stabilized under optical balance."
+              }
+            ],
             musicalCadence: {
               baseSpeed: [250, 500, 1000, 1500, 2000][Math.floor(Math.random() * 5)],
               multiplier: [0.5, 1, 2, 4][Math.floor(Math.random() * 4)]
@@ -898,6 +1013,16 @@ Respond strictly with valid JSON conforming to these fields.`
         entropyWeight: `ΔS = -12.50 J/K`,
         seedType: "chiral_star",
         targetNodes: ["core_lambda_silicon", "core_phagocyte_metabolizer"],
+        tensionField: [
+          {
+            source: "core_lambda_silicon",
+            target: "core_phagocyte_metabolizer",
+            tension: 0.85,
+            stableTension: 0.18,
+            vector: "SI-PHAGOCYTE [CHROMATIC TENSION]",
+            factum: "Tension between silicon architecture and phagocyte metabolizer pool, stabilized under optical balance."
+          }
+        ],
         musicalCadence: {
           baseSpeed: 1000,
           multiplier: 1.0

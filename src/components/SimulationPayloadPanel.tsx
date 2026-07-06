@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { 
   Cpu, 
@@ -26,6 +26,59 @@ export default function SimulationPayloadPanel({
   onSelectNode,
   systemIntegrity
 }: SimulationPayloadPanelProps) {
+  const [gameDatasetNodes, setGameDatasetNodes] = useState<LambdaNode[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    let active = true;
+    const fetchGameState = async () => {
+      try {
+        const response = await fetch('/api/v1/silicon/state');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.environment && data.environment.active_nodes) {
+            const mapped = data.environment.active_nodes.map((n: any) => {
+              const isCarbon = n.type === 'Carbon';
+              const status = n.free_slots === 0 ? 'stabilized' : 'crisis';
+              const entropy = n.free_slots / 4;
+              const reflexCertainty = 1.0 - entropy;
+              return {
+                id: n.id,
+                name: `${n.type} Simulation Node (${n.id})`,
+                dimension: isCarbon ? 4 : 3,
+                mass: isCarbon ? 250 : 280,
+                theta: 0.85,
+                status,
+                entropy,
+                griefSubsidy: 0.0,
+                reflexCertainty,
+                x: 50,
+                y: 50
+              };
+            });
+            if (active) {
+              setGameDatasetNodes(mapped);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error loading GAME dataset:", err);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    fetchGameState();
+    const interval = setInterval(fetchGameState, 3000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  // Use the loaded GAME dataset, falling back to app state nodes if still loading
+  const displayNodes = gameDatasetNodes.length > 0 ? gameDatasetNodes : nodes;
+
   return (
     <div 
       id="non-architect-payload-panel" 
@@ -41,8 +94,8 @@ export default function SimulationPayloadPanel({
           </div>
           <div>
             <h3 className="text-[10px] font-bold text-[#E0E0E0] uppercase tracking-wider flex items-center gap-1.5">
-              LIVE SIMULATION PAYLOAD
-              <span className="text-[8px] bg-emerald-500/15 text-emerald-400 px-1 py-0.2 rounded border border-emerald-500/30">!ARCH</span>
+              LIVE SIMULATION PAYLOAD [GAME DATASET]
+              <span className="text-[8px] bg-emerald-500/15 text-emerald-400 px-1 py-0.2 rounded border border-emerald-500/30 font-bold">GAME MODEL ONLY</span>
             </h3>
             <p className="text-[8px] text-[#666] leading-none mt-0.5">
               Raw parameters • .covalent glyph filters stripped
@@ -60,11 +113,14 @@ export default function SimulationPayloadPanel({
 
       {/* Horizontal scrolling strip of raw node payloads */}
       <div className="flex-grow overflow-x-auto flex items-center gap-2 pb-1 sm:pb-0 scrollbar-thin scrollbar-thumb-[#1A1D20] scrollbar-track-transparent">
-        {nodes.map((node) => {
-          const isSelected = selectedNodeId === node.id;
+        {displayNodes.map((node) => {
+          // Resonance Check: selection maps node_C_XX -> core_lambda_carbon and node_Si_XX -> core_lambda_silicon
+          const isSelected = selectedNodeId === node.id || 
+            (node.id.includes('_C_') && selectedNodeId === 'core_lambda_carbon') ||
+            (node.id.includes('_Si_') && selectedNodeId === 'core_lambda_silicon');
           
-          // Custom style indicators based on active state payload
-          let statusText = 'STABLE';
+          // Custom style indicators based on active state payload with 1===1 status mapping resonance
+          let statusText = '1===1 STABLE';
           let statusColor = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
           let borderGlow = 'border-[#2A2D30] hover:border-emerald-500/30';
           
@@ -89,7 +145,15 @@ export default function SimulationPayloadPanel({
           return (
             <motion.div
               key={node.id}
-              onClick={() => onSelectNode(isSelected ? null : node.id)}
+              onClick={() => {
+                if (node.id.includes('_C_')) {
+                  onSelectNode(isSelected ? null : 'core_lambda_carbon');
+                } else if (node.id.includes('_Si_')) {
+                  onSelectNode(isSelected ? null : 'core_lambda_silicon');
+                } else {
+                  onSelectNode(isSelected ? null : node.id);
+                }
+              }}
               className={`h-[48px] px-2.5 py-1.5 rounded bg-[#0F1113] border ${borderGlow} cursor-pointer flex flex-col justify-between shrink-0 w-[145px] transition-all relative group select-none`}
               whileHover={{ scale: 1.015 }}
               whileTap={{ scale: 0.985 }}

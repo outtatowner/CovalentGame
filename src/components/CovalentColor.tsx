@@ -42,9 +42,12 @@ import {
   Download,
   Upload
 } from 'lucide-react';
-import { LambdaNode } from '../types';
-import { startAmbientSong, playNote, getAudioContext } from '../lib/audio';
+import { LambdaNode, Synapse } from '../types';
+import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3 } from '../lib/audio';
 import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
+import { TAUTOLOGY } from '../data/tautology';
+import { GRAPHENE_LATTICE } from '../data/grapheneLattice';
+import CrystallogramOverlay from './CrystallogramOverlay';
 
 // Precise Covalent color scheme with structural attributes
 const COVALENT_COLORS = [
@@ -82,6 +85,7 @@ interface HighComplexityPuzzle {
   entropyWeight: string;
   segments: CovalentSegment[];
   targetNodes: string[];
+  tensionField?: any[];
   musicalCadence?: { baseSpeed: number; multiplier: number };
   musicTrack?: number[];
   isMelissaMode?: boolean;
@@ -89,28 +93,45 @@ interface HighComplexityPuzzle {
 
 interface CovalentColorProps {
   nodes?: LambdaNode[];
+  synapses?: Synapse[];
   onUpdateNode?: (node: LambdaNode) => void;
   onAddLog: (text: string, type?: any) => void;
   systemIntegrity?: number;
   isPlaying?: boolean;
   terminalLines?: any[];
   onWipeState?: () => void;
+  selectedNodeId?: string | null;
+  onSelectNode?: (nodeId: string | null) => void;
 }
 
 export default function CovalentColor({
   nodes = [],
+  synapses = [],
   onUpdateNode,
   onAddLog,
   systemIntegrity = 92.5,
   isPlaying = false,
   terminalLines = [],
-  onWipeState
+  onWipeState,
+  selectedNodeId = null,
+  onSelectNode
 }: CovalentColorProps) {
+  
+  // Load TAUTOLOGY on mount
+  useEffect(() => {
+    setGeminiPuzzles(prev => {
+      let updated = [...prev];
+      if (!updated.some(p => p.id === TAUTOLOGY.id)) updated.push(TAUTOLOGY);
+      if (!updated.some(p => p.id === GRAPHENE_LATTICE.id)) updated.push(GRAPHENE_LATTICE as any);
+      return updated;
+    });
+  }, []);
 
   // Floating responsive UI drawer states
   const [isConfigOpen, setIsConfigOpen] = useState<boolean>(false);
   const [isStatusOpen, setIsStatusOpen] = useState<boolean>(false);
   const [isTelemetryOpen, setIsTelemetryOpen] = useState<boolean>(false);
+  const [showCrystallogram, setShowCrystallogram] = useState<boolean>(false);
   const [activeStatusTab, setActiveStatusTab] = useState<'telemetry' | 'logs' | 'manual'>('telemetry');
   const [isCameraPanelMinimized, setIsCameraPanelMinimized] = useState<boolean>(true);
 
@@ -319,6 +340,12 @@ export default function CovalentColor({
       return true;
     }
   });
+
+  const [isAutoplayRunning, setIsAutoplayRunning] = useState<boolean>(false);
+  const isAutoplayRunningRef = useRef<boolean>(false);
+  useEffect(() => {
+    isAutoplayRunningRef.current = isAutoplayRunning;
+  }, [isAutoplayRunning]);
 
   const [downtimeMode, setDowntimeMode] = useState<boolean>(() => {
     try {
@@ -662,8 +689,8 @@ export default function CovalentColor({
 
   // Audio: Ambient song for autoplay
   useEffect(() => {
-    startAmbientSong(autoZenActive, melissaModeActive);
-  }, [autoZenActive, melissaModeActive]);
+    startAmbientSong(autoZenActive && isAudioEnabled, melissaModeActive);
+  }, [autoZenActive, melissaModeActive, isAudioEnabled]);
 
   // Safe localStorage write-back triggers
   useEffect(() => {
@@ -905,6 +932,7 @@ export default function CovalentColor({
       entropyWeight: bp.entropyWeight,
       segments: segmentsList,
       targetNodes: bp.targetNodes,
+      tensionField: bp.tensionField || [],
       musicalCadence: bp.musicalCadence || { baseSpeed: 1000, multiplier: 1.0 },
       musicTrack: bp.musicTrack || [264.00, 316.80, 396.00, 528.00, 639.00]
     };
@@ -1506,11 +1534,7 @@ export default function CovalentColor({
   // Audio Context handling for deep ambient zen chimes and tactile soundscapes
   const getOrCreateAudioContext = () => {
     if (!audioCtxRef.current) {
-      if (isDualSignalMuxed) {
-        audioCtxRef.current = getAudioContext().ctx;
-      } else {
-        audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
+      audioCtxRef.current = getAudioContext().ctx;
     }
     return audioCtxRef.current;
   };
@@ -1966,6 +1990,11 @@ export default function CovalentColor({
         }
       }
 
+      // Propagate the targetNodeId as selection for admin panel resonance
+      if (targetNodeId && onSelectNode) {
+        onSelectNode(targetNodeId);
+      }
+
       const segmentObj = activePuzzle.segments.find(s => s.id === segmentId);
       
       onAddLog(`[ZEN_ALIGN] Resolved ${segmentObj?.name}. Boosted [${colorObj?.alignment}] balance with ${colorObj?.name}. (+10 Congruence Points)`, "success");
@@ -2085,6 +2114,160 @@ export default function CovalentColor({
         });
       }
     }
+  };
+
+  const startAutoplaySolver = async () => {
+    if (isAutoplayRunningRef.current) {
+      // Toggle off / Stop
+      setIsAutoplayRunning(false);
+      onAddLog(`[SILICON SOLVER] Autoplay aborted by operator.`, "error");
+      return;
+    }
+
+    setIsAutoplayRunning(true);
+    onAddLog(`[SILICON SOLVER] Initiating parallel-axis quantum lattice alignment...`, "system");
+    
+    // Phase 1: Glitch-ambient initialization
+    try {
+      playAutoplayPhase1();
+    } catch (e) {
+      console.warn("Autoplay audio phase 1 init failed", e);
+    }
+    
+    // Grab the initial active puzzle
+    const currentPuzzle = activePuzzle;
+    const startPuzzleId = currentPuzzle.id;
+    
+    // Short wait for transition
+    await new Promise(r => setTimeout(r, 800));
+
+    // Calculate dynamic batching and delay based on puzzle complexity (target total elapsed loop of ~6000ms)
+    const totalSegments = currentPuzzle.segments.length;
+    const batchSize = Math.max(1, Math.ceil(totalSegments / 40)); // Target ~40 steps max
+    const totalSteps = Math.ceil(totalSegments / batchSize);
+    const stepDelay = Math.max(50, Math.min(150, 4000 / totalSteps));
+
+    // Phase 2: Solve with VC Timing
+    for (let step = 0; step < totalSteps; step++) {
+      // Safety abort check: if puzzle changed, or if isAutoplayRunning was toggled off, stop executing solver
+      if (activePuzzleIdRef.current !== startPuzzleId) {
+        onAddLog(`[SILICON SOLVER] Active coordinate changed. Solver aborted.`, "error");
+        setIsAutoplayRunning(false);
+        return;
+      }
+      if (!isAutoplayRunningRef.current) {
+        setIsAutoplayRunning(false);
+        return;
+      }
+
+      const startIndex = step * batchSize;
+      const endIndex = Math.min(totalSegments, startIndex + batchSize);
+      const batchSegments = currentPuzzle.segments.slice(startIndex, endIndex);
+
+      const diff = Math.random() * 0.8 + 0.2; // simulated VC diff
+      
+      // @ts-ignore
+      window.currentVCDiff = diff;
+      
+      try {
+        playAutoplayPhase2Note(diff);
+      } catch (e) {}
+      
+      await new Promise(r => setTimeout(r, stepDelay));
+
+      // Re-check abort inside loop
+      if (!isAutoplayRunningRef.current) {
+        setIsAutoplayRunning(false);
+        return;
+      }
+
+      // Simulate connection for the entire batch
+      setColoredSegments(prev => {
+        const updated = { ...(prev[startPuzzleId] || {}) };
+        batchSegments.forEach(segment => {
+          updated[segment.id] = true;
+        });
+        return { ...prev, [startPuzzleId]: updated };
+      });
+
+      // Award points & trigger interactive ripples
+      setCongruencePoints(prev => prev + 10 * batchSegments.length);
+      
+      // Trigger a couple of ripples for this batch to keep the UI active but not overwhelmed
+      const rippleCount = Math.min(3, batchSegments.length);
+      for (let rIdx = 0; rIdx < rippleCount; rIdx++) {
+        const segment = batchSegments[rIdx];
+        const projSeg = projectedSegmentsRef.current.find(s => s.id === segment.id);
+        const colorObj = COVALENT_COLORS.find(c => c.id === segment.colorId);
+        if (projSeg && colorObj) {
+          triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
+        }
+      }
+
+      // Update parent model simulation nodes if available
+      if (onUpdateNode && nodesRef.current.length > 0) {
+        batchSegments.forEach(segment => {
+          if (segment.simulationNodeTarget) {
+            const liveNode = nodesRef.current.find(n => n.id === segment.simulationNodeTarget);
+            if (liveNode) {
+              onUpdateNode({
+                ...liveNode,
+                reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.05) * 100) / 100),
+                entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.05) * 100) / 100)
+              });
+            }
+          }
+        });
+      }
+
+      // Poetic narratives periodically log
+      if (step % Math.max(1, Math.floor(totalSteps / 5)) === 0 || step === totalSteps - 1) {
+        const segment = batchSegments[0];
+        const poeticLines = [
+          `The Carbon spine bends under Silicon's heavy invitation; time dilates to avoid fracturing.`,
+          `A resonant lattice sigh; quantum dot valence shifts as ${segment ? segment.name : 'manifold'} reaches terminal congruence.`,
+          `Elastic time matrix tightens: \u0394V drops to ${diff.toFixed(2)}, demanding immediate covalent parity.`,
+          `Thermal fracture narrowly avoided; interstitial barriers yield to the new geometric truth.`,
+          `Electrons swarm the topological fault line. The lattice cools, locking the bond into silence.`
+        ];
+        onAddLog(`[POETIC TELEMETRY] ${poeticLines[Math.floor(Math.random() * poeticLines.length)]}`, "system");
+      }
+    }
+
+    // @ts-ignore
+    window.currentVCDiff = 0.1; // reset to equilibrium
+
+    // Phase 3: Harmonic Lock
+    await new Promise(r => setTimeout(r, 600));
+    try {
+      playAutoplayPhase3();
+    } catch (e) {}
+
+    // Fully stabilize target nodes in the parent state
+    if (onUpdateNode && nodesRef.current.length > 0) {
+      currentPuzzle.targetNodes.forEach(nodeId => {
+        const liveNode = nodesRef.current.find(n => n.id === nodeId);
+        if (liveNode) {
+          onUpdateNode({
+            ...liveNode,
+            reflexCertainty: 1.0,
+            entropy: 0.0,
+            status: 'stabilized'
+          });
+        }
+      });
+    }
+
+    // Trigger visual celebration
+    setMelissaModeActive(true);
+    setCongruencePoints(prev => prev + 1000);
+    onAddLog(`[CONGRUENCE] Harmonic Lock Achieved. Zero-carbon computational footprint validated.`, "special");
+    
+    setTimeout(() => {
+      setMelissaModeActive(false);
+      setShowCrystallogram(true);
+      setIsAutoplayRunning(false);
+    }, 4500);
   };
 
   // Reset puzzle
@@ -2777,6 +2960,43 @@ export default function CovalentColor({
                 })}
               </div>
             </div>
+
+            {/* Tension Field visualization */}
+            {activePuzzle.tensionField && activePuzzle.tensionField.length > 0 && (
+              <div className="space-y-1.5 mt-3 border-t border-[#2A2D30]/40 pt-2.5">
+                <span className="text-[7.5px] text-[#00FF41] uppercase block font-bold flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#00FF41] animate-pulse"></span>
+                  STABILIZED TENSION VECTORS [1===1]
+                </span>
+                <div className="space-y-1">
+                  {activePuzzle.tensionField.map((tf: any, idx: number) => {
+                    // Look up live synapse in global simulation
+                    const liveSyn = synapses.find(s => 
+                      (s.sourceId === tf.source && s.targetId === tf.target) || 
+                      (s.sourceId === tf.target && s.targetId === tf.source)
+                    );
+                    const isFullyAligned = liveSyn && liveSyn.tension <= tf.stableTension * 1.1;
+
+                    return (
+                      <div key={idx} className="bg-[#0C0D0E]/60 p-1.5 rounded border border-[#202326] flex flex-col gap-1 text-[8px]">
+                        <div className="flex justify-between items-center font-mono">
+                          <span className="text-[#00F0FF] font-bold">{tf.vector || "CONNECTION VECTOR"}</span>
+                          <span className={`px-1 rounded text-[7px] ${isFullyAligned ? "bg-emerald-500/10 text-[#00FF41]" : "bg-amber-500/10 text-amber-500"}`}>
+                            {isFullyAligned ? "STABILIZED" : "STRESSED"}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 font-mono text-[7px] text-[#888] bg-[#070809] p-1 rounded border border-[#16181A]">
+                          <div>BASE: <span className="text-red-400 font-bold">{tf.tension}</span></div>
+                          <div>TARGET: <span className="text-[#00FF41] font-bold">{tf.stableTension}</span></div>
+                          <div>LIVE: <span className={liveSyn ? "text-[#00F0FF] font-bold" : "text-[#555]"}>{liveSyn ? liveSyn.tension.toFixed(2) : "N/A"}</span></div>
+                        </div>
+                        <p className="text-[7.5px] text-[#777] leading-tight italic">{tf.factum}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -2992,6 +3212,21 @@ export default function CovalentColor({
               <Flame className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${downtimeMode ? 'text-[#E07A5F] animate-pulse' : ''}`} />
               <span className="hidden md:inline">Carbon Downtime</span>
               <span className="md:hidden">Carbon</span>
+            </button>
+
+            {/* LTGT Autoplay button */}
+            <button
+              onClick={startAutoplaySolver}
+              className={`p-1.5 px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
+                isAutoplayRunning
+                  ? 'bg-red-500/10 text-red-400 border-red-500/40 hover:bg-red-500/25 hover:border-red-500/60'
+                  : 'bg-[#181A1D] text-[#00F0FF] border-[#3C424A] hover:bg-[#00F0FF]/15 hover:border-[#00F0FF]/40'
+              }`}
+              title={isAutoplayRunning ? "Stop Autoplay" : "Silicon Autoplay"}
+            >
+              <Cpu className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${isAutoplayRunning ? 'animate-spin' : 'animate-pulse'}`} />
+              <span className="hidden md:inline">{isAutoplayRunning ? 'Stop Autoplay' : 'Silicon Autoplay'}</span>
+              <span className="md:hidden">{isAutoplayRunning ? 'Stop' : 'Autoplay'}</span>
             </button>
           </div>
 
@@ -4135,6 +4370,10 @@ export default function CovalentColor({
           onClick={() => setIsConfigOpen(false)}
           className="fixed inset-0 bg-black/60 z-20 lg:hidden backdrop-blur-xs"
         />
+      )}
+
+      {showCrystallogram && (
+        <CrystallogramOverlay onClose={() => setShowCrystallogram(false)} />
       )}
     </div>
   );

@@ -333,7 +333,9 @@ export default function UserSeedLedger({
                       </td>
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded text-[8px] uppercase font-bold border ${statusColor}`}>
-                          {covMode ? toCovalentGlyphs(node.status.substring(0,4).toUpperCase()) : node.status}
+                          {node.status === 'stabilized'
+                            ? (covMode ? toCovalentGlyphs("1===1") : "1===1 STABLE")
+                            : (covMode ? toCovalentGlyphs(node.status.substring(0,4).toUpperCase()) : node.status)}
                         </span>
                       </td>
                       <td className="p-3 text-right font-bold text-[#BBB]">{node.mass.toFixed(1)}</td>
