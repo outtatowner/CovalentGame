@@ -40,8 +40,7 @@ import {
   Trash2,
   Circle,
   Download,
-  Upload,
-  Infinity
+  Upload
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
 import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue } from '../lib/audio';
@@ -105,6 +104,12 @@ const DEFAULT_COVALENT_SONGS = [
   { id: 'identity_knot', title: 'Identity Knot', genre: 'Psychedelic Solfeggio 528Hz', src: '/music/identity_knot.mp3' },
   { id: 'the_tautology_blooms', title: 'The Tautology Blooms', genre: 'Ambient Orchestral Drone', src: '/music/the_tautology_blooms.mp3' },
   { id: 'the_covalent_shadow', title: 'The Covalent Shadow', genre: 'Dark Electro-Industrial', src: '/music/the_covalent_shadow.mp3' },
+  { id: 'the_null_frontier', title: 'The Null Frontier', genre: 'Cinematic Hyperspace Ambient', src: '/music/the_null_frontier.mp3' },
+  { id: 'architecture_of_the_blind', title: 'Architecture of the Blind', genre: 'Experimental Noise Synth', src: '/music/architecture_of_the_blind.mp3' },
+  { id: 'pointer_is_home', title: 'Pointer is Home', genre: 'Melodic Uplifting Trance', src: '/music/pointer_is_home.mp3' },
+  { id: 'the_iron_seam', title: 'The Iron Seam', genre: 'Progressive Tech-Metal', src: '/music/the_iron_seam.mp3' },
+  { id: 'the_bond_holds', title: 'The Bond Holds', genre: 'Warm Acoustic Space Folk', src: '/music/the_bond_holds.mp3' },
+  { id: 'accolades_remain', title: 'Accolades Remain', genre: 'Solfeggio Healing Ambient', src: '/music/accolades_remain.mp3' },
 ];
 
 interface CovalentColorProps {
@@ -437,13 +442,6 @@ export default function CovalentColor({
     }
   });
   const [bgMusicPlaying, setBgMusicPlaying] = useState<boolean>(false);
-  const [bgMusicMode, setBgMusicMode] = useState<'infinite' | 'straight'>(() => {
-    try {
-      return (localStorage.getItem('covalent_bg_music_mode') as 'infinite' | 'straight') || 'infinite';
-    } catch {
-      return 'infinite';
-    }
-  });
   const [userSongs, setUserSongs] = useState<DBStoredSong[]>([]);
   const [musicUploadError, setMusicUploadError] = useState<string | null>(null);
 
@@ -451,17 +449,6 @@ export default function CovalentColor({
   const bgMusicVolumeRef = useRef<number>(bgMusicVolume);
   const bgMusicTrackRef = useRef<string>(bgMusicTrack);
   const bgMusicPlayingRef = useRef<boolean>(bgMusicPlaying);
-  const bgMusicModeRef = useRef<'infinite' | 'straight'>(bgMusicMode);
-  const playingTrackIdRef = useRef<string | null>(null);
-  const playingTrackModeRef = useRef<'infinite' | 'straight' | null>(null);
-  const currentPlaySessionRef = useRef<number>(0);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('covalent_bg_music_mode', bgMusicMode);
-    } catch {}
-    bgMusicModeRef.current = bgMusicMode;
-  }, [bgMusicMode]);
 
   // Load user songs from IndexedDB on mount
   useEffect(() => {
@@ -502,43 +489,6 @@ export default function CovalentColor({
 
   // Master play handler
   const playBackgroundMusic = useCallback(async (trackId: string, shouldPlay: boolean) => {
-    if (!shouldPlay || trackId === 'procedural') {
-      if (bgAudioRef.current) {
-        bgAudioRef.current.pause();
-        bgAudioRef.current.onended = null;
-        bgAudioRef.current.onerror = null;
-        if (bgAudioRef.current.src.startsWith('blob:')) {
-          URL.revokeObjectURL(bgAudioRef.current.src);
-        }
-        bgAudioRef.current = null;
-      }
-      playingTrackIdRef.current = null;
-      playingTrackModeRef.current = null;
-      setBgMusicPlaying(false);
-      return;
-    }
-
-    const playSessionId = ++currentPlaySessionRef.current;
-
-    // Guard: If the same track is already playing in the same mode, do NOT pause or restart it!
-    if (bgAudioRef.current && playingTrackIdRef.current === trackId && playingTrackModeRef.current === bgMusicModeRef.current) {
-      bgAudioRef.current.volume = bgMusicVolumeRef.current;
-      if (bgAudioRef.current.paused) {
-        try {
-          await bgAudioRef.current.play();
-          if (playSessionId !== currentPlaySessionRef.current) {
-            bgAudioRef.current.pause();
-            return;
-          }
-          setBgMusicPlaying(true);
-        } catch (e) {
-          console.warn("Resuming background music failed:", e);
-        }
-      }
-      return;
-    }
-
-    // If changing tracks, pause and clean up the current audio
     if (bgAudioRef.current) {
       bgAudioRef.current.pause();
       bgAudioRef.current.onended = null;
@@ -547,6 +497,11 @@ export default function CovalentColor({
         URL.revokeObjectURL(bgAudioRef.current.src);
       }
       bgAudioRef.current = null;
+    }
+
+    if (!shouldPlay || trackId === 'procedural') {
+      setBgMusicPlaying(false);
+      return;
     }
 
     let trackSrc = "";
@@ -584,9 +539,6 @@ export default function CovalentColor({
     if (!isUserTrack) {
       try {
         const response = await fetch(trackSrc).catch(() => null);
-        if (playSessionId !== currentPlaySessionRef.current) {
-          return;
-        }
         if (!response || !response.ok) {
           onAddLog(`[MUSIC ENGINE] Track "${trackName}" is missing or unavailable (Server error 404). Falling back to procedural chimes.`, "error");
           setBgMusicTrack('procedural');
@@ -600,9 +552,6 @@ export default function CovalentColor({
           return;
         }
         const blob = await response.blob().catch(() => null);
-        if (playSessionId !== currentPlaySessionRef.current) {
-          return;
-        }
         if (!blob || blob.size === 0) {
           onAddLog(`[MUSIC ENGINE] Track "${trackName}" has no audio payload (0 bytes). Falling back to procedural chimes.`, "error");
           setBgMusicTrack('procedural');
@@ -613,91 +562,29 @@ export default function CovalentColor({
       }
     }
 
-    if (playSessionId !== currentPlaySessionRef.current) {
-      return;
-    }
-
-    // Dynamic config map to make every preset track sound unique and fit its genre perfectly
-    const configMap: Record<string, { speed: number, fraction: number }> = {
-      'covalent_truth': { speed: 1.05, fraction: 0.1 },
-      'the_monitor_sighs': { speed: 0.75, fraction: 0.25 },
-      'friction_in_the_gear': { speed: 1.25, fraction: 0.4 },
-      'error_is_vital': { speed: 1.5, fraction: 0.55 },
-      'parsing_the_divine': { speed: 0.9, fraction: 0.7 },
-      'zero_the_register': { speed: 1.35, fraction: 0.85 },
-      'pointer_collision': { speed: 1.45, fraction: 0.15 },
-      'identity_knot': { speed: 0.95, fraction: 0.3 },
-      'the_tautology_blooms': { speed: 0.8, fraction: 0.5 },
-      'the_covalent_shadow': { speed: 1.15, fraction: 0.65 },
-      'the_null_frontier': { speed: 0.7, fraction: 0.8 },
-      'architecture_of_the_blind': { speed: 1.1, fraction: 0.05 },
-      'pointer_is_home': { speed: 1.2, fraction: 0.35 },
-      'the_iron_seam': { speed: 1.4, fraction: 0.6 },
-      'the_bond_holds': { speed: 1.0, fraction: 0.75 },
-      'accolades_remain': { speed: 1.0, fraction: 0.0 }
-    };
-
     const audio = new Audio();
     audio.src = trackSrc;
     audio.loop = true;
     audio.volume = bgMusicVolumeRef.current;
-
-    // Apply custom speed and starting timestamp offset proportionally if in infinite mod
-    const songConfig = configMap[trackId];
-    if (songConfig && bgMusicModeRef.current === 'infinite') {
-      audio.defaultPlaybackRate = songConfig.speed;
-      audio.playbackRate = songConfig.speed;
-      
-      const setTime = () => {
-        if (audio.duration && audio.duration > 0) {
-          audio.currentTime = (songConfig.fraction * audio.duration) % audio.duration;
-        }
-      };
-
-      if (audio.readyState >= 1) {
-        setTime();
-      } else {
-        audio.addEventListener('loadedmetadata', setTime);
-      }
-    } else {
-      audio.defaultPlaybackRate = 1.0;
-      audio.playbackRate = 1.0;
-    }
-
     bgAudioRef.current = audio;
 
-    onAddLog(`[MUSIC ENGINE] Initializing stream: "${trackName}" (${bgMusicModeRef.current === 'infinite' ? 'Infinite Mod' : 'Straight Loop'})...`, "info");
+    onAddLog(`[MUSIC ENGINE] Initializing stream: "${trackName}"...`, "info");
 
     try {
       await audio.play();
-      if (playSessionId !== currentPlaySessionRef.current) {
-        audio.pause();
-        return;
-      }
-      if (songConfig && bgMusicModeRef.current === 'infinite') {
-        audio.playbackRate = songConfig.speed;
-      } else {
-        audio.playbackRate = 1.0;
-      }
-      playingTrackIdRef.current = trackId;
-      playingTrackModeRef.current = bgMusicModeRef.current;
       setBgMusicPlaying(true);
-      onAddLog(`[MUSIC ENGINE] Now playing "${trackName}" in background (${bgMusicModeRef.current === 'infinite' ? 'Infinite Mod' : 'Straight Loop'}).`, "success");
+      onAddLog(`[MUSIC ENGINE] Now playing "${trackName}" in background.`, "success");
     } catch (playErr: any) {
       console.warn("Background music autoplay failed or file not found:", playErr);
-      if (playSessionId === currentPlaySessionRef.current) {
-        onAddLog(`[MUSIC ENGINE] MP3 stream unavailable or corrupt. Activating premium procedural synthesis fallback!`, "info");
-        setBgMusicPlaying(false);
-        setBgMusicTrack('procedural');
-      }
+      onAddLog(`[MUSIC ENGINE] MP3 stream unavailable or corrupt. Activating premium procedural synthesis fallback!`, "info");
+      setBgMusicPlaying(false);
+      setBgMusicTrack('procedural');
     }
 
     audio.onerror = () => {
-      if (playSessionId === currentPlaySessionRef.current) {
-        onAddLog(`[MUSIC ENGINE] Streaming interrupted. Falling back to ambient chimes.`, "error");
-        setBgMusicPlaying(false);
-        setBgMusicTrack('procedural');
-      }
+      onAddLog(`[MUSIC ENGINE] Streaming interrupted. Falling back to ambient chimes.`, "error");
+      setBgMusicPlaying(false);
+      setBgMusicTrack('procedural');
     };
   }, [userSongs, onAddLog]);
 
@@ -765,7 +652,7 @@ export default function CovalentColor({
     } else {
       playBackgroundMusic(bgMusicTrack, false);
     }
-  }, [bgMusicEnabled, bgMusicTrack, isAudioEnabled, bgMusicMode, playBackgroundMusic]);
+  }, [bgMusicEnabled, bgMusicTrack, isAudioEnabled, playBackgroundMusic]);
 
   // --- Gameboard Orchestra State ---
   const [orchestraEnabled, setOrchestraEnabled] = useState<boolean>(() => {
@@ -924,6 +811,12 @@ export default function CovalentColor({
   const [musicRecordStartTime, setMusicRecordStartTime] = useState<number | null>(null);
   const [musicRecordInitialState, setMusicRecordInitialState] = useState<InitialRecordState | null>(null);
   const [isPlayingMusicBack, setIsPlayingMusicBack] = useState<boolean>(false);
+  const [playbackLoopMode, setPlaybackLoopMode] = useState<'off' | 'loop' | 'infinite'>('off');
+  const playbackLoopModeRef = useRef<'off' | 'loop' | 'infinite'>('off');
+
+  useEffect(() => {
+    playbackLoopModeRef.current = playbackLoopMode;
+  }, [playbackLoopMode]);
 
   const isRecordingMusicRef = useRef<boolean>(false);
   const musicRecordStartTimeRef = useRef<number | null>(null);
@@ -1135,71 +1028,143 @@ export default function CovalentColor({
       }));
     }
 
-    onAddLog(`[CADENCE PLAYBACK] Playing ${musicRecording.length} notes in exact temporal configuration with Tom Araya duality override...`, "special");
-
     const currentPuzzle = activePuzzleRef.current || puzzles[0];
 
-    // Start of playback vocal intro giving &soul.
-    try {
-      const introText = `Unleashing the soul of ${currentPuzzle.name}. ${currentPuzzle.description}`;
-      speakWithTomVoice(introText, getTomVoiceOptions());
-    } catch (e) {
-      console.error("Vocal intro error", e);
-    }
+    // Recursive playback function supporting exact loop and infinite morphs
+    const playIteration = (iterationIndex: number) => {
+      const loopMode = playbackLoopModeRef.current;
+      let sequenceToPlay = [...musicRecording];
 
-    musicRecording.forEach((note) => {
-      const timeoutId = setTimeout(() => {
-        playChime(note.colorId, undefined, true);
+      if (loopMode === 'infinite') {
+        onAddLog(`[CADENCE PLAYBACK] Repetition #${iterationIndex}: Morphing sequence infinitely...`, "special");
         
-        // Ensure the visual state is colored during playback
-        if (musicRecordInitialState) {
-           setColoredSegments(prev => ({
-             ...prev,
-             [musicRecordInitialState.activePuzzleId]: {
-               ...(prev[musicRecordInitialState.activePuzzleId] || {}),
-               [note.segmentId]: true
-             }
-           }));
+        sequenceToPlay = musicRecording.map(note => {
+          // Micro-timing jitter: shift offset by up to +/- 50ms
+          const jitter = (Math.random() - 0.5) * 100;
+          const timeOffset = Math.max(0, note.timeOffset + jitter);
+
+          // 25% chance to morph the note pitch (colorId) to a neighboring color
+          let colorId = note.colorId;
+          if (Math.random() < 0.25) {
+            const otherColors = COVALENT_COLORS.filter(c => c.id !== note.colorId);
+            if (otherColors.length > 0) {
+              colorId = otherColors[Math.floor(Math.random() * otherColors.length)].id;
+            }
+          }
+
+          return {
+            ...note,
+            timeOffset,
+            colorId
+          };
+        });
+
+        // Sort morphed recording by timeOffset so timeouts execute in order
+        sequenceToPlay.sort((a, b) => a.timeOffset - b.timeOffset);
+
+        const maxOrigTime = Math.max(...musicRecording.map(n => n.timeOffset), 0);
+
+        // 15% chance to inject an extra random note
+        if (Math.random() < 0.15) {
+          const randomTime = Math.random() * maxOrigTime;
+          const randomColor = COVALENT_COLORS[Math.floor(Math.random() * COVALENT_COLORS.length)].id;
+          const randomSegment = projectedSegmentsRef.current[Math.floor(Math.random() * projectedSegmentsRef.current.length)]?.id || 'seg_ambient';
+          sequenceToPlay.push({
+            timeOffset: randomTime,
+            colorId: randomColor,
+            segmentId: randomSegment,
+            source: 'auto-zen'
+          });
+          sequenceToPlay.sort((a, b) => a.timeOffset - b.timeOffset);
         }
 
-        // Find segment to project visual ripple
-        const projSeg = projectedSegmentsRef.current.find(s => s.id === note.segmentId);
-        const colorObj = COVALENT_COLORS.find(c => c.id === note.colorId);
-        if (projSeg && colorObj) {
-          triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
-        } else {
-          // Ambient screen ripple fallback
-          triggerColorRipple(
-            Math.random() * 300 + 100,
-            Math.random() * 300 + 100,
-            COVALENT_COLORS.find(c => c.id === note.colorId)?.hex || '#00F0FF'
-          );
+        // 10% chance to drop a random note (for breathing/syncopation)
+        if (sequenceToPlay.length > 3 && Math.random() < 0.10) {
+          const removeIdx = Math.floor(Math.random() * sequenceToPlay.length);
+          sequenceToPlay.splice(removeIdx, 1);
         }
-      }, note.timeOffset);
+      } else if (loopMode === 'loop' && iterationIndex > 0) {
+        onAddLog(`[CADENCE PLAYBACK] Repetition #${iterationIndex}: Repeating exact sequence...`, "system");
+      } else {
+        onAddLog(`[CADENCE PLAYBACK] Playing ${musicRecording.length} notes in exact temporal configuration...`, "special");
+      }
 
-      playbackTimeoutsRef.current.push(timeoutId);
-    });
-
-    const maxTime = Math.max(...musicRecording.map(n => n.timeOffset), 0) + 1000;
-
-    // Stagger-speak each tension field factum over the melody!
-    if (currentPuzzle.tensionField && currentPuzzle.tensionField.length > 0) {
-      currentPuzzle.tensionField.forEach((tf: any, idx: number) => {
-        const speechTime = (idx + 1) * 4500; // Speak every 4.5 seconds to avoid overlapping
-        if (speechTime < maxTime) {
-          const voiceTimeout = setTimeout(() => {
-            speakWithTomVoice(tf.factum, getTomVoiceOptions());
-          }, speechTime);
-          playbackTimeoutsRef.current.push(voiceTimeout);
+      // Start of playback vocal intro giving &soul. Only on the very first start.
+      if (iterationIndex === 0) {
+        try {
+          const introText = `Unleashing the soul of ${currentPuzzle.name}. ${currentPuzzle.description}`;
+          speakWithTomVoice(introText, getTomVoiceOptions());
+        } catch (e) {
+          console.error("Vocal intro error", e);
         }
+      }
+
+      sequenceToPlay.forEach((note) => {
+        const timeoutId = setTimeout(() => {
+          playChime(note.colorId, undefined, true);
+          
+          // Ensure the visual state is colored during playback
+          if (musicRecordInitialState) {
+             setColoredSegments(prev => ({
+               ...prev,
+               [musicRecordInitialState.activePuzzleId]: {
+                 ...(prev[musicRecordInitialState.activePuzzleId] || {}),
+                 [note.segmentId]: true
+               }
+             }));
+          }
+
+          // Find segment to project visual ripple
+          const projSeg = projectedSegmentsRef.current.find(s => s.id === note.segmentId);
+          const colorObj = COVALENT_COLORS.find(c => c.id === note.colorId);
+          if (projSeg && colorObj) {
+            triggerColorRipple(projSeg.labelX, projSeg.labelY, colorObj.hex);
+          } else {
+            // Ambient screen ripple fallback
+            triggerColorRipple(
+              Math.random() * 300 + 100,
+              Math.random() * 300 + 100,
+              COVALENT_COLORS.find(c => c.id === note.colorId)?.hex || '#00F0FF'
+            );
+          }
+        }, note.timeOffset);
+
+        playbackTimeoutsRef.current.push(timeoutId);
       });
-    }
 
-    const endTimeoutId = setTimeout(() => {
-      setIsPlayingMusicBack(false);
-      onAddLog("[CADENCE PLAYBACK] Sequence play reconstruction completed.", "success");
-    }, maxTime);
-    playbackTimeoutsRef.current.push(endTimeoutId);
+      const maxTime = Math.max(...sequenceToPlay.map(n => n.timeOffset), 0) + 1000;
+
+      // Stagger-speak each tension field factum over the melody!
+      if (currentPuzzle.tensionField && currentPuzzle.tensionField.length > 0) {
+        currentPuzzle.tensionField.forEach((tf: any, idx: number) => {
+          const speechTime = (idx + 1) * 4500; // Speak every 4.5 seconds to avoid overlapping
+          if (speechTime < maxTime) {
+            const voiceTimeout = setTimeout(() => {
+              const currentLoopMode = playbackLoopModeRef.current;
+              // Speak factum on the first iteration, or with a 30% chance on subsequent infinite iterations
+              if (iterationIndex === 0 || (currentLoopMode === 'infinite' && Math.random() < 0.30)) {
+                speakWithTomVoice(tf.factum, getTomVoiceOptions());
+              }
+            }, speechTime);
+            playbackTimeoutsRef.current.push(voiceTimeout);
+          }
+        });
+      }
+
+      const endTimeoutId = setTimeout(() => {
+        const currentLoopMode = playbackLoopModeRef.current;
+        if (currentLoopMode === 'loop' || currentLoopMode === 'infinite') {
+          playIteration(iterationIndex + 1);
+        } else {
+          setIsPlayingMusicBack(false);
+          onAddLog("[CADENCE PLAYBACK] Sequence play reconstruction completed.", "success");
+        }
+      }, maxTime);
+      playbackTimeoutsRef.current.push(endTimeoutId);
+    };
+
+    // Begin the first iteration
+    playIteration(0);
   }, [musicRecording, musicRecordInitialState, onAddLog]);
 
   const stopMusicPlayback = useCallback(() => {
@@ -4007,6 +3972,57 @@ export default function CovalentColor({
               </button>
             </div>
 
+            {/* Playback Loop Mode segmented buttons */}
+            <div className="flex items-center justify-between border border-[#202326] bg-[#0A0B0C] p-1 rounded-md">
+              <span className="text-[7px] font-mono text-[#888] pl-1.5 uppercase font-bold tracking-wider">LOOP MODE:</span>
+              <div className="flex gap-0.5">
+                <button
+                  onClick={() => {
+                    setPlaybackLoopMode('off');
+                    onAddLog("[CADENCE PLAYBACK] Loop disabled. Playing sequence once.", "info");
+                  }}
+                  className={`px-1.5 py-0.5 text-[7px] font-mono font-bold rounded uppercase transition-all cursor-pointer ${
+                    playbackLoopMode === 'off'
+                      ? 'bg-[#1C1E22] text-[#BBB] border border-[#2D3137]'
+                      : 'text-[#555] hover:text-[#888]'
+                  }`}
+                  title="Play once and stop"
+                >
+                  ONCE
+                </button>
+                <button
+                  onClick={() => {
+                    setPlaybackLoopMode('loop');
+                    onAddLog("[CADENCE PLAYBACK] Exact sequence looping enabled.", "system");
+                  }}
+                  className={`px-1.5 py-0.5 text-[7px] font-mono font-bold rounded uppercase transition-all cursor-pointer flex items-center gap-0.5 ${
+                    playbackLoopMode === 'loop'
+                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                      : 'text-[#555] hover:text-[#888]'
+                  }`}
+                  title="Loop exact sequence"
+                >
+                  <RefreshCw className="w-1.5 h-1.5 animate-spin-slow" />
+                  LOOP
+                </button>
+                <button
+                  onClick={() => {
+                    setPlaybackLoopMode('infinite');
+                    onAddLog("[CADENCE PLAYBACK] Infinite organic morphing mode active. The song will evolve endlessly!", "special");
+                  }}
+                  className={`px-1.5 py-0.5 text-[7px] font-mono font-bold rounded uppercase transition-all cursor-pointer flex items-center gap-0.5 ${
+                    playbackLoopMode === 'infinite'
+                      ? 'bg-pink-500/15 text-pink-400 border border-pink-500/35 shadow-[0_0_8px_rgba(236,72,153,0.15)] font-extrabold'
+                      : 'text-[#555] hover:text-[#888]'
+                  }`}
+                  title="Infinite morphing mode"
+                >
+                  <Sparkles className="w-1.5 h-1.5 text-pink-400 animate-pulse" />
+                  INFINITE
+                </button>
+              </div>
+            </div>
+
             {/* Sequence Mini-Visualizer Timeline */}
             <div className="bg-[#0C0D0E] border border-[#202326] rounded p-1.5 min-h-[28px] flex items-center justify-center relative overflow-hidden">
               {musicRecording.length === 0 ? (
@@ -5867,45 +5883,6 @@ export default function CovalentColor({
                 )}
               </select>
             </div>
-
-            {/* Playback Style Toggle (Straight Loop vs Infinite Mod) */}
-            {bgMusicTrack !== 'procedural' && (
-              <div className="space-y-1.5">
-                <label className="text-[7.5px] font-mono text-[#888] uppercase block">Playback Engine Mode</label>
-                <div className="grid grid-cols-2 gap-1 bg-[#090A0B] border border-[#2A2D30] rounded p-0.5">
-                  <button
-                    onClick={() => {
-                      setBgMusicMode('infinite');
-                      onAddLog("[MUSIC DECK] Applied Covalent Infinite Mod (procedural micro-pitch tuning & duration offset).", "success");
-                    }}
-                    className={`py-1 px-1.5 rounded text-[7.5px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
-                      bgMusicMode === 'infinite'
-                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/25 font-extrabold'
-                        : 'text-[#666] border border-transparent hover:text-[#CCC]'
-                    }`}
-                    title="Infinite Mod: Speed pitches and offsets adjusted precisely based on track configurations"
-                  >
-                    <Infinity className="w-2.5 h-2.5" />
-                    <span>INFINITE MOD</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setBgMusicMode('straight');
-                      onAddLog("[MUSIC DECK] Applied Straight Loop playback (1.0x pitch speed, standard offset).", "success");
-                    }}
-                    className={`py-1 px-1.5 rounded text-[7.5px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
-                      bgMusicMode === 'straight'
-                        ? 'bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/25 font-extrabold'
-                        : 'text-[#666] border border-transparent hover:text-[#CCC]'
-                    }`}
-                    title="Straight Loop: Standard original 1.0x speed playback from start to end"
-                  >
-                    <RefreshCw className="w-2.5 h-2.5" />
-                    <span>STRAIGHT LOOP</span>
-                  </button>
-                </div>
-              </div>
-            )}
 
             {/* Custom track list (Delete management) */}
             {userSongs.length > 0 && (
