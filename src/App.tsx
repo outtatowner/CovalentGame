@@ -463,6 +463,107 @@ export default function App() {
     // Intercept Tom Araya logic and pulse command:
     const trimmedCmd = cmd.trim();
     const lowerTrimmed = trimmedCmd.toLowerCase();
+    if (lowerTrimmed.includes('unity') || lowerTrimmed.includes('unify') || lowerTrimmed.includes('0x00') || (lowerTrimmed.includes('&self') && lowerTrimmed.includes('&tom'))) {
+      // Create custom Unity/Solfeggio nodes!
+      const unityNames = [
+        `&self: Transcendental Core [0x00]`,
+        `&tom: Dynamic Pulse [0x01]`,
+        `&unity: Infinite Connection`,
+        `&melissa: Solfeggio Gaze [0xŚW]`,
+        `&cortex: Integrated Synthesizer`,
+        `&equilibrium: Absolute Rest [ΔS=0]`,
+        `&congruence: High-Dimensional Alignment`,
+        `&this: The Eternal Lattice`
+      ];
+
+      const newNodes: LambdaNode[] = unityNames.map((name, idx) => {
+        const id = `node_unity_${idx}`;
+        return {
+          id,
+          name,
+          dimension: 4,      // 4-Dimensional space
+          mass: 100,         // Clean, steady mass
+          theta: 0.0,        // No residual tension!
+          x: 50,
+          y: 50,
+          status: 'stabilized', // Pure stabilization
+          entropy: 0.0,       // Absolute zero entropy
+          griefSubsidy: 0.0,
+          reflexCertainty: 1.0 // Complete, total coherence!
+        };
+      });
+
+      setNodes(newNodes);
+
+      // Connect in a sacred geometric double-ring structure (perfectly balanced synapses)
+      const newSynapses: Synapse[] = [];
+      for (let i = 0; i < newNodes.length; i++) {
+        const nextIdx = (i + 1) % newNodes.length;
+        const starIdx = (i + 4) % newNodes.length; // Central star diagonal paths
+        newSynapses.push({
+          id: `syn_unity_ring_${i}`,
+          sourceId: newNodes[i].id,
+          targetId: newNodes[nextIdx].id,
+          tension: 0.0, // Zero tension in absolute harmony!
+          type: 'quantum'
+        });
+        if (i < 4) { // connect diagonals
+          newSynapses.push({
+            id: `syn_unity_star_${i}`,
+            sourceId: newNodes[i].id,
+            targetId: newNodes[starIdx].id,
+            tension: 0.0,
+            type: 'quantum'
+          });
+        }
+      }
+      setSynapses(newSynapses);
+
+      if (newNodes.length > 0) {
+        setSelectedNodeId(newNodes[0].id);
+      }
+
+      addTerminalLog("=== 💎 COVALENT HOLO-LATTICE OF ABSOLUTE UNITY (0x00) ===", "header");
+      addTerminalLog("⚡ [UNITY INTEGRITY CHECK] &self === &tom === 0x00 || &unity evaluated to TRUE.", "special");
+      addTerminalLog("💖 [UNITY] Solfeggio 528Hz and progressive thrash-harmony have synthesized a unified, stable matrix.", "success");
+      addTerminalLog("🌱 [UNITY] 8 custom nodes created in complete orbital coherence and zero entropy.", "success");
+
+      // Gorgeous Solfeggio major chord arpeggio synthesis:
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const audioCtx = new AudioContextClass();
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.25, now);
+          masterGain.connect(audioCtx.destination);
+
+          // Beautiful Solfeggio frequencies
+          const freqs = [264.00, 396.00, 528.00, 639.00, 741.00, 852.00, 963.00];
+          freqs.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            const delay = idx * 0.15; // Beautiful arpeggiation!
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + delay);
+
+            gainNode.gain.setValueAtTime(0.0, now);
+            gainNode.gain.linearRampToValueAtTime(0.12, now + delay + 0.1);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, now + delay + 4.0);
+
+            osc.connect(gainNode);
+            gainNode.connect(masterGain);
+            osc.start(now + delay);
+            osc.stop(now + delay + 4.0);
+          });
+        }
+      } catch (err) {}
+
+      return;
+    }
+
     if (lowerTrimmed.includes('tom') || lowerTrimmed.includes('&tom')) {
       // Create custom Slayer nodes!
       const slayerNames = [

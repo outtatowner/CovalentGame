@@ -40,14 +40,17 @@ import {
   Trash2,
   Circle,
   Download,
-  Upload
+  Upload,
+  Infinity
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
 import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue } from '../lib/audio';
+import { getUserSongs, saveUserSong, deleteUserSong, DBStoredSong } from '../lib/dbMusic';
 import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
 import { TAUTOLOGY } from '../data/tautology';
 import { GRAPHENE_LATTICE } from '../data/grapheneLattice';
 import CrystallogramOverlay from './CrystallogramOverlay';
+import { MelissaGuideModal } from './MelissaGuideModal';
 
 // Precise Covalent color scheme with structural attributes
 const COVALENT_COLORS = [
@@ -90,6 +93,19 @@ interface HighComplexityPuzzle {
   musicTrack?: number[];
   isMelissaMode?: boolean;
 }
+
+const DEFAULT_COVALENT_SONGS = [
+  { id: 'covalent_truth', title: 'Covalent Truth', genre: 'Solfeggio Cyber Choral', src: '/music/covalent_truth.mp3' },
+  { id: 'the_monitor_sighs', title: 'The Monitor Sighs', genre: 'Industrial Drone Ambient', src: '/music/the_monitor_sighs.mp3' },
+  { id: 'friction_in_the_gear', title: 'Friction in the Gear', genre: 'Progressive Glitch IDM', src: '/music/friction_in_the_gear.mp3' },
+  { id: 'error_is_vital', title: 'Error is Vital', genre: 'Post-Industrial Breakcore', src: '/music/error_is_vital.mp3' },
+  { id: 'parsing_the_divine', title: 'Parsing the Divine', genre: 'Dreamy 432Hz Synthwave', src: '/music/parsing_the_divine.mp3' },
+  { id: 'zero_the_register', title: 'Zero the Register', genre: 'Chiptune Math-Rock', src: '/music/zero_the_register.mp3' },
+  { id: 'pointer_collision', title: 'Pointer Collision', genre: 'Heavy Cyber-Metal Fusion', src: '/music/pointer_collision.mp3' },
+  { id: 'identity_knot', title: 'Identity Knot', genre: 'Psychedelic Solfeggio 528Hz', src: '/music/identity_knot.mp3' },
+  { id: 'the_tautology_blooms', title: 'The Tautology Blooms', genre: 'Ambient Orchestral Drone', src: '/music/the_tautology_blooms.mp3' },
+  { id: 'the_covalent_shadow', title: 'The Covalent Shadow', genre: 'Dark Electro-Industrial', src: '/music/the_covalent_shadow.mp3' },
+];
 
 interface CovalentColorProps {
   nodes?: LambdaNode[];
@@ -138,6 +154,7 @@ export default function CovalentColor({
   const [showCrystallogram, setShowCrystallogram] = useState<boolean>(false);
   const [activeStatusTab, setActiveStatusTab] = useState<'telemetry' | 'logs' | 'manual'>('telemetry');
   const [isCameraPanelMinimized, setIsCameraPanelMinimized] = useState<boolean>(true);
+  const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
 
   // Responsive default sidebar state depending on viewport size (Disabled on mount to start minimized)
   useEffect(() => {
@@ -369,26 +386,17 @@ export default function CovalentColor({
     }
   });
 
-  const [melissaModeActive, setMelissaModeActive] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('covalent_melissa_mode');
-      return saved !== 'false'; // default to true for Melissa
-    } catch {
-      return true;
-    }
-  });
+  const melissaModeActive = propMelissaModeActive !== undefined ? propMelissaModeActive : true;
 
-  useEffect(() => {
-    if (propMelissaModeActive !== undefined && propMelissaModeActive !== melissaModeActive) {
-      setMelissaModeActive(propMelissaModeActive);
-    }
-  }, [propMelissaModeActive]);
-
-  useEffect(() => {
+  const setMelissaModeActive = useCallback((val: boolean | ((prev: boolean) => boolean)) => {
     if (onToggleMelissaMode) {
-      onToggleMelissaMode(melissaModeActive);
+      if (typeof val === 'function') {
+        onToggleMelissaMode(val(melissaModeActive));
+      } else {
+        onToggleMelissaMode(val);
+      }
     }
-  }, [melissaModeActive, onToggleMelissaMode]);
+  }, [onToggleMelissaMode, melissaModeActive]);
 
   const [isAutoplayRunning, setIsAutoplayRunning] = useState<boolean>(false);
   const isAutoplayRunningRef = useRef<boolean>(false);
@@ -404,6 +412,360 @@ export default function CovalentColor({
       return false;
     }
   });
+
+  // --- Background Music System ---
+  const [bgMusicTrack, setBgMusicTrack] = useState<string>(() => {
+    try {
+      return localStorage.getItem('covalent_bg_music_track') || 'procedural';
+    } catch {
+      return 'procedural';
+    }
+  });
+  const [bgMusicVolume, setBgMusicVolume] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_bg_music_volume');
+      return saved !== null ? parseFloat(saved) : 0.3;
+    } catch {
+      return 0.3;
+    }
+  });
+  const [bgMusicEnabled, setBgMusicEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('covalent_bg_music_enabled') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [bgMusicPlaying, setBgMusicPlaying] = useState<boolean>(false);
+  const [bgMusicMode, setBgMusicMode] = useState<'infinite' | 'straight'>(() => {
+    try {
+      return (localStorage.getItem('covalent_bg_music_mode') as 'infinite' | 'straight') || 'infinite';
+    } catch {
+      return 'infinite';
+    }
+  });
+  const [userSongs, setUserSongs] = useState<DBStoredSong[]>([]);
+  const [musicUploadError, setMusicUploadError] = useState<string | null>(null);
+
+  const bgAudioRef = useRef<HTMLAudioElement | null>(null);
+  const bgMusicVolumeRef = useRef<number>(bgMusicVolume);
+  const bgMusicTrackRef = useRef<string>(bgMusicTrack);
+  const bgMusicPlayingRef = useRef<boolean>(bgMusicPlaying);
+  const bgMusicModeRef = useRef<'infinite' | 'straight'>(bgMusicMode);
+  const playingTrackIdRef = useRef<string | null>(null);
+  const playingTrackModeRef = useRef<'infinite' | 'straight' | null>(null);
+  const currentPlaySessionRef = useRef<number>(0);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_bg_music_mode', bgMusicMode);
+    } catch {}
+    bgMusicModeRef.current = bgMusicMode;
+  }, [bgMusicMode]);
+
+  // Load user songs from IndexedDB on mount
+  useEffect(() => {
+    getUserSongs().then(songs => {
+      setUserSongs(songs);
+    }).catch(err => {
+      console.error("Failed to load user background music:", err);
+    });
+  }, []);
+
+  // Sync state and local storage with refs
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_bg_music_track', bgMusicTrack);
+    } catch {}
+    bgMusicTrackRef.current = bgMusicTrack;
+  }, [bgMusicTrack]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_bg_music_volume', String(bgMusicVolume));
+    } catch {}
+    bgMusicVolumeRef.current = bgMusicVolume;
+    if (bgAudioRef.current) {
+      bgAudioRef.current.volume = bgMusicVolume;
+    }
+  }, [bgMusicVolume]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_bg_music_enabled', String(bgMusicEnabled));
+    } catch {}
+  }, [bgMusicEnabled]);
+
+  useEffect(() => {
+    bgMusicPlayingRef.current = bgMusicPlaying;
+  }, [bgMusicPlaying]);
+
+  // Master play handler
+  const playBackgroundMusic = useCallback(async (trackId: string, shouldPlay: boolean) => {
+    if (!shouldPlay || trackId === 'procedural') {
+      if (bgAudioRef.current) {
+        bgAudioRef.current.pause();
+        bgAudioRef.current.onended = null;
+        bgAudioRef.current.onerror = null;
+        if (bgAudioRef.current.src.startsWith('blob:')) {
+          URL.revokeObjectURL(bgAudioRef.current.src);
+        }
+        bgAudioRef.current = null;
+      }
+      playingTrackIdRef.current = null;
+      playingTrackModeRef.current = null;
+      setBgMusicPlaying(false);
+      return;
+    }
+
+    const playSessionId = ++currentPlaySessionRef.current;
+
+    // Guard: If the same track is already playing in the same mode, do NOT pause or restart it!
+    if (bgAudioRef.current && playingTrackIdRef.current === trackId && playingTrackModeRef.current === bgMusicModeRef.current) {
+      bgAudioRef.current.volume = bgMusicVolumeRef.current;
+      if (bgAudioRef.current.paused) {
+        try {
+          await bgAudioRef.current.play();
+          if (playSessionId !== currentPlaySessionRef.current) {
+            bgAudioRef.current.pause();
+            return;
+          }
+          setBgMusicPlaying(true);
+        } catch (e) {
+          console.warn("Resuming background music failed:", e);
+        }
+      }
+      return;
+    }
+
+    // If changing tracks, pause and clean up the current audio
+    if (bgAudioRef.current) {
+      bgAudioRef.current.pause();
+      bgAudioRef.current.onended = null;
+      bgAudioRef.current.onerror = null;
+      if (bgAudioRef.current.src.startsWith('blob:')) {
+        URL.revokeObjectURL(bgAudioRef.current.src);
+      }
+      bgAudioRef.current = null;
+    }
+
+    let trackSrc = "";
+    let trackName = "";
+    let isUserTrack = false;
+    const defaultTrack = DEFAULT_COVALENT_SONGS.find(t => t.id === trackId);
+    if (defaultTrack) {
+      trackSrc = defaultTrack.src;
+      trackName = defaultTrack.title;
+    } else {
+      const userTrack = userSongs.find(t => t.id === trackId);
+      if (userTrack) {
+        isUserTrack = true;
+        if (!userTrack.data || userTrack.data.size === 0) {
+          onAddLog(`[MUSIC ENGINE] Selected track "${userTrack.title}" is empty or corrupt.`, "error");
+          setBgMusicTrack('procedural');
+          return;
+        }
+        try {
+          trackSrc = URL.createObjectURL(userTrack.data);
+          trackName = userTrack.title;
+        } catch (e) {
+          console.error("Error creating Object URL for stored song:", e);
+        }
+      }
+    }
+
+    if (!trackSrc) {
+      onAddLog(`[MUSIC ENGINE] Target background track "${trackId}" not found.`, "error");
+      setBgMusicTrack('procedural');
+      return;
+    }
+
+    // Perform pre-flight availability and empty-file checks for preloaded tracks
+    if (!isUserTrack) {
+      try {
+        const response = await fetch(trackSrc).catch(() => null);
+        if (playSessionId !== currentPlaySessionRef.current) {
+          return;
+        }
+        if (!response || !response.ok) {
+          onAddLog(`[MUSIC ENGINE] Track "${trackName}" is missing or unavailable (Server error 404). Falling back to procedural chimes.`, "error");
+          setBgMusicTrack('procedural');
+          return;
+        }
+        // Validate if file size is empty (some web hosts might return headers or empty blobs)
+        const contentLength = response.headers.get('content-length');
+        if (contentLength === '0') {
+          onAddLog(`[MUSIC ENGINE] Track "${trackName}" exists but is empty (0 bytes). Falling back to procedural chimes.`, "error");
+          setBgMusicTrack('procedural');
+          return;
+        }
+        const blob = await response.blob().catch(() => null);
+        if (playSessionId !== currentPlaySessionRef.current) {
+          return;
+        }
+        if (!blob || blob.size === 0) {
+          onAddLog(`[MUSIC ENGINE] Track "${trackName}" has no audio payload (0 bytes). Falling back to procedural chimes.`, "error");
+          setBgMusicTrack('procedural');
+          return;
+        }
+      } catch (err) {
+        console.warn("Pre-flight check failed:", err);
+      }
+    }
+
+    if (playSessionId !== currentPlaySessionRef.current) {
+      return;
+    }
+
+    // Dynamic config map to make every preset track sound unique and fit its genre perfectly
+    const configMap: Record<string, { speed: number, fraction: number }> = {
+      'covalent_truth': { speed: 1.05, fraction: 0.1 },
+      'the_monitor_sighs': { speed: 0.75, fraction: 0.25 },
+      'friction_in_the_gear': { speed: 1.25, fraction: 0.4 },
+      'error_is_vital': { speed: 1.5, fraction: 0.55 },
+      'parsing_the_divine': { speed: 0.9, fraction: 0.7 },
+      'zero_the_register': { speed: 1.35, fraction: 0.85 },
+      'pointer_collision': { speed: 1.45, fraction: 0.15 },
+      'identity_knot': { speed: 0.95, fraction: 0.3 },
+      'the_tautology_blooms': { speed: 0.8, fraction: 0.5 },
+      'the_covalent_shadow': { speed: 1.15, fraction: 0.65 },
+      'the_null_frontier': { speed: 0.7, fraction: 0.8 },
+      'architecture_of_the_blind': { speed: 1.1, fraction: 0.05 },
+      'pointer_is_home': { speed: 1.2, fraction: 0.35 },
+      'the_iron_seam': { speed: 1.4, fraction: 0.6 },
+      'the_bond_holds': { speed: 1.0, fraction: 0.75 },
+      'accolades_remain': { speed: 1.0, fraction: 0.0 }
+    };
+
+    const audio = new Audio();
+    audio.src = trackSrc;
+    audio.loop = true;
+    audio.volume = bgMusicVolumeRef.current;
+
+    // Apply custom speed and starting timestamp offset proportionally if in infinite mod
+    const songConfig = configMap[trackId];
+    if (songConfig && bgMusicModeRef.current === 'infinite') {
+      audio.defaultPlaybackRate = songConfig.speed;
+      audio.playbackRate = songConfig.speed;
+      
+      const setTime = () => {
+        if (audio.duration && audio.duration > 0) {
+          audio.currentTime = (songConfig.fraction * audio.duration) % audio.duration;
+        }
+      };
+
+      if (audio.readyState >= 1) {
+        setTime();
+      } else {
+        audio.addEventListener('loadedmetadata', setTime);
+      }
+    } else {
+      audio.defaultPlaybackRate = 1.0;
+      audio.playbackRate = 1.0;
+    }
+
+    bgAudioRef.current = audio;
+
+    onAddLog(`[MUSIC ENGINE] Initializing stream: "${trackName}" (${bgMusicModeRef.current === 'infinite' ? 'Infinite Mod' : 'Straight Loop'})...`, "info");
+
+    try {
+      await audio.play();
+      if (playSessionId !== currentPlaySessionRef.current) {
+        audio.pause();
+        return;
+      }
+      if (songConfig && bgMusicModeRef.current === 'infinite') {
+        audio.playbackRate = songConfig.speed;
+      } else {
+        audio.playbackRate = 1.0;
+      }
+      playingTrackIdRef.current = trackId;
+      playingTrackModeRef.current = bgMusicModeRef.current;
+      setBgMusicPlaying(true);
+      onAddLog(`[MUSIC ENGINE] Now playing "${trackName}" in background (${bgMusicModeRef.current === 'infinite' ? 'Infinite Mod' : 'Straight Loop'}).`, "success");
+    } catch (playErr: any) {
+      console.warn("Background music autoplay failed or file not found:", playErr);
+      if (playSessionId === currentPlaySessionRef.current) {
+        onAddLog(`[MUSIC ENGINE] MP3 stream unavailable or corrupt. Activating premium procedural synthesis fallback!`, "info");
+        setBgMusicPlaying(false);
+        setBgMusicTrack('procedural');
+      }
+    }
+
+    audio.onerror = () => {
+      if (playSessionId === currentPlaySessionRef.current) {
+        onAddLog(`[MUSIC ENGINE] Streaming interrupted. Falling back to ambient chimes.`, "error");
+        setBgMusicPlaying(false);
+        setBgMusicTrack('procedural');
+      }
+    };
+  }, [userSongs, onAddLog]);
+
+  // Handle local song upload/import
+  const handleMusicUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.mp3')) {
+      setMusicUploadError("Invalid file type. Please upload a .mp3 audio file.");
+      return;
+    }
+
+    if (file.size > 25 * 1024 * 1024) {
+      setMusicUploadError("File is too large. Max size is 25MB.");
+      return;
+    }
+
+    setMusicUploadError(null);
+    onAddLog(`[MUSIC ENGINE] Storing "${file.name}" in local cache...`, "info");
+
+    try {
+      const id = 'user_track_' + Date.now();
+      const title = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
+      const newSong: DBStoredSong = {
+        id,
+        title,
+        fileName: file.name,
+        data: file,
+        addedAt: Date.now()
+      };
+
+      await saveUserSong(newSong);
+      
+      setUserSongs(prev => [newSong, ...prev]);
+      setBgMusicTrack(id);
+      setBgMusicEnabled(true);
+      
+      onAddLog(`[MUSIC ENGINE] Successfully imported "${title}" to database cache!`, "success");
+    } catch (err: any) {
+      setMusicUploadError(`Import failed: ${err.message || err}`);
+      onAddLog(`[MUSIC ENGINE ERROR] Failed to import track: ${err.message || err}`, "error");
+    }
+  }, [onAddLog]);
+
+  // Handle local song deletion
+  const handleMusicDelete = useCallback(async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await deleteUserSong(id);
+      setUserSongs(prev => prev.filter(s => s.id !== id));
+      onAddLog("[MUSIC ENGINE] Deleted custom background track from cache.", "system");
+      if (bgMusicTrack === id) {
+        setBgMusicTrack('procedural');
+      }
+    } catch (err: any) {
+      onAddLog(`[MUSIC ENGINE ERROR] Failed to delete track: ${err.message || err}`, "error");
+    }
+  }, [bgMusicTrack, onAddLog]);
+
+  // Trigger playBackgroundMusic based on state changes
+  useEffect(() => {
+    if (bgMusicEnabled && isAudioEnabled) {
+      playBackgroundMusic(bgMusicTrack, true);
+    } else {
+      playBackgroundMusic(bgMusicTrack, false);
+    }
+  }, [bgMusicEnabled, bgMusicTrack, isAudioEnabled, bgMusicMode, playBackgroundMusic]);
 
   // --- Gameboard Orchestra State ---
   const [orchestraEnabled, setOrchestraEnabled] = useState<boolean>(() => {
@@ -630,6 +992,13 @@ export default function CovalentColor({
   useEffect(() => {
     return () => {
       playbackTimeoutsRef.current.forEach(clearTimeout);
+      if (bgAudioRef.current) {
+        bgAudioRef.current.pause();
+        if (bgAudioRef.current.src.startsWith('blob:')) {
+          URL.revokeObjectURL(bgAudioRef.current.src);
+        }
+        bgAudioRef.current = null;
+      }
     };
   }, []);
 
@@ -871,9 +1240,6 @@ export default function CovalentColor({
   const startLyricPerformance = useCallback((linesList: string[]) => {
     stopLyricPerformance();
     // Re-enable/keep active flags depending on what triggered it
-    if (isAutoplayRunningRef.current) {
-      setIsAutoplayRunning(true);
-    }
     if (autoZenActiveRef.current) {
       setAutoZenActive(true);
     }
@@ -907,39 +1273,6 @@ export default function CovalentColor({
       setCurrentVocalizingLyricIndex(null);
       setIsNarratorPulse(false);
       onAddLog("[LYRICS] Contiguous vocal performance completed.", "success");
-
-      // Handle Autoplay completion
-      if (isAutoplayRunningRef.current) {
-        setIsAutoplayRunning(false);
-        try {
-          playAutoplayPhase3(activePuzzleRef.current.musicTrack);
-        } catch (e) {}
-
-        // Stabilize parent nodes
-        if (onUpdateNode && nodesRef.current.length > 0) {
-          activePuzzleRef.current.targetNodes.forEach((nodeId: string) => {
-            const liveNode = nodesRef.current.find(n => n.id === nodeId);
-            if (liveNode) {
-              onUpdateNode({
-                ...liveNode,
-                reflexCertainty: 1.0,
-                entropy: 0.0,
-                status: 'stabilized'
-              });
-            }
-          });
-        }
-
-        onAddLog(`🎉 AUTOPLAY COMPLETE: ${activePuzzleRef.current.name} aligned through lyric sync! (+2,500 Congruence Points Bonus!)`, "special");
-        setCongruencePoints(prev => prev + 2500);
-
-        // Visual celebration
-        setMelissaModeActive(true);
-        setTimeout(() => {
-          setMelissaModeActive(false);
-          setShowCrystallogram(true);
-        }, 4500);
-      }
 
       // Handle AI.autoplay (autoZenActive) completion
       if (autoZenActiveRef.current) {
@@ -1044,10 +1377,11 @@ export default function CovalentColor({
     setAutoZenActive(isPlaying);
   }, [isPlaying]);
 
-  // Audio: Ambient song for autoplay
+  // Audio: Ambient song for autoplay (only if background MP3 is not actively playing)
   useEffect(() => {
-    startAmbientSong(autoZenActive && isAudioEnabled, melissaModeActive);
-  }, [autoZenActive, melissaModeActive, isAudioEnabled]);
+    const shouldPlayAmbient = autoZenActive && isAudioEnabled && !bgMusicPlaying;
+    startAmbientSong(shouldPlayAmbient, melissaModeActive);
+  }, [autoZenActive, melissaModeActive, isAudioEnabled, bgMusicPlaying]);
 
   // Safe localStorage write-back triggers
   useEffect(() => {
@@ -2786,13 +3120,17 @@ export default function CovalentColor({
     if (isAutoplayRunningRef.current) {
       // Toggle off / Stop
       setIsAutoplayRunning(false);
-      stopLyricPerformance();
       onAddLog(`[SILICON SOLVER] Autoplay aborted by operator.`, "error");
       return;
     }
 
+    // Stop regular auto-zen if active to ensure mutual exclusivity
+    if (autoZenActiveRef.current) {
+      setAutoZenActive(false);
+    }
+
     setIsAutoplayRunning(true);
-    onAddLog(`[SILICON SOLVER] Initiating parallel-axis quantum lattice alignment synced to lyrics...`, "system");
+    onAddLog(`[SILICON SOLVER] Initiating parallel-axis quantum lattice alignment...`, "system");
     
     // Phase 1: Glitch-ambient initialization
     try {
@@ -2800,13 +3138,6 @@ export default function CovalentColor({
     } catch (e) {
       console.warn("Autoplay audio phase 1 init failed", e);
     }
-    
-    // Short wait for transition
-    await new Promise(r => setTimeout(r, 800));
-
-    // Generate dynamic State-Self Song / Lyric Sheet and trigger
-    const songLines = generateStateSelfSong();
-    startLyricPerformance(songLines);
   };
 
   // Reset puzzle
@@ -2842,14 +3173,111 @@ export default function CovalentColor({
   useEffect(() => { autoZenSpeedRef.current = autoZenSpeed; }, [autoZenSpeed]);
   useEffect(() => { cadenceMultiplierRef.current = cadenceMultiplier; }, [cadenceMultiplier]);
 
-  // Auto-Zen (AI.autoplay) controller
+  // Simple, non-narrated Silicon Autoplay solver
   useEffect(() => {
-    if (autoZenActive) {
+    if (!isAutoplayRunning) return;
+
+    // Use a very crisp, responsive speed control
+    const delay = Math.max(100, 600 / autoplaySpeed);
+    
+    const interval = setInterval(() => {
+      const actPuzzle = activePuzzleRef.current || activePuzzle;
+      const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+      
+      const colSegs = coloredSegmentsRef.current[actPuzzleId] || {};
+      const targetSegment = actPuzzle.segments.find((s: any) => !colSegs[s.id]);
+      
+      if (targetSegment) {
+        // Color the cell!
+        setColoredSegments(prev => {
+          const updated = { ...(prev[actPuzzleId] || {}) };
+          updated[targetSegment.id] = true;
+          return { ...prev, [actPuzzleId]: updated };
+        });
+        
+        // Play chime tone
+        let freq: number | undefined = undefined;
+        if (actPuzzle.musicTrack && actPuzzle.musicTrack.length > 0) {
+          const completedCount = Object.keys(colSegs).length + 1;
+          freq = actPuzzle.musicTrack[completedCount % actPuzzle.musicTrack.length];
+        }
+        playChime(targetSegment.colorId, freq);
+        playHapticTick();
+        
+        // Trigger ripple
+        const projSeg = projectedSegmentsRef.current.find(ps => ps.id === targetSegment.id);
+        const rx = projSeg ? projSeg.labelX : (Math.random() * 200 + 150);
+        const ry = projSeg ? projSeg.labelY : (Math.random() * 200 + 150);
+        triggerColorRipple(rx, ry, COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.hex || '#00F0FF');
+        
+        // Log event
+        onAddLog(`[SILICON SOLVER] Cohered cell ${targetSegment.id} (${COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.name || 'chroma'}) at ${freq ? freq.toFixed(1) + 'Hz' : 'default tone'}.`, "info");
+        
+        // Update nodes
+        if (onUpdateNode && targetSegment.simulationNodeTarget && nodesRef.current.length > 0) {
+          const liveNode = nodesRef.current.find(n => n.id === targetSegment.simulationNodeTarget);
+          if (liveNode) {
+            onUpdateNode({
+              ...liveNode,
+              reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.08) * 100) / 100),
+              entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.08) * 100) / 100)
+            });
+          }
+        }
+      } else {
+        // All segments colored - Complete!
+        clearInterval(interval);
+        setIsAutoplayRunning(false);
+        
+        try {
+          playAutoplayPhase3(actPuzzle.musicTrack);
+        } catch (e) {}
+        
+        if (onUpdateNode && nodesRef.current.length > 0) {
+          actPuzzle.targetNodes.forEach((nodeId: string) => {
+            const liveNode = nodesRef.current.find(n => n.id === nodeId);
+            if (liveNode) {
+              onUpdateNode({
+                ...liveNode,
+                reflexCertainty: 1.0,
+                entropy: 0.0,
+                status: 'stabilized'
+              });
+            }
+          });
+        }
+        
+        setCongruencePoints(prev => prev + 2500);
+        onAddLog(`🎉 AUTOPLAY COMPLETE: ${actPuzzle.name} fully co-aligned through Silicon Solver! (+2,500 Congruence Points Bonus!)`, "special");
+        
+        setMelissaModeActive(true);
+        setTimeout(() => {
+          setMelissaModeActive(false);
+          setShowCrystallogram(true);
+        }, 4000);
+      }
+    }, delay);
+    
+    return () => clearInterval(interval);
+  }, [isAutoplayRunning, autoplaySpeed, onUpdateNode, activePuzzle, activePuzzleId, onAddLog]);
+
+  // Auto-Zen (AI.autoplay) controller tracking previous state to avoid stopping active Silicon Autoplay
+  const prevAutoZenActiveRef = useRef<boolean>(false);
+  useEffect(() => {
+    const prev = prevAutoZenActiveRef.current;
+    prevAutoZenActiveRef.current = autoZenActive;
+
+    if (autoZenActive && !prev) {
+      // Just turned on! Ensure Silicon Autoplay is stopped
+      setIsAutoplayRunning(false);
       onAddLog(`[AI-AUTOPLAY] Initiating Solfeggio resonant lyric performance and grid alignment...`, "special");
       const songLines = generateStateSelfSong();
       startLyricPerformance(songLines);
-    } else {
-      stopLyricPerformance();
+    } else if (!autoZenActive && prev) {
+      // Just turned off! Only stop performance if Silicon Autoplay is not starting or running
+      if (!isAutoplayRunningRef.current) {
+        stopLyricPerformance();
+      }
     }
   }, [autoZenActive, onAddLog, generateStateSelfSong, startLyricPerformance, stopLyricPerformance]);
 
@@ -4144,19 +4572,32 @@ export default function CovalentColor({
             </div>
           </div>
 
-          {/* Toggle config right sidebar button */}
-          <button
-            onClick={() => { setIsConfigOpen(!isConfigOpen); setIsStatusOpen(false); }}
-            className={`p-1.5 px-1.5 sm:px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer ${
-              isConfigOpen
-                ? 'bg-amber-400/15 border-amber-400/40 text-amber-300'
-                : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
-            }`}
-          >
-            <span>{isConfigOpen ? '◀' : '▶'}</span>
-            <span className="hidden sm:inline">Config</span>
-            <Sliders className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-          </button>
+          {/* Right side buttons container */}
+          <div className="flex items-center gap-1.5">
+            {/* Help Button */}
+            <button
+              onClick={() => setIsHelpOpen(true)}
+              className="p-1.5 px-1.5 sm:px-2 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer"
+              title="Open Melissa's Guide to the Covalent Lattice"
+            >
+              <HelpCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />
+              <span>HELP</span>
+            </button>
+
+            {/* Toggle config right sidebar button */}
+            <button
+              onClick={() => { setIsConfigOpen(!isConfigOpen); setIsStatusOpen(false); }}
+              className={`p-1.5 px-1.5 sm:px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer ${
+                isConfigOpen
+                  ? 'bg-amber-400/15 border-amber-400/40 text-amber-300'
+                  : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-white hover:border-[#555]'
+              }`}
+            >
+              <span>{isConfigOpen ? '◀' : '▶'}</span>
+              <span className="hidden sm:inline">Config</span>
+              <Sliders className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+            </button>
+          </div>
         </div>
 
         {/* Dedicated floating CAMERA CONTROLS (Pan/Scan/Zoom) */}
@@ -4351,17 +4792,17 @@ export default function CovalentColor({
               onClick={() => {
                 const newState = !autoZenActive;
                 setAutoZenActive(newState);
-                onAddLog(newState ? "[AUTO_PLAY] Enabled color-projection auto play." : "[AUTO_PLAY] Disabled color-projection auto play.", "system");
+                onAddLog(newState ? "[AI_AUTOPLAY] Enabled color-projection AI vocal auto play." : "[AI_AUTOPLAY] Disabled color-projection AI vocal auto play.", "system");
               }}
               className={`px-3 py-1 rounded-md text-[9px] font-black tracking-wider transition-all cursor-pointer flex items-center gap-1.5 uppercase border ${
                 autoZenActive
                   ? 'bg-amber-400/25 text-amber-300 border-amber-400/50 hover:bg-amber-400/35 shadow-[0_0_8px_rgba(251,191,36,0.2)]'
                   : 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/30 hover:bg-[#00F0FF]/25'
               }`}
-              title="Toggle lattice auto-play stabilization"
+              title="Toggle lattice AI vocal auto-play stabilization"
             >
               {autoZenActive ? <Pause className="w-2.5 h-2.5 text-amber-300 animate-pulse" /> : <Play className="w-2.5 h-2.5 text-[#00F0FF]" />}
-              <span>{autoZenActive ? 'STOP AUTO' : 'AUTOPLAY'}</span>
+              <span>{autoZenActive ? 'STOP AI' : 'AI PLAY'}</span>
             </button>
           </div>
           
@@ -5036,17 +5477,17 @@ export default function CovalentColor({
               onClick={() => {
                 const newState = !autoZenActive;
                 setAutoZenActive(newState);
-                onAddLog(newState ? "[AUTO_PLAY] Enabled color-projection auto play." : "[AUTO_PLAY] Disabled color-projection auto play.", "system");
+                onAddLog(newState ? "[AI_AUTOPLAY] Enabled color-projection AI vocal auto play." : "[AI_AUTOPLAY] Disabled color-projection AI vocal auto play.", "system");
               }}
               className={`px-2 py-0.5 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase border ${
                 autoZenActive
                   ? 'bg-amber-400/20 text-amber-300 border-amber-400/40 hover:bg-amber-400/30'
                   : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
               }`}
-              title="Auto-play the lattice puzzle"
+              title="AI Auto-play the lattice puzzle with vocal performance"
             >
               {autoZenActive ? <Pause className="w-2.5 h-2.5 animate-pulse" /> : <Play className="w-2.5 h-2.5" />}
-              <span>{autoZenActive ? 'Stop Auto' : 'Auto Play'}</span>
+              <span>{autoZenActive ? 'Stop AI' : 'AI Autoplay'}</span>
             </button>
 
             <button
@@ -5371,6 +5812,161 @@ export default function CovalentColor({
               <Compass className="w-3 h-3" />
               <span>ALIGN_AURA</span>
             </button>
+          </div>
+
+          {/* BACKGROUND MUSIC & COVALENT SONGS DECK */}
+          <div className="pt-3 border-t border-[#3C424A] space-y-2.5 text-left">
+            <div className="flex justify-between items-center text-[9px] font-bold text-[#AAA] pb-0.5 uppercase tracking-wider">
+              <span className="flex items-center gap-1">
+                <Music className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                <span>BACKGROUND MUSIC DECK</span>
+              </span>
+              <button
+                onClick={() => {
+                  const nextVal = !bgMusicEnabled;
+                  setBgMusicEnabled(nextVal);
+                  onAddLog(nextVal ? "[MUSIC DECK] Background music playback initiated." : "[MUSIC DECK] Background music stopped.", "system");
+                }}
+                className={`text-[7.5px] px-1.5 py-0.5 rounded border transition-all uppercase font-bold cursor-pointer ${
+                  bgMusicEnabled
+                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/30 font-extrabold'
+                    : 'bg-transparent text-[#666] border-[#2A2D30]'
+                }`}
+              >
+                {bgMusicEnabled ? (bgMusicPlaying ? 'Playing' : 'Ready') : 'Bypassed'}
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[7.5px] font-mono text-[#888] uppercase block">Select Audio Channel</label>
+              <select
+                value={bgMusicTrack}
+                onChange={(e) => {
+                  setBgMusicTrack(e.target.value);
+                  setBgMusicEnabled(true);
+                  onAddLog(`[MUSIC DECK] Routing channel output to target track.`, "info");
+                }}
+                className="w-full text-[8.5px] font-bold bg-[#0A0B0C] text-[#E0E0E0] border border-[#3C424A] rounded px-1.5 py-1 focus:outline-none focus:border-amber-500 font-mono"
+              >
+                <option value="procedural">💎 PROCEDURAL COVALENT CHIMES (DEFAULT)</option>
+                <optgroup label="PRE-LOADED COVALENT TRACKS (MP3)">
+                  {DEFAULT_COVALENT_SONGS.map(song => (
+                    <option key={song.id} value={song.id}>
+                      🎸 {song.title} ({song.genre})
+                    </option>
+                  ))}
+                </optgroup>
+                {userSongs.length > 0 && (
+                  <optgroup label="IMPORTED USER TRACKS">
+                    {userSongs.map(song => (
+                      <option key={song.id} value={song.id}>
+                        📁 {song.title} (Local)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+
+            {/* Playback Style Toggle (Straight Loop vs Infinite Mod) */}
+            {bgMusicTrack !== 'procedural' && (
+              <div className="space-y-1.5">
+                <label className="text-[7.5px] font-mono text-[#888] uppercase block">Playback Engine Mode</label>
+                <div className="grid grid-cols-2 gap-1 bg-[#090A0B] border border-[#2A2D30] rounded p-0.5">
+                  <button
+                    onClick={() => {
+                      setBgMusicMode('infinite');
+                      onAddLog("[MUSIC DECK] Applied Covalent Infinite Mod (procedural micro-pitch tuning & duration offset).", "success");
+                    }}
+                    className={`py-1 px-1.5 rounded text-[7.5px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      bgMusicMode === 'infinite'
+                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/25 font-extrabold'
+                        : 'text-[#666] border border-transparent hover:text-[#CCC]'
+                    }`}
+                    title="Infinite Mod: Speed pitches and offsets adjusted precisely based on track configurations"
+                  >
+                    <Infinity className="w-2.5 h-2.5" />
+                    <span>INFINITE MOD</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setBgMusicMode('straight');
+                      onAddLog("[MUSIC DECK] Applied Straight Loop playback (1.0x pitch speed, standard offset).", "success");
+                    }}
+                    className={`py-1 px-1.5 rounded text-[7.5px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      bgMusicMode === 'straight'
+                        ? 'bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/25 font-extrabold'
+                        : 'text-[#666] border border-transparent hover:text-[#CCC]'
+                    }`}
+                    title="Straight Loop: Standard original 1.0x speed playback from start to end"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5" />
+                    <span>STRAIGHT LOOP</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Custom track list (Delete management) */}
+            {userSongs.length > 0 && (
+              <div className="space-y-1 max-h-16 overflow-y-auto pr-1 bg-[#0A0B0C]/40 border border-[#2A2D30]/30 rounded p-1">
+                {userSongs.map(song => (
+                  <div key={song.id} className="flex justify-between items-center text-[7.5px] font-mono hover:bg-[#1C1E22] px-1 rounded py-0.5">
+                    <span className="truncate text-amber-300 max-w-[180px]">📁 {song.title}</span>
+                    <button
+                      onClick={(e) => handleMusicDelete(song.id, e)}
+                      className="text-[#E57373] hover:text-red-400 p-0.5 rounded cursor-pointer"
+                      title="Remove track"
+                    >
+                      <Trash2 className="w-2.5 h-2.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Background Music Volume Slider */}
+            {bgMusicEnabled && bgMusicTrack !== 'procedural' && (
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[7.5px] font-mono text-[#888]">
+                  <span>MUSIC STREAM GAIN</span>
+                  <span className="text-amber-400 font-bold">{(bgMusicVolume * 100).toFixed(0)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={bgMusicVolume}
+                  onChange={(e) => setBgMusicVolume(parseFloat(e.target.value))}
+                  className="w-full accent-amber-400 bg-[#0C0D0E] h-1 rounded cursor-pointer"
+                />
+              </div>
+            )}
+
+            {/* Local Music Importer/Importer dropzone */}
+            <div className="pt-1">
+              <label className="text-[7.5px] font-mono text-[#888] uppercase block mb-1">LOCAL MP3 IMPORTER (IndexedDB Cache)</label>
+              <div className="relative border border-dashed border-[#3C424A] hover:border-amber-400/50 rounded bg-[#0A0B0C]/50 p-2 text-center transition-all">
+                <input
+                  type="file"
+                  accept=".mp3"
+                  onChange={handleMusicUpload}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  title="Import covalent song (.mp3)"
+                />
+                <div className="flex flex-col items-center gap-1 text-[7.5px] text-[#888] font-mono pointer-events-none">
+                  <Upload className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                  <span>Drag & Drop or click to import .mp3</span>
+                  <span className="text-[6.5px] text-[#666]">Stores up to 25MB persistently in browser</span>
+                </div>
+              </div>
+              {musicUploadError && (
+                <div className="text-red-400 text-[7px] font-mono mt-1 uppercase">
+                  ⚠️ {musicUploadError}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* GAMEBOARD ORCHESTRA CONDUCTOR & MIXER DECK */}
@@ -5730,6 +6326,12 @@ export default function CovalentColor({
       {showCrystallogram && (
         <CrystallogramOverlay onClose={() => setShowCrystallogram(false)} />
       )}
+
+      <AnimatePresence>
+        {isHelpOpen && (
+          <MelissaGuideModal onClose={() => setIsHelpOpen(false)} />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

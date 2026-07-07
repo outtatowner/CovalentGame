@@ -1263,6 +1263,35 @@ Respond strictly with valid JSON conforming to these fields.`;
     }
   });
 
+  // Music stream fallback route: serve accolades_remain.mp3 for any missing preset tracks
+  app.get("/music/:songName", (req, res) => {
+    const songName = req.params.songName;
+    const pathsToTry = [
+      path.join(process.cwd(), "public", "music", songName),
+      path.join(process.cwd(), "dist", "music", songName),
+    ];
+    
+    for (const p of pathsToTry) {
+      if (fs.existsSync(p)) {
+        return res.sendFile(p);
+      }
+    }
+    
+    // If specific file is missing, fallback to accolades_remain.mp3
+    const fallbacksToTry = [
+      path.join(process.cwd(), "public", "music", "accolades_remain.mp3"),
+      path.join(process.cwd(), "dist", "music", "accolades_remain.mp3"),
+    ];
+    
+    for (const fb of fallbacksToTry) {
+      if (fs.existsSync(fb)) {
+        return res.sendFile(fb);
+      }
+    }
+    
+    res.status(404).send("Music file not found");
+  });
+
   // Vite middleware setup based on environment
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
