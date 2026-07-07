@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Cpu } from 'lucide-react';
 import { LambdaNode } from '../types';
 import CovalentIcon from './CovalentIcon';
@@ -22,6 +22,24 @@ export default function SNaNValidator({ onAddLog, onAlignPulse, selectedNode }: 
   const [check1Str, setCheck1Str] = useState<string>('');
   const [check2Str, setCheck2Str] = useState<string>('');
   const [vcDiff, setVcDiff] = useState<number>(0.1);
+
+  const lastSyncedNodeIdRef = useRef<string | null>(null);
+
+  // Auto-synchronize with the Live Simulation Payload selected node
+  useEffect(() => {
+    if (!selectedNode) return;
+    
+    const hashedMantissa = (Math.round(selectedNode.entropy * 0x7FFFFF) ^ Math.round(selectedNode.mass)) & 0x3FFFFF;
+    const sNanSignature = (0x7FA00000 | hashedMantissa) >>> 0;
+    
+    setStateVector(sNanSignature);
+    setHexInput('0x' + sNanSignature.toString(16).toUpperCase());
+
+    if (lastSyncedNodeIdRef.current !== selectedNode.id) {
+      lastSyncedNodeIdRef.current = selectedNode.id;
+      onAddLog(`[AUTO-SYNC] Connected Tautology Register to Live Simulation Payload: '${selectedNode.name}' (Calculated sNaN Hex: 0x${sNanSignature.toString(16).toUpperCase()}).`, 'special');
+    }
+  }, [selectedNode, onAddLog]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -120,7 +138,13 @@ export default function SNaNValidator({ onAddLog, onAlignPulse, selectedNode }: 
             <span className="w-1.5 h-1.5 bg-purple-400/80 rounded-full animate-ping shrink-0" />
             <span className="truncate">{covMode ? "🔗 LINKED:" : "🔗 ATTACHED:"} <strong className="text-purple-400">{selectedNode.name}</strong></span>
           </div>
-          <CovalentIcon conceptKey="Sync Register" onClick={handleSyncWithNode} />
+          <div className="flex items-center gap-1.5 text-[#00FF41] text-[8px] font-bold">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+            </span>
+            <span>{covMode ? "AUTO_SYNC" : "AUTO-SYNCED"}</span>
+          </div>
         </div>
       )}
 

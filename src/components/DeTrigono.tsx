@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Sliders } from 'lucide-react';
 import { LambdaNode } from '../types';
 import CovalentIcon from './CovalentIcon';
@@ -17,6 +17,33 @@ export default function DeTrigono({ onAddLog, selectedNode }: DeTrigonoProps) {
     z: 5,
     label: '3/5, 4/5'
   });
+
+  const lastSyncedNodeIdRef = useRef<string | null>(null);
+
+  // Auto-synchronize with the Live Simulation Payload selected node
+  useEffect(() => {
+    if (!selectedNode) return;
+    
+    const dim = selectedNode.dimension || 1;
+    let nextRotor = { x: 3, y: 4, z: 5, label: '3/5, 4/5' };
+    
+    if (dim === 1) {
+      nextRotor = { x: 3, y: 4, z: 5, label: '3/5, 4/5' };
+    } else if (dim === 2) {
+      nextRotor = { x: 5, y: 12, z: 13, label: '5/13, 12/13' };
+    } else if (dim === 3) {
+      nextRotor = { x: 8, y: 15, z: 17, label: '8/17, 15/17' };
+    } else {
+      nextRotor = { x: 7, y: 24, z: 25, label: '7/25, 24/25' };
+    }
+    
+    setRotor(nextRotor);
+
+    if (lastSyncedNodeIdRef.current !== selectedNode.id) {
+      lastSyncedNodeIdRef.current = selectedNode.id;
+      onAddLog(`[AUTO-SYNC] Connected Integer Rotator to Live Simulation Payload: '${selectedNode.name}' (Dimension: ${dim}).`, 'special');
+    }
+  }, [selectedNode, onAddLog]);
 
   const handleSyncWithNode = () => {
     if (!selectedNode) return;
@@ -78,7 +105,13 @@ export default function DeTrigono({ onAddLog, selectedNode }: DeTrigonoProps) {
               {covMode ? toCovalentGlyphs("LINKED:") : "🔗 LINKED:"} <strong className="text-[#00F0FF]">{covMode ? toCovalentGlyphs(selectedNode.name) : selectedNode.name}</strong>
             </span>
           </div>
-          <CovalentIcon conceptKey="Sync Rotor Phase" onClick={handleSyncWithNode} />
+          <div className="flex items-center gap-1.5 text-[#00FF41] text-[8px] font-bold">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+            </span>
+            <span>{covMode ? toCovalentGlyphs("AUTO_SYNC") : "AUTO-SYNCED"}</span>
+          </div>
         </div>
       )}
 

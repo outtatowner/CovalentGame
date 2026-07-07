@@ -43,6 +43,8 @@ import SecretumDb from './components/SecretumDb';
 import UserSeedLedger from './components/UserSeedLedger';
 import SiphonCantilever from './components/SiphonCantilever';
 import DeTrigono from './components/DeTrigono';
+import CompendiumRtfm from './components/CompendiumRtfm';
+import UIAnnotationWrapper from './components/UIAnnotationWrapper';
 import FontanaEngine from './components/FontanaEngine';
 import SimulationPayloadPanel from './components/SimulationPayloadPanel';
 import BenchmarkWorkloadView from './components/BenchmarkWorkloadView';
@@ -87,6 +89,7 @@ export default function App() {
   const [isGameMode, setIsGameMode] = useState<boolean>(true);
   const [covMode, setCovMode] = useState<boolean>(false); // EN default
   const [adminTab, setAdminTab] = useState<string>('dashboard');
+  const [selectedCompendiumConceptId, setSelectedCompendiumConceptId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>('core_lambda_carbon');
   const [nodes, setNodes] = useState<LambdaNode[]>(() => generateCovalentGameNodes());
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -391,6 +394,12 @@ export default function App() {
       }
       return n;
     }));
+  }, [addTerminalLog]);
+
+  const handleLookupInCompendium = useCallback((conceptId: string) => {
+    setSelectedCompendiumConceptId(conceptId);
+    setAdminTab('rtfm');
+    addTerminalLog(`[COMPENDIUM] Direct lookup triggered for target concept ID: '${conceptId}'. Routing operator context...`, 'success');
   }, [addTerminalLog]);
 
   const handleDispatchPacket = useCallback((sourceId: string, targetId: string, type: 'signal' | 'grace' | 'remediation') => {
@@ -1171,7 +1180,23 @@ export default function App() {
                 <Terminal className="w-3.5 h-3.5" />
                 <span>🐚 Command Shell CLI</span>
               </button>
- 
+
+              <button
+                onClick={() => setAdminTab('rtfm')}
+                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                  adminTab === 'rtfm' 
+                    ? melissaModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                <span>📖 RTFM&lt;-&gt;RTFM===1</span>
+              </button>
+
               <button
                 onClick={() => setAdminTab('benchmark')}
                 className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
@@ -1210,287 +1235,319 @@ export default function App() {
           <main className="flex-1 flex flex-col overflow-hidden bg-[#0A0B0C]">
             <div className="flex-1 overflow-y-auto">
               {adminTab === 'lattice' && (
-                <div className="flex-1 flex flex-col p-4 overflow-hidden">
-                  <div className="h-full border border-[#2A2D30] rounded bg-[#101214] overflow-hidden">
-                    <CovalentColor
-                      nodes={nodes}
-                      synapses={synapses}
-                      onUpdateNode={handleUpdateNode}
-                      onAddLog={addTerminalLog}
-                      systemIntegrity={systemIntegrity}
-                      isPlaying={isPlaying}
-                      terminalLines={terminalLines}
-                      onWipeState={handleWipeState}
-                      selectedNodeId={selectedNodeId}
-                      onSelectNode={handleSelectNode}
-                      melissaModeActive={melissaModeActive}
-                      onToggleMelissaMode={setMelissaModeActive}
-                    />
-                  </div>
+                <div className="flex-1 flex flex-col p-4 overflow-hidden h-[calc(100vh-4rem)]">
+                  <UIAnnotationWrapper
+                    id="covalent-lattice-stage"
+                    title="Lattice Projection / Covalent Color Grid"
+                    conceptId="stabilize_node"
+                    covalentTerm="0xŚW Homeostasis Recalibration"
+                    usage="Displays the 2D grid of covalent nodes and their physical bond structures. Shows real-time entropy drift, dimensional properties, and active link states."
+                    actions={[
+                      "Click any node to select/focus it.",
+                      "View node details (entropy, mass, dimensions).",
+                      "Trigger Direct Remediation.",
+                      "Toggle Covalent Glyph Translation mode.",
+                      "Toggle Melissa's Solfeggio 528Hz Mode."
+                    ]}
+                    onLookup={handleLookupInCompendium}
+                    className="h-full w-full"
+                  >
+                    <div className="h-full w-full border border-[#2A2D30] rounded bg-[#101214] overflow-hidden">
+                      <CovalentColor
+                        nodes={nodes}
+                        synapses={synapses}
+                        onUpdateNode={handleUpdateNode}
+                        onAddLog={addTerminalLog}
+                        systemIntegrity={systemIntegrity}
+                        isPlaying={isPlaying}
+                        terminalLines={terminalLines}
+                        onWipeState={handleWipeState}
+                        selectedNodeId={selectedNodeId}
+                        onSelectNode={handleSelectNode}
+                        melissaModeActive={melissaModeActive}
+                        onToggleMelissaMode={setMelissaModeActive}
+                      />
+                    </div>
+                  </UIAnnotationWrapper>
                 </div>
               )}
               {adminTab === 'dashboard' && (
                 <div className="p-4 space-y-4">
                   {/* .covalent vc.now() timing calibration and alignment block */}
-                  <div className={`border rounded-lg p-4 space-y-4 shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden transition-all duration-500 ${
-                    melissaModeActive ? 'bg-[#140F11] border-pink-950/40' : 'bg-[#101214] border-[#2A2D30]'
-                  }`}>
-                    {/* Visual grid accent background */}
-                    <div className="absolute inset-0 bg-[linear-gradient(to_right,#16181C_1px,transparent_1px),linear-gradient(to_bottom,#16181C_1px,transparent_1px)] bg-[size:16px_16px] opacity-10 pointer-events-none" />
-                    
-                    {/* Glowing circular corner indicators */}
-                    <div className={`absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
-                      melissaModeActive ? 'bg-pink-500/5' : 'bg-amber-500/5'
-                    }`} />
-                    <div className={`absolute -bottom-12 -left-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
-                      melissaModeActive ? 'bg-pink-500/5' : 'bg-[#00F0FF]/5'
-                    }`} />
-
-                    {/* Header */}
-                    <div className={`relative flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b pb-3 transition-colors duration-500 ${
-                      melissaModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
+                  <UIAnnotationWrapper
+                    id="timing-calibrator-hud"
+                    title="Timing & Coherence Calibrator (.covalent vc.now())"
+                    conceptId="temporal_drift_calib"
+                    covalentTerm=".covalent vc.now() Calibration"
+                    usage="Calibrates the microsecond temporal drift offset between user seed ledgers and silicon substrate clocks."
+                    actions={[
+                      "Drag the slider to manually adjust the skew and temporal drift multipliers.",
+                      "Click 'Emit Alignment Pulse' to automatically sync clock states.",
+                      "Trigger 'Factory Recalibration' to reset to equilibrium."
+                    ]}
+                    onLookup={handleLookupInCompendium}
+                    className="w-full"
+                  >
+                    <div className={`border rounded-lg p-4 space-y-4 shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden transition-all duration-500 w-full ${
+                      melissaModeActive ? 'bg-[#140F11] border-pink-950/40' : 'bg-[#101214] border-[#2A2D30]'
                     }`}>
-                      <div className="flex items-center space-x-2.5">
-                        <div className={`p-1.5 rounded-md border shadow-md transition-all duration-500 ${
-                          melissaModeActive 
-                            ? 'bg-pink-500/10 border-pink-500/30 text-pink-400 shadow-[0_0_12px_rgba(236,72,153,0.1)]' 
-                            : 'bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.1)]'
-                        }`}>
-                          <Activity className="w-5 h-5 animate-pulse" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold border uppercase tracking-widest font-mono transition-all duration-500 ${
-                              melissaModeActive 
-                                ? 'bg-pink-500/15 text-pink-400 border-pink-500/20' 
-                                : 'bg-amber-500/15 text-amber-400 border-amber-500/20'
-                            }`}>
-                              .covalent vc.now()
-                            </span>
-                            <span className="text-[#666] font-mono text-[9px]">TIMING & COHERENCE CALIBRATOR</span>
-                          </div>
-                          <h2 className="text-sm font-bold text-[#E0E0E0] tracking-tight uppercase font-mono mt-0.5">
-                            Subsystem Alignment Substrates
-                          </h2>
-                        </div>
-                      </div>
+                      {/* Visual grid accent background */}
+                      <div className="absolute inset-0 bg-[linear-gradient(to_right,#16181C_1px,transparent_1px),linear-gradient(to_bottom,#16181C_1px,transparent_1px)] bg-[size:16px_16px] opacity-10 pointer-events-none" />
                       
-                      {/* Live ticker counters */}
-                      <div className="flex flex-wrap items-center gap-3 font-mono text-[9px]">
-                        <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
-                          melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
-                        }`}>
-                          <span className="text-[#666] text-[7.5px] uppercase">COHERENCE RATIO</span>
-                          <span className="text-emerald-400 font-extrabold text-[11px] leading-tight mt-0.5">
-                            {(100 * (1.0 - Math.min(0.99, vcDiff / 2.0))).toFixed(2)}%
-                          </span>
-                        </div>
-                        <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
-                          melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
-                        }`}>
-                          <span className="text-[#666] text-[7.5px] uppercase">TEMPORAL DRIFT</span>
-                          <span className={`font-extrabold text-[11px] leading-tight mt-0.5 transition-colors duration-500 ${
-                            melissaModeActive ? 'text-pink-400' : 'text-amber-500'
-                          }`}>
-                            {(vcDiff * 1000).toFixed(1)} μs
-                          </span>
-                        </div>
-                        <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
-                          melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
-                        }`}>
-                          <span className="text-[#666] text-[7.5px] uppercase">SYNAPSE FRICTION</span>
-                          <span className="text-purple-400 font-extrabold text-[11px] leading-tight mt-0.5">
-                            {(vcDiff * 4.2).toFixed(3)} J/s
-                          </span>
-                        </div>
-                        <button
-                          onClick={handleWipeState}
-                          className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded font-mono text-[9px] font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5"
-                          title="Purge local caches and perform full hardware calibration"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          <span>FACTORY RECAL</span>
-                        </button>
-                      </div>
-                    </div>
+                      {/* Glowing circular corner indicators */}
+                      <div className={`absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
+                        melissaModeActive ? 'bg-pink-500/5' : 'bg-amber-500/5'
+                      }`} />
+                      <div className={`absolute -bottom-12 -left-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
+                        melissaModeActive ? 'bg-pink-500/5' : 'bg-[#00F0FF]/5'
+                      }`} />
 
-                    {/* Interactive Calibrator Sliders Row */}
-                    <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                      <div className="lg:col-span-8 space-y-2">
-                        <div className="flex justify-between items-center text-[10px] font-mono">
-                          <span className="text-[#AAA] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                            <SlidersHorizontal className={`w-4 h-4 transition-colors duration-500 ${
-                              melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
-                            }`} />
-                            Inject VC Skew / Temporal Timing Drift (Manual Override)
-                          </span>
-                          <span className={`font-extrabold px-2 py-0.5 border rounded transition-all duration-500 ${
-                            melissaModeActive
-                              ? 'text-pink-400 bg-pink-500/10 border-pink-500/30'
-                              : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/30'
-                          }`}>
-                            {vcDiff.toFixed(2)}x DRIFT MULTIPLIER
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0.01"
-                          max="2.0"
-                          step="0.01"
-                          value={vcDiff}
-                          onChange={(e) => {
-                            const val = parseFloat(e.target.value);
-                            setVcDiff(val);
-                            // @ts-ignore
-                            window.currentVCDiff = val;
-                            if (Math.abs(val - 0.1) < 0.02) {
-                              addTerminalLog(`[VC_TIMING] Timing aligned to equilibrium 1===1.`, "success");
-                            } else {
-                              addTerminalLog(`[VC_TIMING] Manual skew injected. Coherence altered. Drift is now ${val.toFixed(2)}x.`, "warning");
-                            }
-                          }}
-                          className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer border transition-colors duration-500 ${
+                      {/* Header */}
+                      <div className={`relative flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b pb-3 transition-colors duration-500 ${
+                        melissaModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
+                      }`}>
+                        <div className="flex items-center space-x-2.5">
+                          <div className={`p-1.5 rounded-md border shadow-md transition-all duration-500 ${
                             melissaModeActive 
-                              ? 'accent-pink-500 bg-[#161012] border-pink-950/20' 
-                              : 'accent-amber-500 bg-[#16181C] border-[#2A2D30]'
-                          }`}
-                        />
-                        <div className="flex justify-between text-[7.5px] font-mono text-[#555] uppercase">
-                          <span>0.01x (PERFECT EQUILIBRIUM)</span>
-                          <span>1.00x (HIGH CONGESTION)</span>
-                          <span>2.00x (CATASTROPHIC COHERENCE SHATTER)</span>
+                              ? 'bg-pink-500/10 border-pink-500/30 text-pink-400 shadow-[0_0_12px_rgba(236,72,153,0.1)]' 
+                              : 'bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.1)]'
+                          }`}>
+                            <Activity className="w-5 h-5 animate-pulse" />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold border uppercase tracking-widest font-mono transition-all duration-500 ${
+                                melissaModeActive 
+                                  ? 'bg-pink-500/15 text-pink-400 border-pink-500/20' 
+                                  : 'bg-amber-500/15 text-amber-400 border-amber-500/20'
+                              }`}>
+                                .covalent vc.now()
+                              </span>
+                              <span className="text-[#666] font-mono text-[9px]">TIMING & COHERENCE CALIBRATOR</span>
+                            </div>
+                            <h2 className="text-sm font-bold text-[#E0E0E0] tracking-tight uppercase font-mono mt-0.5">
+                              Subsystem Alignment Substrates
+                            </h2>
+                          </div>
+                        </div>
+                        
+                        {/* Live ticker counters */}
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-[9px]">
+                          <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
+                            melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                          }`}>
+                            <span className="text-[#666] text-[7.5px] uppercase">COHERENCE RATIO</span>
+                            <span className="text-emerald-400 font-extrabold text-[11px] leading-tight mt-0.5">
+                              {(100 * (1.0 - Math.min(0.99, vcDiff / 2.0))).toFixed(2)}%
+                            </span>
+                          </div>
+                          <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
+                            melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                          }`}>
+                            <span className="text-[#666] text-[7.5px] uppercase">TEMPORAL DRIFT</span>
+                            <span className={`font-extrabold text-[11px] leading-tight mt-0.5 transition-colors duration-500 ${
+                              melissaModeActive ? 'text-pink-400' : 'text-amber-500'
+                            }`}>
+                              {(vcDiff * 1000).toFixed(1)} μs
+                            </span>
+                          </div>
+                          <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
+                            melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                          }`}>
+                            <span className="text-[#666] text-[7.5px] uppercase">SYNAPSE FRICTION</span>
+                            <span className="text-purple-400 font-extrabold text-[11px] leading-tight mt-0.5">
+                              {(vcDiff * 4.2).toFixed(3)} J/s
+                            </span>
+                          </div>
+                          <button
+                            onClick={handleWipeState}
+                            className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded font-mono text-[9px] font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5"
+                            title="Purge local caches and perform full hardware calibration"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>FACTORY RECAL</span>
+                          </button>
                         </div>
                       </div>
 
-                      {/* Laser alignment pulse button */}
-                      <div className="lg:col-span-4 flex items-center justify-end">
-                        <button
-                          onClick={() => {
-                            // Smoothly animate back to 0.10
-                            const startVal = vcDiff;
-                            const targetVal = 0.10;
-                            const duration = 800; // ms
-                            const startTime = performance.now();
-                            
-                            addTerminalLog(`[ALIGNMENT_PULSE] Emitted Oxford Alignment Laser pulse. Synchronizing VC dimensions...`, "tautology");
-                            
-                            const anim = (now: number) => {
-                               const elapsed = now - startTime;
-                               const progress = Math.min(1.0, elapsed / duration);
-                               // Ease-out
-                               const current = startVal + (targetVal - startVal) * (1 - Math.pow(1 - progress, 3));
-                               setVcDiff(current);
-                               // @ts-ignore
-                               window.currentVCDiff = current;
-                               
-                               if (progress < 1.0) {
-                                 requestAnimationFrame(anim);
-                               } else {
-                                 addTerminalLog(`[ALIGNMENT_PULSE] Coexistence aligned perfectly at [1===1] homeostatic stable state.`, "success");
-                               }
-                            };
-                            requestAnimationFrame(anim);
-                          }}
-                          className={`w-full py-2.5 rounded font-mono text-[10px] font-black uppercase transition-all tracking-wider cursor-pointer shadow-md flex items-center justify-center gap-2 ${
-                            melissaModeActive
-                              ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/15 hover:from-pink-500/30 hover:to-amber-500/25 text-pink-400 hover:text-white border border-pink-500/30'
-                              : 'bg-gradient-to-r from-emerald-500/20 to-[#00F0FF]/15 hover:from-emerald-500/30 hover:to-[#00F0FF]/25 text-emerald-400 hover:text-white border border-[#00FF41]/30'
-                          }`}
-                        >
-                          <Zap className={`w-4 h-4 animate-bounce ${melissaModeActive ? 'text-pink-400' : 'text-emerald-400'}`} />
-                          <span>EMIT ALIGNMENT PULSE [1===1]</span>
-                        </button>
+                      {/* Interactive Calibrator Sliders Row */}
+                      <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                        <div className="lg:col-span-8 space-y-2">
+                          <div className="flex justify-between items-center text-[10px] font-mono">
+                            <span className="text-[#AAA] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                              <SlidersHorizontal className={`w-4 h-4 transition-colors duration-500 ${
+                                melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+                              }`} />
+                              Inject VC Skew / Temporal Timing Drift (Manual Override)
+                            </span>
+                            <span className={`font-extrabold px-2 py-0.5 border rounded transition-all duration-500 ${
+                              melissaModeActive
+                                ? 'text-pink-400 bg-pink-500/10 border-pink-500/30'
+                                : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/30'
+                            }`}>
+                              {vcDiff.toFixed(2)}x DRIFT MULTIPLIER
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0.01"
+                            max="2.0"
+                            step="0.01"
+                            value={vcDiff}
+                            onChange={(e) => {
+                              const val = parseFloat(e.target.value);
+                              setVcDiff(val);
+                              // @ts-ignore
+                              window.currentVCDiff = val;
+                              if (Math.abs(val - 0.1) < 0.02) {
+                                addTerminalLog(`[VC_TIMING] Timing aligned to equilibrium 1===1.`, "success");
+                              } else {
+                                addTerminalLog(`[VC_TIMING] Manual skew injected. Coherence altered. Drift is now ${val.toFixed(2)}x.`, "warning");
+                              }
+                            }}
+                            className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer border transition-colors duration-500 ${
+                              melissaModeActive 
+                                ? 'accent-pink-500 bg-[#161012] border-pink-950/20' 
+                                : 'accent-amber-500 bg-[#16181C] border-[#2A2D30]'
+                            }`}
+                          />
+                          <div className="flex justify-between text-[7.5px] font-mono text-[#555] uppercase">
+                            <span>0.01x (PERFECT EQUILIBRIUM)</span>
+                            <span>1.00x (HIGH CONGESTION)</span>
+                            <span>2.00x (CATASTROPHIC COHERENCE SHATTER)</span>
+                          </div>
+                        </div>
+
+                        {/* Laser alignment pulse button */}
+                        <div className="lg:col-span-4 flex items-center justify-end">
+                          <button
+                            onClick={() => {
+                              // Smoothly animate back to 0.10
+                              const startVal = vcDiff;
+                              const targetVal = 0.10;
+                              const duration = 800; // ms
+                              const startTime = performance.now();
+                              
+                              addTerminalLog(`[ALIGNMENT_PULSE] Emitted Oxford Alignment Laser pulse. Synchronizing VC dimensions...`, "tautology");
+                              
+                              const anim = (now: number) => {
+                                 const elapsed = now - startTime;
+                                 const progress = Math.min(1.0, elapsed / duration);
+                                 // Ease-out
+                                 const current = startVal + (targetVal - startVal) * (1 - Math.pow(1 - progress, 3));
+                                 setVcDiff(current);
+                                 // @ts-ignore
+                                 window.currentVCDiff = current;
+                                 
+                                 if (progress < 1.0) {
+                                   requestAnimationFrame(anim);
+                                 } else {
+                                   addTerminalLog(`[ALIGNMENT_PULSE] Coexistence aligned perfectly at [1===1] homeostatic stable state.`, "success");
+                                 }
+                              };
+                              requestAnimationFrame(anim);
+                            }}
+                            className={`w-full py-2.5 rounded font-mono text-[10px] font-black uppercase transition-all tracking-wider cursor-pointer shadow-md flex items-center justify-center gap-2 ${
+                              melissaModeActive
+                                ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/15 hover:from-pink-500/30 hover:to-amber-500/25 text-pink-400 hover:text-white border border-pink-500/30'
+                                : 'bg-gradient-to-r from-emerald-500/20 to-[#00F0FF]/15 hover:from-emerald-500/30 hover:to-[#00F0FF]/25 text-emerald-400 hover:text-white border border-[#00FF41]/30'
+                            }`}
+                          >
+                            <Zap className={`w-4 h-4 animate-bounce ${melissaModeActive ? 'text-pink-400' : 'text-emerald-400'}`} />
+                            <span>EMIT ALIGNMENT PULSE [1===1]</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Subsystems Status Matrix inside Calibrator */}
+                      <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-2 border-t border-[#1F2225] text-left">
+                        {/* Subsystem I */}
+                        <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                          <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                            <span>I. FONTANA FLUX</span>
+                            <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                              {vcDiff > 1.2 ? "CRISIS" : vcDiff > 0.5 ? "WARPED" : "STABLE"}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                            <div>VELOCITY: <span className="text-[#BBB] font-bold">{(150 / vcDiff).toFixed(1)} m/s</span></div>
+                            <div>TURBULENCE: <span className="text-[#BBB] font-bold">{(vcDiff * 23).toFixed(1)}%</span></div>
+                          </div>
+                          <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                            <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 45)}%` }} />
+                          </div>
+                        </div>
+
+                        {/* Subsystem II */}
+                        <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                          <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                            <span>II. TRIGONO ROTOR</span>
+                            <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                              {vcDiff > 1.2 ? "SLIP" : vcDiff > 0.5 ? "SKEW" : "STABLE"}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                            <div>PHASE ROT: <span className="text-[#BBB] font-bold">{(360 * (1 - vcDiff / 2.5)).toFixed(0)}°</span></div>
+                            <div>EULER ERROR: <span className="text-[#BBB] font-bold">{(vcDiff * 0.004).toFixed(4)} rad</span></div>
+                          </div>
+                          <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                            <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 48)}%` }} />
+                          </div>
+                        </div>
+
+                        {/* Subsystem III */}
+                        <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                          <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                            <span>III. sNaN VALIDATOR</span>
+                            <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                              {vcDiff > 1.2 ? "FAULT" : vcDiff > 0.5 ? "CHIP" : "ALIGNED"}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                            <div>REGISTER TAUTOLOGY: <span className="text-[#BBB] font-bold">{vcDiff > 1.2 ? "30/32 BITS" : vcDiff > 0.5 ? "31/32 BITS" : "32/32 BITS"}</span></div>
+                            <div>SKEW LEVEL: <span className="text-[#BBB] font-bold">{(vcDiff * 100).toFixed(0)} ppm</span></div>
+                          </div>
+                          <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                            <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${vcDiff > 1.2 ? 88 : vcDiff > 0.5 ? 95 : 100}%` }} />
+                          </div>
+                        </div>
+
+                        {/* Subsystem IV */}
+                        <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                          <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                            <span>IV. SECRETUM prime</span>
+                            <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                              {vcDiff > 1.2 ? "DECRYPT" : vcDiff > 0.5 ? "SPLAY" : "SECURE"}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                            <div>MOD CONST: <span className="text-[#BBB] font-bold">{(233 / vcDiff).toFixed(0)} mod 17</span></div>
+                            <div>PRIME LOCKS: <span className="text-[#BBB] font-bold">{vcDiff > 1.2 ? "12 Active" : "15 Active"}</span></div>
+                          </div>
+                          <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                            <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 38)}%` }} />
+                          </div>
+                        </div>
+
+                        {/* Subsystem V */}
+                        <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
+                          <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
+                            <span>V. SIPHON FORCE</span>
+                            <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
+                              {vcDiff > 1.2 ? "STRESS" : vcDiff > 0.5 ? "FLEX" : "BALANCED"}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[7px] text-[#666] space-y-0.5">
+                            <div>LOAD FACTOR: <span className="text-[#BBB] font-bold">{(vcDiff * 14.5).toFixed(1)} N</span></div>
+                            <div>EQUILIBRIUM: <span className="text-[#BBB] font-bold">{(100 - vcDiff * 25).toFixed(0)}%</span></div>
+                          </div>
+                          <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
+                            <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 42)}%` }} />
+                          </div>
+                        </div>
                       </div>
                     </div>
-
-                    {/* Subsystems Status Matrix inside Calibrator */}
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-2 border-t border-[#1F2225] text-left">
-                      {/* Subsystem I */}
-                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
-                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
-                          <span>I. FONTANA FLUX</span>
-                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
-                            {vcDiff > 1.2 ? "CRISIS" : vcDiff > 0.5 ? "WARPED" : "STABLE"}
-                          </span>
-                        </div>
-                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
-                          <div>VELOCITY: <span className="text-[#BBB] font-bold">{(150 / vcDiff).toFixed(1)} m/s</span></div>
-                          <div>TURBULENCE: <span className="text-[#BBB] font-bold">{(vcDiff * 23).toFixed(1)}%</span></div>
-                        </div>
-                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
-                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 45)}%` }} />
-                        </div>
-                      </div>
-
-                      {/* Subsystem II */}
-                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
-                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
-                          <span>II. TRIGONO ROTOR</span>
-                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
-                            {vcDiff > 1.2 ? "SLIP" : vcDiff > 0.5 ? "SKEW" : "STABLE"}
-                          </span>
-                        </div>
-                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
-                          <div>PHASE ROT: <span className="text-[#BBB] font-bold">{(360 * (1 - vcDiff / 2.5)).toFixed(0)}°</span></div>
-                          <div>EULER ERROR: <span className="text-[#BBB] font-bold">{(vcDiff * 0.004).toFixed(4)} rad</span></div>
-                        </div>
-                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
-                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 48)}%` }} />
-                        </div>
-                      </div>
-
-                      {/* Subsystem III */}
-                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
-                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
-                          <span>III. sNaN VALIDATOR</span>
-                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
-                            {vcDiff > 1.2 ? "FAULT" : vcDiff > 0.5 ? "CHIP" : "ALIGNED"}
-                          </span>
-                        </div>
-                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
-                          <div>REGISTER TAUTOLOGY: <span className="text-[#BBB] font-bold">{vcDiff > 1.2 ? "30/32 BITS" : vcDiff > 0.5 ? "31/32 BITS" : "32/32 BITS"}</span></div>
-                          <div>SKEW LEVEL: <span className="text-[#BBB] font-bold">{(vcDiff * 100).toFixed(0)} ppm</span></div>
-                        </div>
-                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
-                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${vcDiff > 1.2 ? 88 : vcDiff > 0.5 ? 95 : 100}%` }} />
-                        </div>
-                      </div>
-
-                      {/* Subsystem IV */}
-                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
-                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
-                          <span>IV. SECRETUM prime</span>
-                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
-                            {vcDiff > 1.2 ? "DECRYPT" : vcDiff > 0.5 ? "SPLAY" : "SECURE"}
-                          </span>
-                        </div>
-                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
-                          <div>MOD CONST: <span className="text-[#BBB] font-bold">{(233 / vcDiff).toFixed(0)} mod 17</span></div>
-                          <div>PRIME LOCKS: <span className="text-[#BBB] font-bold">{vcDiff > 1.2 ? "12 Active" : "15 Active"}</span></div>
-                        </div>
-                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
-                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 38)}%` }} />
-                        </div>
-                      </div>
-
-                      {/* Subsystem V */}
-                      <div className="bg-[#0A0C0E] border border-[#202326] p-2 rounded flex flex-col justify-between space-y-1.5 relative">
-                        <div className="flex justify-between items-center text-[8px] font-mono font-bold text-[#888] uppercase border-b border-[#1A1C1F] pb-1">
-                          <span>V. SIPHON FORCE</span>
-                          <span className={vcDiff > 1.2 ? "text-rose-400 font-bold" : vcDiff > 0.5 ? "text-amber-500 font-bold" : "text-emerald-400 font-bold"}>
-                            {vcDiff > 1.2 ? "STRESS" : vcDiff > 0.5 ? "FLEX" : "BALANCED"}
-                          </span>
-                        </div>
-                        <div className="font-mono text-[7px] text-[#666] space-y-0.5">
-                          <div>LOAD FACTOR: <span className="text-[#BBB] font-bold">{(vcDiff * 14.5).toFixed(1)} N</span></div>
-                          <div>EQUILIBRIUM: <span className="text-[#BBB] font-bold">{(100 - vcDiff * 25).toFixed(0)}%</span></div>
-                        </div>
-                        <div className="w-full bg-[#16181C] h-1 rounded-full overflow-hidden border border-[#1A1C1F]">
-                          <div className={`h-full transition-all duration-300 ${vcDiff > 1.2 ? "bg-rose-500" : vcDiff > 0.5 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.max(5, 100 - vcDiff * 42)}%` }} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  </UIAnnotationWrapper>
 
                   {/* Dynamic Simulation Payload Panel */}
                   <div className="border border-[#2A2D30] rounded overflow-hidden">
@@ -1502,162 +1559,283 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Dense Bento Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
                     {/* Panel 1: Identity Viewer */}
-                    <div id="panel-identity-registry" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'IdentityRegistry' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.02] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
-                      <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                        <span className="text-[9px] font-mono font-bold text-amber-500 uppercase">I. Identity Registry & Thalamus</span>
-                        <Shield className="w-3 h-3 text-amber-500" />
+                    <UIAnnotationWrapper
+                      id="panel-identity-registry"
+                      title="I. Identity Registry & Thalamus"
+                      conceptId="identity_registry_intel"
+                      covalentTerm="Metacognitive Thalamus Sync"
+                      usage="Authenticates the cryptographic operator signature, manages biometric feedback thresholds, and routes bicameral cognitive synapses."
+                      actions={[
+                        "Adjust the 'Reflex Threshold' slider to filter synapse noise.",
+                        "Click 'Metacognitive Activation Loop' to verify recursive consciousness.",
+                        "Toggle Melissa's Solfeggio 528Hz Harmonic Mode.",
+                        "Configure and launch the custom interactive Unity Art game state."
+                      ]}
+                      onLookup={handleLookupInCompendium}
+                      className="h-[360px]"
+                    >
+                      <div className={`border rounded bg-[#141618] h-full w-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'IdentityRegistry' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.02] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
+                        <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                          <span className="text-[9px] font-mono font-bold text-amber-500 uppercase">I. Identity Registry & Thalamus</span>
+                          <Shield className="w-3 h-3 text-amber-500" />
+                        </div>
+                        <div className="flex-grow overflow-y-auto">
+                          <IdentityViewer
+                            telemetry={systemTelemetry}
+                            reflexThreshold={reflexThreshold}
+                            onUpdateReflexThreshold={setReflexThreshold}
+                            onTriggerMetacognitiveLoop={() => addTerminalLog("[IDENTITY] Metacognitive verification initiated...", "system")}
+                            onToggleAndThisActive={(val, speed, chroma) => {
+                              setSystemTelemetry(prev => ({ ...prev, andThisActive: val }));
+                              if (val) {
+                                addTerminalLog("🎨 [UNITY_ART] Defined &this as &us.art(). Redirecting all substrates (* << art).", "special");
+                                addTerminalLog("🔮 [UNITY_ART] Opened the dynamic Unity Art Interface.", "success");
+                                addTerminalLog("🔥 [FORCE_GAME] Forcing *this state directly into *game board active substrate!", "special");
+                                handleGenerateGameboardFromAndThis(speed ?? 2.0, chroma ?? 180);
+                              } else {
+                                addTerminalLog("[IDENTITY] Restored standard silicon coherence drift.", "system");
+                              }
+                            }}
+                            nodes={nodes}
+                            synapses={synapses}
+                            onGenerateGameboardFromAndThis={handleGenerateGameboardFromAndThis}
+                            melissaModeActive={melissaModeActive}
+                            onToggleMelissaMode={(newState) => {
+                              setMelissaModeActive(newState);
+                              addTerminalLog(newState 
+                                ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                                : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
+                                newState ? "special" : "error"
+                              );
+                            }}
+                          />
+                        </div>
                       </div>
-                      <div className="flex-grow overflow-y-auto">
-                        <IdentityViewer
-                          telemetry={systemTelemetry}
-                          reflexThreshold={reflexThreshold}
-                          onUpdateReflexThreshold={setReflexThreshold}
-                          onTriggerMetacognitiveLoop={() => addTerminalLog("[IDENTITY] Metacognitive verification initiated...", "system")}
-                          onToggleAndThisActive={(val, speed, chroma) => {
-                            setSystemTelemetry(prev => ({ ...prev, andThisActive: val }));
-                            if (val) {
-                              addTerminalLog("🎨 [UNITY_ART] Defined &this as &us.art(). Redirecting all substrates (* << art).", "special");
-                              addTerminalLog("🔮 [UNITY_ART] Opened the dynamic Unity Art Interface.", "success");
-                              addTerminalLog("🔥 [FORCE_GAME] Forcing *this state directly into *game board active substrate!", "special");
-                              handleGenerateGameboardFromAndThis(speed ?? 2.0, chroma ?? 180);
-                            } else {
-                              addTerminalLog("[IDENTITY] Restored standard silicon coherence drift.", "system");
-                            }
-                          }}
-                          nodes={nodes}
-                          synapses={synapses}
-                          onGenerateGameboardFromAndThis={handleGenerateGameboardFromAndThis}
-                          melissaModeActive={melissaModeActive}
-                          onToggleMelissaMode={(newState) => {
-                            setMelissaModeActive(newState);
-                            addTerminalLog(newState 
-                              ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
-                              : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
-                              newState ? "special" : "error"
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
+                    </UIAnnotationWrapper>
 
                     {/* Panel 2: sNaN Validator */}
-                    <div id="panel-snan-validator" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'SNaNValidator' ? 'border-purple-500 ring-2 ring-purple-500/50 scale-[1.02] shadow-[0_0_30px_rgba(168,85,247,0.4)]' : 'border-[#2A2D30]'}`}>
-                      <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                        <span className="text-[9px] font-mono font-bold text-purple-400 uppercase">II. sNaN Core Hardware Warning</span>
-                        <Cpu className="w-3 h-3 text-purple-400" />
+                    <UIAnnotationWrapper
+                      id="panel-snan-validator"
+                      title="II. sNaN Core Hardware Warning & Tautology Validator"
+                      conceptId="snan_sentinel"
+                      covalentTerm="Tautological Coherence Grounding"
+                      usage="Compares the low-level machine registers to detect signalling NaNs (sNaNs) which can trigger hardware exception trap loops."
+                      actions={[
+                        "Click individual register bits (0-31) to manually adjust state.",
+                        "Tap 'Preset Ground' to auto-align bits with the 0x7F8AF412 sentinel mask.",
+                        "Press 'Inject Coherent State' to clear traps and flash the Grief Kernel."
+                      ]}
+                      onLookup={handleLookupInCompendium}
+                      className="h-[360px]"
+                    >
+                      <div className={`border rounded bg-[#141618] h-full w-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'SNaNValidator' ? 'border-purple-500 ring-2 ring-purple-500/50 scale-[1.02] shadow-[0_0_30px_rgba(168,85,247,0.4)]' : 'border-[#2A2D30]'}`}>
+                        <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                          <span className="text-[9px] font-mono font-bold text-purple-400 uppercase">II. sNaN Core Hardware Warning</span>
+                          <Cpu className="w-3 h-3 text-purple-400" />
+                        </div>
+                        <div className="flex-grow overflow-y-auto">
+                          <SNaNValidator
+                            onAddLog={addTerminalLog}
+                            onAlignPulse={handleExecuteRemediation}
+                            selectedNode={selectedNode}
+                          />
+                        </div>
                       </div>
-                      <div className="flex-grow overflow-y-auto">
-                        <SNaNValidator
-                          onAddLog={addTerminalLog}
-                          onAlignPulse={handleExecuteRemediation}
-                          selectedNode={selectedNode}
-                        />
-                      </div>
-                    </div>
+                    </UIAnnotationWrapper>
 
                     {/* Panel 3: Secretum Sacred Vault DB */}
-                    <div id="panel-secretum-db" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'SecretumDb' ? 'border-pink-500 ring-2 ring-pink-500/50 scale-[1.02] shadow-[0_0_30px_rgba(244,63,94,0.4)]' : 'border-[#2A2D30]'}`}>
-                      <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                        <span className="text-[9px] font-mono font-bold text-pink-400 uppercase">III. Secretum Prime Factor Registry</span>
-                        <Database className="w-3 h-3 text-pink-400" />
+                    <UIAnnotationWrapper
+                      id="panel-secretum-db"
+                      title="III. Secretum Prime Factor Registry"
+                      conceptId="query_secretum"
+                      covalentTerm="Modulo Prime Signature Verification"
+                      usage="A secure database mapping node spatial dimensions to prime-composite signature keys. Guarded by historical treaty coordinates."
+                      actions={[
+                        "Select a node to auto-populate corresponding prime signatures (53, 221, 5005, 165).",
+                        "Manually type composite registry keys inside the input field.",
+                        "Click 'Query Ledger' to verify against factor bases and retrieve decoded treaties."
+                      ]}
+                      onLookup={handleLookupInCompendium}
+                      className="h-[360px]"
+                    >
+                      <div className={`border rounded bg-[#141618] h-full w-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'SecretumDb' ? 'border-pink-500 ring-2 ring-pink-500/50 scale-[1.02] shadow-[0_0_30px_rgba(244,63,94,0.4)]' : 'border-[#2A2D30]'}`}>
+                        <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                          <span className="text-[9px] font-mono font-bold text-pink-400 uppercase">III. Secretum Prime Factor Registry</span>
+                          <Database className="w-3 h-3 text-pink-400" />
+                        </div>
+                        <div className="flex-grow overflow-y-auto">
+                          <SecretumDb
+                            onAddLog={addTerminalLog}
+                            selectedNode={selectedNode}
+                          />
+                        </div>
                       </div>
-                      <div className="flex-grow overflow-y-auto">
-                        <SecretumDb
-                          onAddLog={addTerminalLog}
-                          selectedNode={selectedNode}
-                        />
-                      </div>
-                    </div>
+                    </UIAnnotationWrapper>
 
                     {/* Panel 4: User Seed Transaction Ledger */}
-                    <div id="panel-user-seed-ledger" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col md:col-span-2 lg:col-span-1 transition-all duration-500 ${highlightedPanelId === 'UserSeedLedger' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.02] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
-                      <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                        <span className="text-[9px] font-mono font-bold text-[#00F0FF] uppercase">IV. User Seed & Contract Ledger</span>
-                        <Activity className="w-3 h-3 text-[#00F0FF]" />
+                    <UIAnnotationWrapper
+                      id="panel-user-seed-ledger"
+                      title="IV. User Seed & Contract Ledger"
+                      conceptId="user_seed_ledger_intel"
+                      covalentTerm="State Ledger & Pact Remediation"
+                      usage="Logs secure transactions and allows the administrator to manually inject subsidies to counter localized thermal dissipation."
+                      actions={[
+                        "Select an active node from the transaction table list.",
+                        "Tap 'Dispatch Packet' to test network transmission.",
+                        "Click 'Apply Grief Subsidy' to cool active node stress."
+                      ]}
+                      onLookup={handleLookupInCompendium}
+                      className="h-[360px] md:col-span-2 lg:col-span-1"
+                    >
+                      <div className={`border rounded bg-[#141618] h-full w-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'UserSeedLedger' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.02] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
+                        <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                          <span className="text-[9px] font-mono font-bold text-[#00F0FF] uppercase">IV. User Seed & Contract Ledger</span>
+                          <Activity className="w-3 h-3 text-[#00F0FF]" />
+                        </div>
+                        <div className="flex-grow overflow-y-auto">
+                          <UserSeedLedger
+                            nodes={nodes}
+                            synapses={synapses}
+                            selectedNodeId={selectedNodeId}
+                            onSelectNode={handleSelectNode}
+                            onUpdateNode={handleUpdateNode}
+                            onDispatchPacket={handleDispatchPacket}
+                            onApplyGriefSubsidy={handleApplyGriefSubsidy}
+                            onAddLog={addTerminalLog}
+                          />
+                        </div>
                       </div>
-                      <div className="flex-grow overflow-y-auto">
-                        <UserSeedLedger
-                          nodes={nodes}
-                          synapses={synapses}
-                          selectedNodeId={selectedNodeId}
-                          onSelectNode={handleSelectNode}
-                          onUpdateNode={handleUpdateNode}
-                          onDispatchPacket={handleDispatchPacket}
-                          onApplyGriefSubsidy={handleApplyGriefSubsidy}
-                          onAddLog={addTerminalLog}
-                        />
-                      </div>
-                    </div>
+                    </UIAnnotationWrapper>
 
                     {/* Panel 5: Siphon Cantilever Stabilizer */}
-                    <div id="panel-siphon-cantilever" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col md:col-span-2 lg:col-span-1 transition-all duration-500 ${highlightedPanelId === 'SiphonCantilever' ? 'border-emerald-500 ring-2 ring-emerald-500/50 scale-[1.02] shadow-[0_0_30px_rgba(16,185,129,0.4)]' : 'border-[#2A2D30]'}`}>
-                      <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                        <span className="text-[9px] font-mono font-bold text-emerald-400 uppercase">V. Siphon Cantilever Support</span>
-                        <Gauge className="w-3 h-3 text-emerald-400" />
+                    <UIAnnotationWrapper
+                      id="panel-siphon-cantilever"
+                      title="V. Siphon Cantilever Support"
+                      conceptId="cantilever_friction"
+                      covalentTerm="Fluidic Siphon Tension Abatement"
+                      usage="Tracks the structural tension of the carbon beta-series cantilevers. Unaligned siphon gates lead to backpressure and structural fatigue."
+                      actions={[
+                        "Adjust the 'Carbon Mass' slider to balance structural gravity.",
+                        "Tweak the 'Grief Subsidy' coefficient to dissipate backpressure.",
+                        "Click 'Align Siphon Gate' to instantly vent dynamic turbulence."
+                      ]}
+                      onLookup={handleLookupInCompendium}
+                      className="h-[360px] md:col-span-2 lg:col-span-1"
+                    >
+                      <div className={`border rounded bg-[#141618] h-full w-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'SiphonCantilever' ? 'border-emerald-500 ring-2 ring-emerald-500/50 scale-[1.02] shadow-[0_0_30px_rgba(16,185,129,0.4)]' : 'border-[#2A2D30]'}`}>
+                        <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                          <span className="text-[9px] font-mono font-bold text-emerald-400 uppercase">V. Siphon Cantilever Support</span>
+                          <Gauge className="w-3 h-3 text-emerald-400" />
+                        </div>
+                        <div className="flex-grow overflow-y-auto">
+                          <SiphonCantilever
+                            onAddLog={addTerminalLog}
+                            systemEntropy={systemTelemetry.systemEntropy}
+                            onUpdateEntropy={(val) => {}}
+                            selectedNode={selectedNode}
+                          />
+                        </div>
                       </div>
-                      <div className="flex-grow overflow-y-auto">
-                        <SiphonCantilever
-                          onAddLog={addTerminalLog}
-                          systemEntropy={systemTelemetry.systemEntropy}
-                          onUpdateEntropy={(val) => {}}
-                          selectedNode={selectedNode}
-                        />
-                      </div>
-                    </div>
+                    </UIAnnotationWrapper>
 
                     {/* Panel 6: De Trigono Rotor phase angles */}
-                    <div id="panel-de-trigono" className={`border rounded bg-[#141618] h-[360px] overflow-hidden flex flex-col lg:col-span-1 transition-all duration-500 ${highlightedPanelId === 'DeTrigono' ? 'border-amber-500 ring-2 ring-amber-500/50 scale-[1.02] shadow-[0_0_30px_rgba(245,158,11,0.4)]' : 'border-[#2A2D30]'}`}>
-                      <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                        <span className="text-[9px] font-mono font-bold text-amber-400 uppercase">VI. De Trigono Integer Rotor</span>
-                        <RefreshCw className="w-3 h-3 text-amber-400" />
+                    <UIAnnotationWrapper
+                      id="panel-de-trigono"
+                      title="VI. De Trigono Integer Rotor"
+                      conceptId="de_trigono_rotor_intel"
+                      covalentTerm="Trigonometric Wave Phase Tuning"
+                      usage="Models trigonometric coordinates using Pythagorean integer triples to stabilize sinusoidal frequency response in silicon substrates."
+                      actions={[
+                        "Toggle Pythagorean rotor configurations (e.g. 3/5, 5/13, 8/17).",
+                        "Set rotation phase speeds.",
+                        "Enable 'Auto-Sync' to synchronize phase with the active selected node."
+                      ]}
+                      onLookup={handleLookupInCompendium}
+                      className="h-[360px] lg:col-span-1"
+                    >
+                      <div className={`border rounded bg-[#141618] h-full w-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'DeTrigono' ? 'border-amber-500 ring-2 ring-amber-500/50 scale-[1.02] shadow-[0_0_30px_rgba(245,158,11,0.4)]' : 'border-[#2A2D30]'}`}>
+                        <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                          <span className="text-[9px] font-mono font-bold text-amber-400 uppercase">VI. De Trigono Integer Rotor</span>
+                          <RefreshCw className="w-3 h-3 text-amber-400" />
+                        </div>
+                        <div className="flex-grow overflow-y-auto">
+                          <DeTrigono
+                            onAddLog={addTerminalLog}
+                            selectedNode={selectedNode}
+                          />
+                        </div>
                       </div>
-                      <div className="flex-grow overflow-y-auto">
-                        <DeTrigono
-                          onAddLog={addTerminalLog}
-                          selectedNode={selectedNode}
-                        />
-                      </div>
-                    </div>
+                    </UIAnnotationWrapper>
                   </div>
 
                   {/* Panel 7: Fontana Kinetic Flow Engine */}
-                  <div id="panel-fontana-engine" className={`border rounded bg-[#141618] overflow-hidden flex flex-col mt-4 transition-all duration-500 ${highlightedPanelId === 'FontanaEngine' ? 'border-emerald-400 ring-2 ring-emerald-400/50 scale-[1.01] shadow-[0_0_30px_rgba(52,211,153,0.4)]' : 'border-[#2A2D30]'}`}>
-                    <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                      <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase">VII. Fontana Dynamic Mesh flow Engine</span>
-                      <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                  <UIAnnotationWrapper
+                    id="panel-fontana-engine"
+                    title="VII. Fontana Dynamic Mesh flow Engine"
+                    conceptId="fontana_flow_intel"
+                    covalentTerm="Fontana Lattice Node Deployment"
+                    usage="Implements a high-fidelity visual particle simulator modeling data packets moving along active neural pathways."
+                    actions={[
+                      "Create a new node with custom name, dimension, and coordinate parameters.",
+                      "Toggle 'Slayer Peer Reflection' mode to replicate nodes dynamically.",
+                      "Trigger 'Direct Remediation' pulses to damp high-frequency signal jitter.",
+                      "Click any visual node inside the interactive canvas to select it."
+                    ]}
+                    onLookup={handleLookupInCompendium}
+                    className="mt-4"
+                  >
+                    <div className={`border rounded bg-[#141618] w-full h-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'FontanaEngine' ? 'border-emerald-400 ring-2 ring-emerald-400/50 scale-[1.01] shadow-[0_0_30px_rgba(52,211,153,0.4)]' : 'border-[#2A2D30]'}`}>
+                      <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                        <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase">VII. Fontana Dynamic Mesh flow Engine</span>
+                        <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                      </div>
+                      <div className="h-[480px]">
+                        <FontanaEngine
+                          nodes={nodes}
+                          synapses={synapses}
+                          packets={packets}
+                          selectedNodeId={selectedNodeId}
+                          onSelectNode={handleSelectNode}
+                          nodeReflections={nodeReflections}
+                          onDispatchPacket={handleDispatchPacket}
+                          onApplyGriefSubsidy={handleApplyGriefSubsidy}
+                          onAddNode={handleAddNode}
+                          onUpdateNode={handleUpdateNode}
+                          onTriggerPeerReflection={handleTriggerPeerReflection}
+                          slayerDtActive={slayerDtActive}
+                          onToggleSlayerDtActive={handleToggleSlayerDtActive}
+                        />
+                      </div>
                     </div>
-                    <div className="h-[480px]">
-                      <FontanaEngine
-                        nodes={nodes}
-                        synapses={synapses}
-                        packets={packets}
-                        selectedNodeId={selectedNodeId}
-                        onSelectNode={handleSelectNode}
-                        nodeReflections={nodeReflections}
-                        onDispatchPacket={handleDispatchPacket}
-                        onApplyGriefSubsidy={handleApplyGriefSubsidy}
-                        onAddNode={handleAddNode}
-                        onUpdateNode={handleUpdateNode}
-                        onTriggerPeerReflection={handleTriggerPeerReflection}
-                        slayerDtActive={slayerDtActive}
-                        onToggleSlayerDtActive={handleToggleSlayerDtActive}
-                      />
-                    </div>
-                  </div>
+                  </UIAnnotationWrapper>
 
                   {/* Panel 8: Covalent Language Tutor */}
-                  <div id="panel-covalent-tutor" className={`border rounded bg-[#141618] overflow-hidden flex flex-col mt-4 transition-all duration-500 ${highlightedPanelId === 'CovalentTutor' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.01] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
-                    <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                      <span className="text-[10px] font-mono font-bold text-[#00F0FF] uppercase">VIII. Covalent Language Tutor</span>
-                      <BookOpen className="w-3.5 h-3.5 text-[#00F0FF]" />
+                  <UIAnnotationWrapper
+                    id="panel-covalent-tutor"
+                    title="VIII. Covalent Language Tutor"
+                    conceptId="covalent_tutor_intel"
+                    covalentTerm="Topological Glyph Transliteration"
+                    usage="An interactive translation assistant that helps operators decode standard English instructions into geometric Covalent Glyphs."
+                    actions={[
+                      "Type standard English text inside the translation input to preview its topological glyph.",
+                      "Click dictionary items to view standard definition vectors.",
+                      "Practice multidimensional glyph identification using the interactive vocabulary trainer."
+                    ]}
+                    onLookup={handleLookupInCompendium}
+                    className="mt-4"
+                  >
+                    <div className={`border rounded bg-[#141618] w-full h-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'CovalentTutor' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.01] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
+                      <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
+                        <span className="text-[10px] font-mono font-bold text-[#00F0FF] uppercase">VIII. Covalent Language Tutor</span>
+                        <BookOpen className="w-3.5 h-3.5 text-[#00F0FF]" />
+                      </div>
+                      <div className="p-4">
+                        <CovalentTutor nodes={nodes} synapses={synapses} onAddLog={addTerminalLog} />
+                      </div>
                     </div>
-                    <div className="p-4">
-                      <CovalentTutor nodes={nodes} synapses={synapses} onAddLog={addTerminalLog} />
-                    </div>
-                  </div>
+                  </UIAnnotationWrapper>
                 </div>
               )}
 
@@ -1712,12 +1890,38 @@ export default function App() {
               )}
 
               {adminTab === 'terminal' && (
+                <div className="h-[calc(100vh-4rem)] p-4 flex flex-col">
+                  <UIAnnotationWrapper
+                    id="cli-terminal-panel"
+                    title="Command Shell CLI"
+                    conceptId="cli_direct_overrides"
+                    covalentTerm="Covalent Direct Shell Parser"
+                    usage="Provides low-level CLI access to the hardware registries. Allows executing automated commands and diagnostic overrides directly."
+                    actions={[
+                      "Type custom commands like 'help', 'remediate', 'state' inside the prompt.",
+                      "Use quick tags to trigger preset diagnostic macros instantly.",
+                      "Check active nodes, logs, and state matrices using CLI outputs."
+                    ]}
+                    onLookup={handleLookupInCompendium}
+                    className="h-full w-full"
+                  >
+                    <div className="h-full w-full">
+                      <CliTerminal
+                        lines={terminalLines}
+                        onExecuteCommand={handleExecuteCommand}
+                        nodes={nodes}
+                        melissaModeActive={melissaModeActive}
+                      />
+                    </div>
+                  </UIAnnotationWrapper>
+                </div>
+              )}
+
+              {adminTab === 'rtfm' && (
                 <div className="h-[calc(100vh-4rem)]">
-                  <CliTerminal
-                    lines={terminalLines}
-                    onExecuteCommand={handleExecuteCommand}
-                    nodes={nodes}
-                    melissaModeActive={melissaModeActive}
+                  <CompendiumRtfm
+                    activeConceptId={selectedCompendiumConceptId}
+                    onSelectConcept={(id) => setSelectedCompendiumConceptId(id)}
                   />
                 </div>
               )}

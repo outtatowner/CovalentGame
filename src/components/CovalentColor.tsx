@@ -442,6 +442,14 @@ export default function CovalentColor({
     }
   });
   const [bgMusicPlaying, setBgMusicPlaying] = useState<boolean>(false);
+  const [bgMusicLoopMode, setBgMusicLoopMode] = useState<'loop' | 'remix'>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_bg_music_loop_mode');
+      return saved === 'remix' ? 'remix' : 'loop';
+    } catch {
+      return 'loop';
+    }
+  });
   const [userSongs, setUserSongs] = useState<DBStoredSong[]>([]);
   const [musicUploadError, setMusicUploadError] = useState<string | null>(null);
 
@@ -449,6 +457,8 @@ export default function CovalentColor({
   const bgMusicVolumeRef = useRef<number>(bgMusicVolume);
   const bgMusicTrackRef = useRef<string>(bgMusicTrack);
   const bgMusicPlayingRef = useRef<boolean>(bgMusicPlaying);
+  const bgMusicLoopModeRef = useRef<'loop' | 'remix'>(bgMusicLoopMode);
+  const bgMusicRemixTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load user songs from IndexedDB on mount
   useEffect(() => {
@@ -458,6 +468,87 @@ export default function CovalentColor({
       console.error("Failed to load user background music:", err);
     });
   }, []);
+
+  // AI Remix transition function to slice and speed-shift the selected background music track seamlessly
+  const triggerBgMusicRemixTransition = useCallback(() => {
+    const audio = bgAudioRef.current;
+    if (!audio || audio.paused || bgMusicTrackRef.current === 'procedural') return;
+
+    const duration = audio.duration || 120;
+    // Jump between 10% and 85% of track duration to avoid silent intros/outros
+    const targetTime = Math.random() * (duration * 0.75) + (duration * 0.1);
+
+    // Randomize playback speed slightly for dynamic tempo variations: 0.92x to 1.08x
+    const speed = 0.92 + Math.random() * 0.16;
+
+    onAddLog(`[AI MUSIC REMIXER] Regenerating pattern: slicing channels, adjusting speed to ${speed.toFixed(2)}x...`, "special");
+
+    // Smoothly fade out current track slice
+    const origVolume = bgMusicVolumeRef.current;
+    const steps = 12;
+    let stepCount = 0;
+    
+    const fadeOutInterval = setInterval(() => {
+      if (bgAudioRef.current) {
+        bgAudioRef.current.volume = Math.max(0, bgAudioRef.current.volume - (origVolume / steps));
+      }
+      stepCount++;
+      if (stepCount >= steps) {
+        clearInterval(fadeOutInterval);
+        
+        // At full silence, perform the slice and speed adjust
+        if (bgAudioRef.current) {
+          bgAudioRef.current.currentTime = targetTime;
+          bgAudioRef.current.playbackRate = speed;
+          
+          // Layer a beautiful Solfeggio 528Hz or similar pure tone to mask the transition drop
+          try {
+            const frequencies = [264.00, 316.80, 396.00, 528.00, 639.00];
+            const chosenFreq = frequencies[Math.floor(Math.random() * frequencies.length)];
+            playOrchestratedChime(chosenFreq, {
+              stringsVolume: 0.25,
+              celestaVolume: 0.35,
+              woodwindVolume: 0.15,
+              brassVolume: 0.10,
+              timpaniVolume: 0.15,
+              style: 'chamber'
+            });
+          } catch (e) {
+            console.warn("Chime overlay failed during background remix:", e);
+          }
+
+          onAddLog(`[AI MUSIC REMIXER] Channel transition finalized. Offset: ${Math.floor(targetTime)}s. Beat synchronized.`, "success");
+        }
+
+        // Smoothly fade back in
+        let fadeInCount = 0;
+        const fadeInInterval = setInterval(() => {
+          if (bgAudioRef.current) {
+            bgAudioRef.current.volume = Math.min(origVolume, bgAudioRef.current.volume + (origVolume / steps));
+          }
+          fadeInCount++;
+          if (fadeInCount >= steps) {
+            clearInterval(fadeInInterval);
+            if (bgAudioRef.current) {
+              bgAudioRef.current.volume = origVolume;
+            }
+          }
+        }, 80);
+      }
+    }, 80);
+
+    // Schedule the next transition!
+    if (bgMusicRemixTimeoutRef.current) {
+      clearTimeout(bgMusicRemixTimeoutRef.current);
+    }
+    const nextInterval = 25000 + Math.random() * 25000;
+    bgMusicRemixTimeoutRef.current = setTimeout(() => {
+      if (bgMusicPlayingRef.current && bgMusicLoopModeRef.current === 'remix') {
+        triggerBgMusicRemixTransition();
+      }
+    }, nextInterval);
+
+  }, [onAddLog]);
 
   // Sync state and local storage with refs
   useEffect(() => {
@@ -487,8 +578,39 @@ export default function CovalentColor({
     bgMusicPlayingRef.current = bgMusicPlaying;
   }, [bgMusicPlaying]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_bg_music_loop_mode', bgMusicLoopMode);
+    } catch {}
+    bgMusicLoopModeRef.current = bgMusicLoopMode;
+    if (bgAudioRef.current) {
+      if (bgMusicLoopMode === 'loop') {
+        bgAudioRef.current.loop = true;
+        if (bgMusicRemixTimeoutRef.current) {
+          clearTimeout(bgMusicRemixTimeoutRef.current);
+          bgMusicRemixTimeoutRef.current = null;
+        }
+      } else {
+        bgAudioRef.current.loop = false;
+        if (!bgMusicRemixTimeoutRef.current && bgMusicPlaying && bgMusicTrack !== 'procedural') {
+          const nextInterval = 10000 + Math.random() * 15000;
+          bgMusicRemixTimeoutRef.current = setTimeout(() => {
+            if (bgMusicPlayingRef.current && bgMusicLoopModeRef.current === 'remix') {
+              triggerBgMusicRemixTransition();
+            }
+          }, nextInterval);
+        }
+      }
+    }
+  }, [bgMusicLoopMode, bgMusicPlaying, bgMusicTrack, triggerBgMusicRemixTransition]);
+
   // Master play handler
   const playBackgroundMusic = useCallback(async (trackId: string, shouldPlay: boolean) => {
+    if (bgMusicRemixTimeoutRef.current) {
+      clearTimeout(bgMusicRemixTimeoutRef.current);
+      bgMusicRemixTimeoutRef.current = null;
+    }
+
     if (bgAudioRef.current) {
       bgAudioRef.current.pause();
       bgAudioRef.current.onended = null;
@@ -564,7 +686,7 @@ export default function CovalentColor({
 
     const audio = new Audio();
     audio.src = trackSrc;
-    audio.loop = true;
+    audio.loop = (bgMusicLoopModeRef.current === 'loop');
     audio.volume = bgMusicVolumeRef.current;
     bgAudioRef.current = audio;
 
@@ -574,6 +696,20 @@ export default function CovalentColor({
       await audio.play();
       setBgMusicPlaying(true);
       onAddLog(`[MUSIC ENGINE] Now playing "${trackName}" in background.`, "success");
+
+      // Set up loop mode transitions or callbacks
+      if (bgMusicLoopModeRef.current === 'remix') {
+        // Schedule first remix transition
+        if (bgMusicRemixTimeoutRef.current) {
+          clearTimeout(bgMusicRemixTimeoutRef.current);
+        }
+        const initialRemixTime = 20000 + Math.random() * 20000;
+        bgMusicRemixTimeoutRef.current = setTimeout(() => {
+          if (bgMusicPlayingRef.current && bgMusicLoopModeRef.current === 'remix') {
+            triggerBgMusicRemixTransition();
+          }
+        }, initialRemixTime);
+      }
     } catch (playErr: any) {
       console.warn("Background music autoplay failed or file not found:", playErr);
       onAddLog(`[MUSIC ENGINE] MP3 stream unavailable or corrupt. Activating premium procedural synthesis fallback!`, "info");
@@ -581,12 +717,22 @@ export default function CovalentColor({
       setBgMusicTrack('procedural');
     }
 
+    audio.onended = () => {
+      if (bgMusicLoopModeRef.current === 'remix') {
+        onAddLog(`[AI MUSIC REMIXER] Track natural terminus reached. Regenerating loop sequence...`, "info");
+        triggerBgMusicRemixTransition();
+      } else {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      }
+    };
+
     audio.onerror = () => {
       onAddLog(`[MUSIC ENGINE] Streaming interrupted. Falling back to ambient chimes.`, "error");
       setBgMusicPlaying(false);
       setBgMusicTrack('procedural');
     };
-  }, [userSongs, onAddLog]);
+  }, [userSongs, onAddLog, triggerBgMusicRemixTransition]);
 
   // Handle local song upload/import
   const handleMusicUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -885,6 +1031,9 @@ export default function CovalentColor({
   useEffect(() => {
     return () => {
       playbackTimeoutsRef.current.forEach(clearTimeout);
+      if (bgMusicRemixTimeoutRef.current) {
+        clearTimeout(bgMusicRemixTimeoutRef.current);
+      }
       if (bgAudioRef.current) {
         bgAudioRef.current.pause();
         if (bgAudioRef.current.src.startsWith('blob:')) {
@@ -5899,6 +6048,47 @@ export default function CovalentColor({
                     </button>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* Background Music Loop Mode selection */}
+            {bgMusicEnabled && bgMusicTrack !== 'procedural' && (
+              <div className="space-y-1 bg-[#0A0B0C]/30 border border-[#2A2D30]/30 rounded p-1.5 font-mono">
+                <div className="flex justify-between items-center text-[7.5px] font-bold text-[#888] tracking-wider pb-1">
+                  <span>STREAM TRANSITION ENGINE</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1 bg-[#060708] border border-[#1A1D20] p-0.5 rounded">
+                  <button
+                    onClick={() => {
+                      setBgMusicLoopMode('loop');
+                      onAddLog("[MUSIC DECK] Background channel set to: Exact Loop Mode.", "info");
+                    }}
+                    className={`py-1 text-[7.5px] font-bold rounded uppercase transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                      bgMusicLoopMode === 'loop'
+                        ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30 font-extrabold shadow-[0_0_6px_rgba(245,158,11,0.1)]'
+                        : 'text-[#666] hover:text-[#999]'
+                    }`}
+                    title="Seamlessly loop the exact selected track from end to start"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5 animate-spin-slow" />
+                    <span>Exact Loop</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setBgMusicLoopMode('remix');
+                      onAddLog("[MUSIC DECK] Background channel set to: Infinite AI Remix. The song will now morph endlessly!", "special");
+                    }}
+                    className={`py-1 text-[7.5px] font-bold rounded uppercase transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                      bgMusicLoopMode === 'remix'
+                        ? 'bg-pink-500/15 text-pink-400 border border-pink-500/30 font-extrabold shadow-[0_0_8px_rgba(236,72,153,0.15)]'
+                        : 'text-[#666] hover:text-[#999]'
+                    }`}
+                    title="Dynamically slice, speed-shift and synthesize an infinite, non-repeating song"
+                  >
+                    <Sparkles className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
+                    <span>AI Remix</span>
+                  </button>
+                </div>
               </div>
             )}
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Database } from 'lucide-react';
 import { LambdaNode } from '../types';
 import CovalentIcon from './CovalentIcon';
@@ -23,6 +23,30 @@ export default function SecretumDb({ onAddLog, selectedNode }: SecretumDbProps) 
     5005: 'THALAMIC_BRIDGE_PHASE_SYNC (5 * 7 * 11 * 13)',
     53: '0x6DF0_TAUTOLOGY_INTERRUPT_ACTIVE (1 * 53)'
   };
+
+  const lastSyncedNodeIdRef = useRef<string | null>(null);
+
+  // Auto-synchronize with the Live Simulation Payload selected node
+  useEffect(() => {
+    if (!selectedNode) return;
+    
+    const dim = selectedNode.dimension || 1;
+    let signatureKey = 15;
+    if (dim === 1) signatureKey = 53;
+    else if (dim === 2) signatureKey = 221;
+    else if (dim === 3) signatureKey = 5005;
+    else if (dim === 4) signatureKey = 165;
+    
+    setQueryInput(String(signatureKey));
+    const res = secretumRegistry[signatureKey];
+    setQueryResult(`SUCCESS_MATCH: ${res}`);
+    setResultStatus('success');
+
+    if (lastSyncedNodeIdRef.current !== selectedNode.id) {
+      lastSyncedNodeIdRef.current = selectedNode.id;
+      onAddLog(`[AUTO-SYNC] Connected Secretum Prime Ledger to Live Simulation Payload: '${selectedNode.name}' (Signature Key: ${signatureKey}).`, 'special');
+    }
+  }, [selectedNode, onAddLog]);
 
   const handleSyncWithNode = () => {
     if (!selectedNode) return;
@@ -84,7 +108,13 @@ export default function SecretumDb({ onAddLog, selectedNode }: SecretumDbProps) 
             <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-ping shrink-0" />
             <span className="truncate">{covMode ? "🔗 LINKED:" : "🔗 ATTACHED:"} <strong className="text-amber-500">{selectedNode.name}</strong></span>
           </div>
-          <CovalentIcon conceptKey="Sync Query signature" onClick={handleSyncWithNode} />
+          <div className="flex items-center gap-1.5 text-[#00FF41] text-[8px] font-bold">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+            </span>
+            <span>{covMode ? "AUTO_SYNC" : "AUTO-SYNCED"}</span>
+          </div>
         </div>
       )}
 

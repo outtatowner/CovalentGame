@@ -19,6 +19,22 @@ export default function SiphonCantilever({ onAddLog, systemEntropy, onUpdateEntr
   const [tension, setTension] = useState<number>(0);
   const [compression, setCompression] = useState<number>(0);
 
+  const lastSyncedNodeIdRef = useRef<string | null>(null);
+
+  // Auto-synchronize with the Live Simulation Payload selected node
+  useEffect(() => {
+    if (!selectedNode) return;
+    
+    setCarbonMass(Math.round(selectedNode.mass));
+    const mappedSubsidy = Number((selectedNode.entropy * 4.9 + 0.1).toFixed(4));
+    setGriefSubsidy(mappedSubsidy);
+
+    if (lastSyncedNodeIdRef.current !== selectedNode.id) {
+      lastSyncedNodeIdRef.current = selectedNode.id;
+      onAddLog(`[AUTO-SYNC] Connected Siphon Arch to Live Simulation Payload: '${selectedNode.name}' (Mass: ${Math.round(selectedNode.mass)}kg, Subsidy: ${mappedSubsidy}).`, 'special');
+    }
+  }, [selectedNode, onAddLog]);
+
   const handleSyncWithNode = () => {
     if (!selectedNode) return;
     setCarbonMass(Math.round(selectedNode.mass));
@@ -225,7 +241,13 @@ export default function SiphonCantilever({ onAddLog, systemEntropy, onUpdateEntr
             <span className="w-1.5 h-1.5 bg-[#00FF41] rounded-full animate-ping shrink-0" />
             <span className="truncate">{covMode ? "🔗 LINKED:" : "🔗 ATTACHED:"} <strong className="text-[#00FF41]">{selectedNode.name}</strong></span>
           </div>
-          <CovalentIcon conceptKey="Sync Arch Load" onClick={handleSyncWithNode} />
+          <div className="flex items-center gap-1.5 text-[#00FF41] text-[8px] font-bold">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+            </span>
+            <span>{covMode ? "AUTO_SYNC" : "AUTO-SYNCED"}</span>
+          </div>
         </div>
       )}
 
