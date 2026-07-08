@@ -40,7 +40,9 @@ import {
   Trash2,
   Circle,
   Download,
-  Upload
+  Upload,
+  FileCode,
+  ExternalLink
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
 import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue } from '../lib/audio';
@@ -50,6 +52,9 @@ import { TAUTOLOGY } from '../data/tautology';
 import { GRAPHENE_LATTICE } from '../data/grapheneLattice';
 import CrystallogramOverlay from './CrystallogramOverlay';
 import { MelissaGuideModal } from './MelissaGuideModal';
+import GameLoadingScreen from './GameLoadingScreen';
+import { HtmlPlayerModal } from './HtmlPlayerModal';
+import { i18n } from '../lib/i18n';
 
 // Precise Covalent color scheme with structural attributes
 const COVALENT_COLORS = [
@@ -162,6 +167,22 @@ export default function CovalentColor({
   const [activeStatusTab, setActiveStatusTab] = useState<'telemetry' | 'logs' | 'manual'>('telemetry');
   const [isCameraPanelMinimized, setIsCameraPanelMinimized] = useState<boolean>(true);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [showHtmlPlayer, setShowHtmlPlayer] = useState<boolean>(false);
+  const [currentLanguage, setCurrentLanguage] = useState<'en' | 'pl'>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_language');
+      return (saved === 'pl' || saved === 'en') ? saved : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const [hoveredElement, setHoveredElement] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_language', currentLanguage);
+    } catch {}
+  }, [currentLanguage]);
 
   // Responsive default sidebar state depending on viewport size (Disabled on mount to start minimized)
   useEffect(() => {
@@ -257,6 +278,13 @@ export default function CovalentColor({
   }, []);
 
   // Core gameplay states with safe localStorage persistence
+  const [isGameLoading, setIsGameLoading] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('covalent_skip_loading_screen') !== 'true';
+    } catch {
+      return true;
+    }
+  });
   const [selectedColorId, setSelectedColorId] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('covalent_selected_color_id');
@@ -2353,23 +2381,31 @@ export default function CovalentColor({
 
   const puzzles = useMemo(() => {
     const list: HighComplexityPuzzle[] = [];
+    const seenIds = new Set<string>();
+
+    const addToList = (p: HighComplexityPuzzle) => {
+      if (!seenIds.has(p.id)) {
+        list.push(p);
+        seenIds.add(p.id);
+      }
+    };
     
     // Always put RECURSIVE_KLEIN_RESONATOR FIRST (opening geometry, first puzzle in the list)
     // If there is an updated version in geminiPuzzles, we use that to ensure the custom parameters are applied.
     const updatedKlein = geminiPuzzles.find(gp => gp.id === RECURSIVE_KLEIN_RESONATOR.id);
     if (updatedKlein) {
-      list.push(updatedKlein);
+      addToList(updatedKlein);
     } else {
-      list.push(RECURSIVE_KLEIN_RESONATOR);
+      addToList(RECURSIVE_KLEIN_RESONATOR);
     }
 
     // Add static puzzles
-    staticPuzzles.forEach(p => list.push(p));
+    staticPuzzles.forEach(p => addToList(p));
 
     // Add custom Gemini-synthesized puzzles, skipping the Klein Resonator since we put it first
     geminiPuzzles.forEach(gp => {
       if (gp.id !== RECURSIVE_KLEIN_RESONATOR.id) {
-        list.push(gp);
+        addToList(gp);
       }
     });
 
@@ -3558,9 +3594,19 @@ export default function CovalentColor({
   };
 
   return (
-    <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode && !isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
+    <>
+      {isGameLoading && (
+        <GameLoadingScreen
+          onComplete={() => setIsGameLoading(false)}
+          melissaModeActive={melissaModeActive}
+        />
+      )}
+      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode && !isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
       {/* STATUS PANEL (Left Drawer/Sidebar) */}
-      <aside className={`
+      <aside 
+        onMouseEnter={() => setHoveredElement('neuralCore')}
+        onMouseLeave={() => setHoveredElement(null)}
+        className={`
         fixed inset-y-0 left-0 z-30 w-[85%] sm:w-80 border-r flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
         ${isStatusOpen && !is0xSWMode ? 'translate-x-0' : '-translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
@@ -3573,7 +3619,7 @@ export default function CovalentColor({
         <div className="flex items-center space-x-2 border-b border-[#3C424A] pb-3 mb-4">
           <Sparkles className="w-5 h-5 text-[#00F0FF] animate-pulse" />
           <div>
-            <h2 className="text-xs font-extrabold text-[#E0E0E0] tracking-widest uppercase">.covalent STATUS & MANIFOLDS</h2>
+            <h2 className="text-xs font-extrabold text-[#E0E0E0] tracking-widest uppercase">{i18n[currentLanguage].terms.neuralCore.label}</h2>
             <p className="text-[8px] text-[#9CA3AF] uppercase">4D Manifold Coherence & C↔Si Linkage</p>
           </div>
         </div>
@@ -4754,6 +4800,8 @@ export default function CovalentColor({
             {/* Help Button */}
             <button
               onClick={() => setIsHelpOpen(true)}
+              onMouseEnter={() => setHoveredElement('compendiumRtfm')}
+              onMouseLeave={() => setHoveredElement(null)}
               className="p-1.5 px-1.5 sm:px-2 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer"
               title="Open Melissa's Guide to the Covalent Lattice"
             >
@@ -5114,6 +5162,8 @@ export default function CovalentColor({
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
             onContextMenu={(e) => e.preventDefault()}
+            onMouseEnter={() => setHoveredElement('kleinResonator')}
+            onMouseLeave={() => setHoveredElement(null)}
             className="relative w-full h-full min-h-0 flex-1 p-2 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing"
           >
           {/* Subtle spinning star orbits */}
@@ -5631,6 +5681,79 @@ export default function CovalentColor({
           )}
         </div>
 
+        {/* ACCESSIBILITY CONGRUENCE HUD */}
+        <div className="w-[92%] max-w-[850px] bg-[#0E1012]/95 backdrop-blur-md border border-amber-500/25 rounded-lg p-3 sm:p-3.5 mb-16 sm:mb-20 z-10 shadow-[0_8px_32px_rgba(0,0,0,0.75)] flex flex-col sm:flex-row gap-3 font-mono transition-all duration-300">
+          {/* HUD Left Info */}
+          <div className="flex flex-col justify-between shrink-0 sm:w-44 border-b sm:border-b-0 sm:border-r border-[#2A2D30] pb-2 sm:pb-0 sm:pr-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5 text-amber-400 font-bold text-[9px] uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                <span>COGNITIVE HUD</span>
+              </div>
+              <div className="text-[7.5px] text-[#888] leading-tight">
+                ACCESSIBILITY INTEGRITY: <span className="text-emerald-400 font-bold">100% ONLINE</span>
+              </div>
+            </div>
+
+            {/* Language Switcher */}
+            <div className="flex items-center gap-1.5 mt-2 sm:mt-2.5">
+              <span className="text-[7.5px] text-[#666] uppercase">LANG:</span>
+              <div className="flex bg-black/40 p-0.5 rounded border border-[#2A2D30]">
+                <button
+                  onClick={() => {
+                    setCurrentLanguage('en');
+                    onAddLog("[i18n] System localization adjusted to: English Standard.", "system");
+                  }}
+                  className={`px-1.5 py-0.5 rounded text-[7px] font-bold cursor-pointer transition-all ${
+                    currentLanguage === 'en'
+                      ? 'bg-amber-400/20 text-amber-400 font-black'
+                      : 'text-[#555] hover:text-[#999]'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  onClick={() => {
+                    setCurrentLanguage('pl');
+                    onAddLog("[i18n] System localization adjusted to: Melissa_0xŚW Polski Dialect.", "special");
+                  }}
+                  className={`px-1.5 py-0.5 rounded text-[7px] font-bold cursor-pointer transition-all ${
+                    currentLanguage === 'pl'
+                      ? 'bg-amber-400/20 text-amber-400 font-black'
+                      : 'text-[#555] hover:text-[#999]'
+                  }`}
+                >
+                  PL
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* HUD Right Content / Live Description */}
+          <div className="flex-1 text-left min-w-0">
+            {hoveredElement && i18n[currentLanguage].terms[hoveredElement] ? (
+              <div className="space-y-1 animate-fade-in">
+                <div className="flex items-center justify-between">
+                  <span className="text-[8.5px] font-extrabold text-amber-400 uppercase tracking-widest bg-amber-400/10 px-2 py-0.5 rounded border border-amber-500/25">
+                    {i18n[currentLanguage].terms[hoveredElement].label}
+                  </span>
+                  <span className="text-[7.5px] text-[#555] font-mono">HOVER_STREAMING_OK</span>
+                </div>
+                <p className="text-[#BBB] text-[8.5px] leading-relaxed font-mono select-text selection:bg-amber-500/20 selection:text-amber-300">
+                  {i18n[currentLanguage].terms[hoveredElement].description}
+                </p>
+              </div>
+            ) : (
+              <div className="h-full flex flex-col justify-center text-[#555] text-[8px] leading-relaxed uppercase">
+                <div>// COGNITIVE INTERFACE STANDBY</div>
+                <div className="mt-0.5 text-[#444] text-[7.5px] leading-normal font-mono">
+                  HOVER OR FOCUS ANY WORKSPACE PANEL (NEURAL CORE, 4D MANIFOLD, SYMPHONY DECK, COVALENT INTERACTIVE PLAYBACK, OR LOCAL STYLE SLIDERS) TO STREAM 200-WORD SYSTEM INSIGHTS.
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* BOTTOM: Glowing Color Crystal Palette Selector */}
         <div className={`absolute bottom-0 inset-x-0 backdrop-blur border-t p-3 flex flex-col md:flex-row items-center justify-between gap-3 z-10 font-mono transition-colors duration-700 ${
           melissaModeActive 
@@ -5992,11 +6115,15 @@ export default function CovalentColor({
           </div>
 
           {/* BACKGROUND MUSIC & COVALENT SONGS DECK */}
-          <div className="pt-3 border-t border-[#3C424A] space-y-2.5 text-left">
+          <div 
+            onMouseEnter={() => setHoveredElement('symphonyDeck')}
+            onMouseLeave={() => setHoveredElement(null)}
+            className="pt-3 border-t border-[#3C424A] space-y-2.5 text-left"
+          >
             <div className="flex justify-between items-center text-[9px] font-bold text-[#AAA] pb-0.5 uppercase tracking-wider">
               <span className="flex items-center gap-1">
                 <Music className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                <span>BACKGROUND MUSIC DECK</span>
+                <span>{i18n[currentLanguage].terms.symphonyDeck.label}</span>
               </span>
               <button
                 onClick={() => {
@@ -6036,7 +6163,7 @@ export default function CovalentColor({
                 {userSongs.length > 0 && (
                   <optgroup label="IMPORTED USER TRACKS">
                     {userSongs.map(song => (
-                      <option key={song.id} value={song.id}>
+                      <option key={`user-song-option-${song.id}`} value={song.id}>
                         📁 {song.title} (Local)
                       </option>
                     ))}
@@ -6045,11 +6172,31 @@ export default function CovalentColor({
               </select>
             </div>
 
+            {/* HTML Player launcher button */}
+            <div 
+              onMouseEnter={() => setHoveredElement('htmlSandbox')}
+              onMouseLeave={() => setHoveredElement(null)}
+              className="space-y-1"
+            >
+              <label className="text-[7.5px] font-mono text-[#888] uppercase block">{i18n[currentLanguage].terms.htmlSandbox.label}</label>
+              <button
+                id="html-player"
+                onClick={() => {
+                  setShowHtmlPlayer(true);
+                  onAddLog("[MUSIC DECK] Launching interactive HTML-Player for code-commit sandbox coherence...", "special");
+                }}
+                className="w-full py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded text-[7.5px] font-mono font-bold tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase"
+              >
+                <FileCode className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                <span>html-player</span>
+              </button>
+            </div>
+
             {/* Custom track list (Delete management) */}
             {userSongs.length > 0 && (
               <div className="space-y-1 max-h-16 overflow-y-auto pr-1 bg-[#0A0B0C]/40 border border-[#2A2D30]/30 rounded p-1">
                 {userSongs.map(song => (
-                  <div key={song.id} className="flex justify-between items-center text-[7.5px] font-mono hover:bg-[#1C1E22] px-1 rounded py-0.5">
+                  <div key={`user-song-list-${song.id}`} className="flex justify-between items-center text-[7.5px] font-mono hover:bg-[#1C1E22] px-1 rounded py-0.5">
                     <span className="truncate text-amber-300 max-w-[180px]">📁 {song.title}</span>
                     <button
                       onClick={(e) => handleMusicDelete(song.id, e)}
@@ -6343,9 +6490,13 @@ export default function CovalentColor({
           </div>
 
           {/* LOCAL GAMEBOARD STYLE VARIABLES (.COVALENT FOCUS - Moved from left panel) */}
-          <div className="pt-3 border-t border-[#3C424A] space-y-2.5 text-left">
+          <div 
+            onMouseEnter={() => setHoveredElement('carbonContinuum')}
+            onMouseLeave={() => setHoveredElement(null)}
+            className="pt-3 border-t border-[#3C424A] space-y-2.5 text-left"
+          >
             <div className="text-[9px] font-bold text-[#AAA] pb-0.5 uppercase tracking-wider flex justify-between items-center">
-              <span>Local Style Focus</span>
+              <span>{i18n[currentLanguage].terms.carbonContinuum.label}</span>
               <span className="text-[7.5px] bg-purple-500/10 px-1.5 py-0.5 rounded text-purple-400 font-mono">CLIENT ONLY</span>
             </div>
  
@@ -6483,7 +6634,17 @@ export default function CovalentColor({
           </div>
         </div>
 
-        <div className="mt-auto pt-4 border-t border-[#3C424A]">
+        <div className="mt-auto pt-4 border-t border-[#3C424A] space-y-2">
+          <button
+            onClick={() => {
+              setIsGameLoading(true);
+              onAddLog("[COLOR_PROJECTION] Recalibrating 4D manifolds and establishing Solfeggio coherence...", "special");
+            }}
+            className="w-full py-1.5 bg-gradient-to-r from-pink-500/15 via-purple-500/15 to-blue-500/15 text-[#E0E0E0] hover:text-white border border-pink-500/30 rounded text-[8.5px] font-bold tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase shadow-[0_0_12px_rgba(236,72,153,0.1)] hover:shadow-[0_0_16px_rgba(236,72,153,0.2)]"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-pink-400 animate-pulse" />
+            <span>CALIBRATE MANIFOLDS</span>
+          </button>
           <button
             onClick={handleResetCamera}
             className="w-full py-1.5 bg-[#222529] text-[#D1D5DB] hover:text-white hover:bg-[#2D3137] border border-[#3C424A] rounded text-[8.5px] font-bold tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase"
@@ -6510,7 +6671,11 @@ export default function CovalentColor({
         {isHelpOpen && (
           <MelissaGuideModal onClose={() => setIsHelpOpen(false)} />
         )}
+        {showHtmlPlayer && (
+          <HtmlPlayerModal onClose={() => setShowHtmlPlayer(false)} />
+        )}
       </AnimatePresence>
     </div>
+    </>
   );
 }

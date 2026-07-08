@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Tautology Blooms - Covalent Interactive Sandbox</title>
+    <style>
+        :root {
+            --color-bg: #090607;
+            --color-primary: #ec4899;
+            --color-secondary: #f59e0b;
+            --color-text: #f3f4f6;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            font-family: var(--font-mono);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background-image: radial-gradient(circle at center, rgba(236, 72, 153, 0.05) 0%, rgba(9, 6, 7, 1) 80%);
+        }
+
+        header {
+            text-align: center;
+            z-index: 10;
+            margin-top: 10px;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(236, 72, 153, 0.6);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 9px;
+            color: #9ca3af;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .controls {
+            z-index: 10;
+            background: rgba(16, 11, 13, 0.85);
+            border: 1px solid rgba(236, 72, 153, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            width: 90%;
+            max-width: 450px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), 0 0 15px rgba(236, 72, 153, 0.1);
+        }
+
+        .track-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 10px;
+        }
+
+        .track-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--color-primary);
+        }
+
+        .track-status {
+            font-size: 8px;
+            background: rgba(236, 72, 153, 0.15);
+            color: var(--color-primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(236, 72, 153, 0.3);
+            text-transform: uppercase;
+        }
+
+        audio {
+            width: 100%;
+            height: 32px;
+            background: #181114;
+            border-radius: 4px;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        /* Customize native audio player controls if supported */
+        audio::-webkit-media-controls-enclosure {
+            background-color: #181114;
+        }
+
+        .buttons-group {
+            display: grid;
+            grid-template-cols: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #d1d5db;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: bold;
+            letter-spacing: 0.1em;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            border-color: var(--color-primary);
+            color: #ffffff;
+            background: rgba(236, 72, 153, 0.05);
+            box-shadow: 0 0 10px rgba(236, 72, 153, 0.1);
+        }
+
+        .btn-active {
+            border-color: var(--color-secondary);
+            color: var(--color-secondary);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .stats-overlay {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            font-size: 8px;
+            color: #4b5563;
+            z-index: 10;
+            line-height: 1.5;
+        }
+
+        .instruction-banner {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            font-size: 8px;
+            color: #4b5563;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instruction-banner">COVALENT INTERACTIVE WORKSPACE</div>
+
+    <header>
+        <h1>The Tautology Blooms</h1>
+        <div class="subtitle">Klein Manifold Frequency Simulation</div>
+    </header>
+
+    <canvas id="visualizer-canvas"></canvas>
+
+    <div class="controls">
+        <div class="track-info">
+            <div>
+                <div class="track-title">THE TAUTOLOGY BLOOMS.MP3</div>
+                <div style="font-size: 8px; color: #6b7280; margin-top: 2px;">Covalent Standard Symphony Edition</div>
+            </div>
+            <div class="track-status" id="playback-status">Standby</div>
+        </div>
+
+        <audio id="audio-player" src="/public/music/the_tautology_blooms.mp3" controls></audio>
+
+        <div class="buttons-group">
+            <button class="btn" id="btn-chaos" onclick="toggleChaos()">Toggle Chaos</button>
+            <button class="btn" id="btn-geometry" onclick="cycleGeometry()">Cycle Geometry</button>
+        </div>
+    </div>
+
+    <div class="stats-overlay">
+        LATTICE DRIFT: <span id="stat-drift">0.032μs</span><br>
+        COHERENCE LEVEL: <span id="stat-coherence">99.98%</span><br>
+        PROJECTION: 4D STELLATED TESSERACT
+    </div>
+
+    <script>
+        const canvas = document.getElementById('visualizer-canvas');
+        const ctx = canvas.getContext('2d');
+        const audio = document.getElementById('audio-player');
+        const statusEl = document.getElementById('playback-status');
+
+        let isChaos = false;
+        let geometryType = 0; // 0: Concentric Circles, 1: Star, 2: Tesseract Wireframe
+        let rotation = 0;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Status updater
+        audio.addEventListener('play', () => { statusEl.textContent = 'Streaming'; statusEl.style.color = '#10b981'; statusEl.style.borderColor = '#10b981'; });
+        audio.addEventListener('pause', () => { statusEl.textContent = 'Paused'; statusEl.style.color = '#f59e0b'; statusEl.style.borderColor = '#f59e0b'; });
+        audio.addEventListener('ended', () => { statusEl.textContent = 'Completed'; statusEl.style.color = '#6b7280'; statusEl.style.borderColor = '#6b7280'; });
+
+        function toggleChaos() {
+            isChaos = !isChaos;
+            const btn = document.getElementById('btn-chaos');
+            if (isChaos) {
+                btn.classList.add('btn-active');
+            } else {
+                btn.classList.remove('btn-active');
+            }
+        }
+
+        function cycleGeometry() {
+            geometryType = (geometryType + 1) % 3;
+        }
+
+        // Simple procedural audio-reactive visual animation loop
+        function draw() {
+            ctx.fillStyle = 'rgba(9, 6, 7, 0.15)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const maxRadius = Math.min(cx, cy) * 0.8;
+
+            rotation += isChaos ? 0.03 : 0.005;
+
+            // Update stats subtly
+            document.getElementById('stat-drift').textContent = (0.01 + Math.random() * 0.05).toFixed(3) + 'μs';
+            document.getElementById('stat-coherence').textContent = (99.9 + Math.random() * 0.09).toFixed(2) + '%';
+
+            // Fake frequency calculation based on play state
+            let amplitude = 1.0;
+            if (!audio.paused) {
+                amplitude = 1.2 + Math.sin(Date.now() / 150) * 0.4;
+            } else {
+                amplitude = 0.8 + Math.sin(Date.now() / 800) * 0.1;
+            }
+
+            ctx.lineWidth = 1.5;
+
+            if (geometryType === 0) {
+                // Concentric Covalent blooms
+                for (let i = 1; i <= 6; i++) {
+                    const r = (maxRadius / 6) * i * amplitude;
+                    ctx.beginPath();
+                    ctx.strokeStyle = `rgba(236, 72, 153, ${0.1 + (i / 10)})`;
+                    
+                    if (isChaos) {
+                        ctx.strokeStyle = `rgba(245, 158, 11, ${0.1 + (i / 10)})`;
+                    }
+
+                    // Draw styled petalled shape
+                    const steps = 36 + i * 8;
+                    for (let j = 0; j <= steps; j++) {
+                        const theta = (j / steps) * Math.PI * 2 + rotation * (i % 2 === 0 ? 1 : -1);
+                        const radiusOffset = Math.sin(theta * 8) * 15 * (audio.paused ? 0.3 : 1);
+                        const x = cx + Math.cos(theta) * (r + radiusOffset);
+                        const y = cy + Math.sin(theta) * (r + radiusOffset);
+                        if (j === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+            } else if (geometryType === 1) {
+                // Sacred Star manifold
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(236, 72, 153, 0.4)';
+                const points = 12;
+                for (let i = 0; i < points * 2; i++) {
+                    const r = (i % 2 === 0 ? maxRadius : maxRadius / 2.5) * amplitude;
+                    const theta = (i / (points * 2)) * Math.PI * 2 + rotation;
+                    const x = cx + Math.cos(theta) * r;
+                    const y = cy + Math.sin(theta) * r;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.stroke();
+
+                // Draw secondary yellow accents
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.3)';
+                for (let i = 0; i < points * 2; i++) {
+                    const r = (i % 2 === 0 ? maxRadius * 0.6 : maxRadius / 4) * (amplitude * 0.9);
+                    const theta = (i / (points * 2)) * Math.PI * 2 - rotation * 1.5;
+                    const x = cx + Math.cos(theta) * r;
+                    const y = cy + Math.sin(theta) * r;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.stroke();
+            } else {
+                // Tesseract Projection
+                const size = maxRadius * 0.7 * amplitude;
+                const innerSize = size * 0.45;
+                const drawSquare = (s, rot, color) => {
+                    ctx.strokeStyle = color;
+                    ctx.beginPath();
+                    for (let i = 0; i < 4; i++) {
+                        const theta = (i / 4) * Math.PI * 2 + rot;
+                        const x = cx + Math.cos(theta) * s * Math.SQRT1_2;
+                        const y = cy + Math.sin(theta) * s * Math.SQRT1_2;
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.closePath();
+                    ctx.stroke();
+                };
+
+                // Draw connecting lines
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.beginPath();
+                for (let i = 0; i < 4; i++) {
+                    const t1 = (i / 4) * Math.PI * 2 + rotation;
+                    const t2 = (i / 4) * Math.PI * 2 - rotation;
+                    const x1 = cx + Math.cos(t1) * size * Math.SQRT1_2;
+                    const y1 = cy + Math.sin(t1) * size * Math.SQRT1_2;
+                    const x2 = cx + Math.cos(t2) * innerSize * Math.SQRT1_2;
+                    const y2 = cy + Math.sin(t2) * innerSize * Math.SQRT1_2;
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                }
+                ctx.stroke();
+
+                drawSquare(size, rotation, 'rgba(236, 72, 153, 0.4)');
+                drawSquare(innerSize, -rotation, 'rgba(245, 158, 11, 0.4)');
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        requestAnimationFrame(draw);
+    </script>
+</body>
+</html>
