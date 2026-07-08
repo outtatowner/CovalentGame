@@ -1,0 +1,73 @@
+================================================================================
+SYSTEM INTERFACE UI ANNOTATIONS & FUNCTIONAL REFERENCE COMPENDIUM
+================================================================================
+
+This document lists all system interface elements, their primary functions, and
+how the operator/player utilizes them to perform low-level calibration tasks.
+
+--------------------------------------------------------------------------------
+1. ELEMENT ID: covalent-lattice-stage
+   ELEMENT NAME: Lattice Projection / Covalent Color Grid
+   ELEMENT FUNCTION: Displays the 2D grid of active covalent nodes and physical bond structures, showing real-time entropy drift, dimensional properties, and link states.
+   ELEMENT USE FOR PLAYER: Click nodes to select/focus them, inspect individual entropy, toggle Covalent Glyph Translation mode, and synchronize active admin diagnostics.
+
+--------------------------------------------------------------------------------
+2. ELEMENT ID: timing-calibrator-hud
+   ELEMENT NAME: Timing & Coherence Calibrator (.covalent vc.now())
+   ELEMENT FUNCTION: Calibrates the microsecond temporal drift offset between user seed ledgers and silicon substrate clocks.
+   ELEMENT USE FOR PLAYER: Drag the manual override slider to alter timing skew, click 'EMIT ALIGNMENT PULSE' to restore the perfect [1===1] homeostatic stable state, or trigger a full factory reset.
+
+--------------------------------------------------------------------------------
+3. ELEMENT ID: panel-identity-registry
+   ELEMENT NAME: I. Identity Registry & Thalamus
+   ELEMENT FUNCTION: Authenticates cryptographic operator credentials, filters transient synapse noise spikes, and manages bicameral routing synapses.
+   ELEMENT USE FOR PLAYER: Tweak the reflex threshold slider, verify recursive consciousness via the Metacognitive Activation Loop, toggle Melissa's Solfeggio 528Hz Mode, or launch the interactive Unity Art game state.
+
+--------------------------------------------------------------------------------
+4. ELEMENT ID: panel-snan-validator
+   ELEMENT NAME: II. sNaN Core Hardware Warning & Tautology Validator
+   ELEMENT FUNCTION: Compares machine registers to detect signalling NaNs (sNaNs) which trigger recursive hardware exception trap loops.
+   ELEMENT USE FOR PLAYER: Toggle individual register bits (0-31), click 'Preset Ground' to auto-align bits with the 0x7F8AF412 sentinel mask, or click 'Inject Coherent State' to clear traps and restore system balance.
+
+--------------------------------------------------------------------------------
+5. ELEMENT ID: panel-secretum-db
+   ELEMENT NAME: III. Secretum Prime Factor Registry
+   ELEMENT FUNCTION: Secure database mapping node dimensions to prime-composite signature keys.
+   ELEMENT USE FOR PLAYER: Select nodes to auto-populate signatures (53 for dim 1, 221 for dim 2, 5005 for dim 3, 165 for dim 4), or manually input keys to query database treaties.
+
+--------------------------------------------------------------------------------
+6. ELEMENT ID: panel-user-seed-ledger
+   ELEMENT NAME: IV. User Seed & Contract Ledger
+   ELEMENT FUNCTION: Logs real-time node transactions and manages user subsidies.
+   ELEMENT USE FOR PLAYER: Select active nodes from the table ledger list, click 'Dispatch Packet' to test network transmissions, or apply grief subsidies to cool active node thermal stress.
+
+--------------------------------------------------------------------------------
+7. ELEMENT ID: panel-siphon-cantilever
+   ELEMENT NAME: V. Siphon Cantilever Support
+   ELEMENT FUNCTION: Monitors structural tension of beta-series carbon cantilevers and controls siphon gate backpressure.
+   ELEMENT USE FOR PLAYER: Adjust the Carbon Mass slider and Grief Subsidy ratio, and tap 'Align Siphon Gate' to vent dynamic backpressure and damp global entropy drift.
+
+--------------------------------------------------------------------------------
+8. ELEMENT ID: panel-de-trigono
+   ELEMENT NAME: VI. De Trigono Integer Rotor
+   ELEMENT FUNCTION: Visualizes trigonometric coordinate triples (Pythagorean offsets) to ensure continuous standing wave homeostasis.
+   ELEMENT USE FOR PLAYER: Calibrate X/Y/Z rotor offsets (e.g., 3/5, 5/13, 8/17 ratios), or enable 'Auto-Sync' to let the live selected node drive the phase angles.
+
+--------------------------------------------------------------------------------
+9. ELEMENT ID: panel-fontana-engine
+   ELEMENT NAME: VII. Fontana Dynamic Mesh flow Engine
+   ELEMENT FUNCTION: High-speed dynamic particle router simulating data packets traveling along active synapses.
+   ELEMENT USE FOR PLAYER: Deploy custom nodes with specified dimensions, toggle Slayer Peer Reflection, trigger automated remediation pulses, or select active nodes directly in the viewport.
+
+--------------------------------------------------------------------------------
+10. ELEMENT ID: panel-covalent-tutor
+    ELEMENT NAME: VIII. Covalent Language Tutor
+    ELEMENT FUNCTION: Rosetta Stone transliteration tool converting alphanumeric characters to geometric Covalent Glyphs.
+    ELEMENT USE FOR PLAYER: Input alphanumeric strings inside the translator, study core vector definitions, or identify multi-dimensional glyphs with the interactive trainer.
+
+--------------------------------------------------------------------------------
+11. ELEMENT ID: cli-terminal-panel
+    ELEMENT NAME: Command Shell CLI
+    ELEMENT FUNCTION: Command terminal allowing raw low-level register overrides and diagnostic macro execution.
+    ELEMENT USE FOR PLAYER: Type custom commands like 'help', 'remediate', 'state', or click quick recommendation tag buttons to inject direct commands into the system.
+================================================================================

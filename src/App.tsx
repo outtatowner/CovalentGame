@@ -87,6 +87,7 @@ const generateCovalentGameNodes = (): LambdaNode[] => {
 
 export default function App() {
   const [isGameMode, setIsGameMode] = useState<boolean>(true);
+  const [isScreenMode, setIsScreenMode] = useState<boolean>(false);
   const [covMode, setCovMode] = useState<boolean>(false); // EN default
   const [adminTab, setAdminTab] = useState<string>('dashboard');
   const [selectedCompendiumConceptId, setSelectedCompendiumConceptId] = useState<string | null>(null);
@@ -936,16 +937,18 @@ export default function App() {
               <h1 className="text-xs sm:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1.5">
                 .covalent <span className={`text-[10px] px-1.5 py-0.5 rounded border transition-all duration-500 ${
                   isGameMode 
-                    ? melissaModeActive
+                    ? isScreenMode
                       ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
-                      : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20'
+                      : melissaModeActive
+                        ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
+                        : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20'
                     : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
                 }`}>
-                  {isGameMode ? "GAME ACTIVE" : "ADMIN PORTAL"}
+                  {isGameMode ? (isScreenMode ? "SCREEN ACTIVE" : "GAME ACTIVE") : "ADMIN PORTAL"}
                 </span>
               </h1>
               <p className="text-[7px] sm:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden xs:block">
-                {isGameMode ? "4D Projection Manifold & Cohomeostasis Suite" : "Architect System Controls & Top-Level Dashboard"}
+                {isGameMode ? (isScreenMode ? "Distraction-Free Mobile Game Workspace" : "4D Projection Manifold & Cohomeostasis Suite") : "Architect System Controls & Top-Level Dashboard"}
               </p>
             </div>
           </div>
@@ -972,9 +975,28 @@ export default function App() {
               melissaModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
             }`}>
               <button
-                onClick={() => setIsGameMode(true)}
-                className={`px-3 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                  isGameMode 
+                onClick={() => {
+                  setIsGameMode(true);
+                  setIsScreenMode(true);
+                  setMelissaModeActive(true); // Default to the cozy 0xŚW layout
+                }}
+                className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  isGameMode && isScreenMode
+                    ? melissaModeActive
+                      ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
+                      : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
+                    : 'text-[#9CA3AF] hover:text-white'
+                }`}
+              >
+                📱 SCREEN
+              </button>
+              <button
+                onClick={() => {
+                  setIsGameMode(true);
+                  setIsScreenMode(false);
+                }}
+                className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  isGameMode && !isScreenMode
                     ? melissaModeActive
                       ? 'bg-pink-500 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
                       : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
@@ -984,8 +1006,11 @@ export default function App() {
                 🕹️ GAME
               </button>
               <button
-                onClick={() => setIsGameMode(false)}
-                className={`px-3 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                onClick={() => {
+                  setIsGameMode(false);
+                  setIsScreenMode(false);
+                }}
+                className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   !isGameMode 
                     ? 'bg-amber-500 text-[#141618] shadow-[0_0_10px_rgba(245,158,11,0.3)] font-extrabold' 
                     : 'text-[#9CA3AF] hover:text-white'
@@ -1038,7 +1063,7 @@ export default function App() {
             <span className="text-[#9CA3AF] text-[8px] uppercase">Console State</span>
             <span className={`font-extrabold flex items-center gap-1 transition-colors duration-500 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
               <span className={`w-1.5 h-1.5 rounded-full animate-ping ${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></span>
-              {isGameMode ? "GAME" : "ADMIN"}
+              {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
             </span>
           </div>
         </div>
@@ -1061,21 +1086,22 @@ export default function App() {
             onSelectNode={handleSelectNode}
             melissaModeActive={melissaModeActive}
             onToggleMelissaMode={setMelissaModeActive}
+            isScreenMode={isScreenMode}
           />
         </div>
       ) : (
         /* COVALENT ARCHITECT ADMIN PORTAL */
-        <div className={`flex-1 flex overflow-hidden transition-colors duration-500 relative ${
+        <div className={`flex-1 flex flex-col md:flex-row overflow-hidden transition-colors duration-500 relative ${
           melissaModeActive ? 'bg-[#0B090A]' : 'bg-[#0C0D0E]'
         }`}>
           
           {/* Admin Left Sidebar */}
-          <aside className={`w-64 border-r flex flex-col shrink-0 transition-colors duration-500 ${
+          <aside className={`w-full md:w-64 border-b md:border-b-0 md:border-r flex flex-col md:flex-col shrink-0 transition-colors duration-500 ${
             melissaModeActive 
               ? 'border-pink-950/40 bg-[#120E10]' 
               : 'border-[#2A2D30] bg-[#101214]'
           }`}>
-            <div className={`p-4 border-b transition-colors duration-500 ${
+            <div className={`hidden md:block p-4 border-b transition-colors duration-500 ${
               melissaModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
             }`}>
               <div className="flex items-center space-x-2">
@@ -1086,10 +1112,10 @@ export default function App() {
             </div>
  
             {/* Navigation Tabs */}
-            <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
+            <nav className="p-2 flex flex-row md:flex-col gap-1 md:space-y-1 overflow-x-auto md:overflow-y-auto scrollbar-none shrink-0 md:flex-1">
               <button
                 onClick={() => setAdminTab('dashboard')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'dashboard' 
                     ? melissaModeActive 
                       ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
@@ -1105,7 +1131,7 @@ export default function App() {
  
               <button
                 onClick={() => setAdminTab('lattice')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'lattice' 
                     ? melissaModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
@@ -1121,7 +1147,7 @@ export default function App() {
  
               <button
                 onClick={() => setAdminTab('projection')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'projection' 
                     ? melissaModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
@@ -1137,7 +1163,7 @@ export default function App() {
  
               <button
                 onClick={() => setAdminTab('carbon')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'carbon' 
                     ? 'bg-[#E07A5F]/10 text-[#E07A5F] border border-[#E07A5F]/30 font-black' 
                     : melissaModeActive
@@ -1151,7 +1177,7 @@ export default function App() {
  
               <button
                 onClick={() => setAdminTab('wasm')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'wasm' 
                     ? melissaModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
@@ -1167,7 +1193,7 @@ export default function App() {
  
               <button
                 onClick={() => setAdminTab('terminal')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'terminal' 
                     ? melissaModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
@@ -1180,10 +1206,10 @@ export default function App() {
                 <Terminal className="w-3.5 h-3.5" />
                 <span>🐚 Command Shell CLI</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('rtfm')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'rtfm' 
                     ? melissaModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
@@ -1196,10 +1222,10 @@ export default function App() {
                 <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
                 <span>📖 RTFM&lt;-&gt;RTFM===1</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('benchmark')}
-                className={`w-full text-left px-3 py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer ${
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'benchmark' 
                     ? melissaModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
@@ -1215,7 +1241,7 @@ export default function App() {
             </nav>
  
             {/* Quick launch back to game */}
-            <div className={`p-3 border-t transition-colors duration-500 ${
+            <div className={`hidden md:block p-3 border-t transition-colors duration-500 ${
               melissaModeActive ? 'border-pink-950/30 bg-[#0F0A0C]' : 'border-[#2A2D30] bg-[#0A0B0D]'
             }`}>
               <button

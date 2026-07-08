@@ -125,6 +125,7 @@ interface CovalentColorProps {
   onSelectNode?: (nodeId: string | null) => void;
   melissaModeActive?: boolean;
   onToggleMelissaMode?: (active: boolean) => void;
+  isScreenMode?: boolean;
 }
 
 export default function CovalentColor({
@@ -139,7 +140,8 @@ export default function CovalentColor({
   selectedNodeId = null,
   onSelectNode,
   melissaModeActive: propMelissaModeActive,
-  onToggleMelissaMode
+  onToggleMelissaMode,
+  isScreenMode = false
 }: CovalentColorProps) {
   
   // Load TAUTOLOGY on mount
@@ -931,6 +933,10 @@ export default function CovalentColor({
 
   const [is0xSWMode, setIs0xSWMode] = useState<boolean>(false);
   const [continuousRotation, setContinuousRotation] = useState({ x: 0, y: 0, z: 0 });
+
+  useEffect(() => {
+    setIs0xSWMode(isScreenMode);
+  }, [isScreenMode]);
 
   // --- 0xŚW COVALENT LATTICE SEQUENCER STATES & REFS ---
   interface MusicNoteEvent {
@@ -3302,6 +3308,12 @@ export default function CovalentColor({
       const targetSegment = actPuzzle.segments.find((s: any) => !colSegs[s.id]);
       
       if (targetSegment) {
+        // Color the cell and sync the color selector
+        setSelectedColorId(targetSegment.colorId);
+
+        // Record the Silicon Autoplay fill as a note in the song recorder
+        recordNoteEvent(targetSegment.colorId, targetSegment.id, 'auto-zen');
+
         // Color the cell!
         setColoredSegments(prev => {
           const updated = { ...(prev[actPuzzleId] || {}) };
@@ -3373,7 +3385,7 @@ export default function CovalentColor({
     }, delay);
     
     return () => clearInterval(interval);
-  }, [isAutoplayRunning, autoplaySpeed, onUpdateNode, activePuzzle, activePuzzleId, onAddLog]);
+  }, [isAutoplayRunning, autoplaySpeed, onUpdateNode, activePuzzle, activePuzzleId, onAddLog, recordNoteEvent]);
 
   // Auto-Zen (AI.autoplay) controller tracking previous state to avoid stopping active Silicon Autoplay
   const prevAutoZenActiveRef = useRef<boolean>(false);
@@ -3546,7 +3558,7 @@ export default function CovalentColor({
   };
 
   return (
-    <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${is0xSWMode ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
+    <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode && !isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
       {/* STATUS PANEL (Left Drawer/Sidebar) */}
       <aside className={`
         fixed inset-y-0 left-0 z-30 w-[85%] sm:w-80 border-r flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
@@ -4766,7 +4778,7 @@ export default function CovalentColor({
         </div>
 
         {/* Dedicated floating CAMERA CONTROLS (Pan/Scan/Zoom) */}
-        {!isPlayingMusicBack && (
+        {!isPlayingMusicBack && !isScreenMode && (
           isCameraPanelMinimized ? (
           <button
             onClick={() => setIsCameraPanelMinimized(false)}
@@ -5002,7 +5014,7 @@ export default function CovalentColor({
         {/* SVG Drawing Layer with rich shadows and filters */}
 
           {/* Coordinates HUD and Continuous Rotation */}
-          {!isPlayingMusicBack && (
+          {!isPlayingMusicBack && !isScreenMode && (
           <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
             {!isTelemetryOpen ? (
               <button
