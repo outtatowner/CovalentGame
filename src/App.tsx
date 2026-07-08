@@ -30,6 +30,8 @@ import {
 import { LambdaNode, TerminalLine, Synapse, DataPacket, SystemTelemetry } from './types';
 import CovalentColor from './components/CovalentColor';
 import { CovalentLanguageContext, toCovalentGlyphs } from './lib/covalent-lang';
+import { i18n } from './lib/i18n';
+import { OverseerGuideModal } from './components/OverseerGuideModal';
 import CovalentTutor from './components/CovalentTutor';
 import { TEST_HARNESS_CASES, TestHarnessCase } from './lib/test-harness-cases';
 
@@ -91,6 +93,23 @@ export default function App() {
   const [isGameMode, setIsGameMode] = useState<boolean>(true);
   const [isScreenMode, setIsScreenMode] = useState<boolean>(false);
   const [covMode, setCovMode] = useState<boolean>(false); // EN default
+  
+  const [currentLanguage, setCurrentLanguage] = useState<'en' | 'pl' | 'fr' | 'ne'>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_language');
+      return (saved === 'en' || saved === 'pl' || saved === 'fr' || saved === 'ne') ? saved : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_language', currentLanguage);
+    } catch {}
+  }, [currentLanguage]);
+
+  const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
   const [adminTab, setAdminTab] = useState<string>('dashboard');
   const [selectedCompendiumConceptId, setSelectedCompendiumConceptId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>('core_lambda_carbon');
@@ -957,21 +976,87 @@ export default function App() {
 
           {/* Dynamic Console Mode Switch */}
           <div className="flex items-center space-x-3">
-            {!isGameMode && (
+            {/* Language Switcher */}
+            <div className={`flex items-center p-0.5 rounded-lg border transition-all duration-500 ${
+              overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
+            }`}>
+              <span className="text-[7.5px] text-[#666] font-bold uppercase px-1.5">{i18n[currentLanguage]?.ui?.lang || "LANG:"}</span>
               <button
-                onClick={() => setCovMode(!covMode)}
-                className={`p-2 rounded-lg border transition-all ${
-                  covMode
+                onClick={() => {
+                  setCurrentLanguage('en');
+                  addTerminalLog("[i18n] System localization adjusted to: English Standard.", "special");
+                }}
+                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
+                  currentLanguage === 'en'
                     ? overseerModeActive
-                      ? 'bg-pink-500/20 border-pink-500/40 text-pink-400'
-                      : 'bg-[#00F0FF]/20 border-[#00F0FF]/40 text-[#00F0FF]'
-                    : 'bg-[#141618] border-[#3C424A] text-[#9CA3AF] hover:text-white'
+                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
+                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
+                    : 'text-[#666] hover:text-[#BBB]'
                 }`}
-                title="Toggle Language"
               >
-                <Languages className="w-4 h-4" />
+                EN
               </button>
-            )}
+              <button
+                onClick={() => {
+                  setCurrentLanguage('pl');
+                  addTerminalLog("[i18n] System localization adjusted to: Overseer_IDLE MODE Polski Dialect.", "special");
+                }}
+                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
+                  currentLanguage === 'pl'
+                    ? overseerModeActive
+                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
+                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
+                    : 'text-[#666] hover:text-[#BBB]'
+                }`}
+              >
+                PL
+              </button>
+              <button
+                onClick={() => {
+                  setCurrentLanguage('fr');
+                  addTerminalLog("[i18n] System localization adjusted to: Français Standard.", "special");
+                }}
+                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
+                  currentLanguage === 'fr'
+                    ? overseerModeActive
+                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
+                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
+                    : 'text-[#666] hover:text-[#BBB]'
+                }`}
+              >
+                FR
+              </button>
+              <button
+                onClick={() => {
+                  setCurrentLanguage('ne');
+                  addTerminalLog("[i18n] System localization adjusted to: Nepali Standard.", "special");
+                }}
+                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
+                  currentLanguage === 'ne'
+                    ? overseerModeActive
+                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
+                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
+                    : 'text-[#666] hover:text-[#BBB]'
+                }`}
+              >
+                NE
+              </button>
+            </div>
+
+            {/* Help Button */}
+            <button
+              onClick={() => setIsHelpOpen(true)}
+              className={`p-1 py-1 px-2.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1 transition-all uppercase cursor-pointer ${
+                overseerModeActive
+                  ? 'bg-gradient-to-r from-pink-500/10 to-amber-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
+                  : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:border-amber-500/60'
+              }`}
+              title="Open Overseer's Guide"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>{i18n[currentLanguage]?.ui?.help || "HELP"}</span>
+            </button>
+
             <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden xs:inline">CONSOLE MODE:</span>
             <div className={`border p-0.5 rounded-lg flex items-center shadow-inner transition-colors duration-500 ${
               overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
@@ -1996,6 +2081,10 @@ export default function App() {
           <span>SYSTEM READY</span>
         </div>
       </footer>
+
+      {isHelpOpen && (
+        <OverseerGuideModal onClose={() => setIsHelpOpen(false)} />
+      )}
     </div>
   </CovalentLanguageContext.Provider>
   );

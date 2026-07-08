@@ -168,10 +168,10 @@ export default function CovalentColor({
   const [isCameraPanelMinimized, setIsCameraPanelMinimized] = useState<boolean>(true);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
   const [showHtmlPlayer, setShowHtmlPlayer] = useState<boolean>(false);
-  const [currentLanguage, setCurrentLanguage] = useState<'en' | 'pl'>(() => {
+  const [currentLanguage, setCurrentLanguage] = useState<'en' | 'pl' | 'fr' | 'ne'>(() => {
     try {
       const saved = localStorage.getItem('covalent_language');
-      return (saved === 'pl' || saved === 'en') ? saved : 'en';
+      return (saved === 'pl' || saved === 'en' || saved === 'fr' || saved === 'ne') ? (saved as any) : 'en';
     } catch {
       return 'en';
     }
@@ -197,6 +197,28 @@ export default function CovalentColor({
     try {
       localStorage.setItem('covalent_language', currentLanguage);
     } catch {}
+  }, [currentLanguage]);
+
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'covalent_language' && e.newValue) {
+        setCurrentLanguage(e.newValue as any);
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Periodically poll local storage to handle same-document navigation changes
+    const interval = setInterval(() => {
+      const saved = localStorage.getItem('covalent_language');
+      if (saved && saved !== currentLanguage) {
+        setCurrentLanguage(saved as any);
+      }
+    }, 300);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
   }, [currentLanguage]);
 
   // Responsive default sidebar state depending on viewport size (Disabled on mount to start minimized)
@@ -4812,75 +4834,6 @@ export default function CovalentColor({
 
           {/* Right side buttons container */}
           <div className="flex items-center gap-1.5">
-            {/* Language Switcher */}
-            <div className="flex items-center bg-[#181A1D]/80 p-0.5 rounded border border-[#2A2D30] shadow-inner">
-              <span className="text-[7.5px] text-[#666] font-bold uppercase px-1.5">{i18n[currentLanguage].ui.lang}</span>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('en');
-                  onAddLog("[i18n] System localization adjusted to: English Standard.", "system");
-                }}
-                className={`px-2 py-0.5 rounded text-[7px] font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'en'
-                    ? 'bg-amber-400/20 text-amber-400 font-black'
-                    : 'text-[#777] hover:text-[#BBB]'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('pl');
-                  onAddLog("[i18n] System localization adjusted to: Overseer_IDLE MODE Polski Dialect.", "special");
-                }}
-                className={`px-2 py-0.5 rounded text-[7px] font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'pl'
-                    ? 'bg-amber-400/20 text-amber-400 font-black'
-                    : 'text-[#777] hover:text-[#BBB]'
-                }`}
-              >
-                PL
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('fr');
-                  onAddLog("[i18n] System localization adjusted to: Français Standard.", "system");
-                }}
-                className={`px-2 py-0.5 rounded text-[7px] font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'fr'
-                    ? 'bg-amber-400/20 text-amber-400 font-black'
-                    : 'text-[#777] hover:text-[#BBB]'
-                }`}
-              >
-                FR
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('ne');
-                  onAddLog("[i18n] System localization adjusted to: Nepali Standard.", "system");
-                }}
-                className={`px-2 py-0.5 rounded text-[7px] font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'ne'
-                    ? 'bg-amber-400/20 text-amber-400 font-black'
-                    : 'text-[#777] hover:text-[#BBB]'
-                }`}
-              >
-                NE
-              </button>
-            </div>
-
-            {/* Help Button */}
-            <button
-              onClick={() => setIsHelpOpen(true)}
-              onMouseEnter={() => handleMouseEnter('compendiumRtfm')}
-              onMouseLeave={handleMouseLeave}
-              className="p-1.5 px-1.5 sm:px-2 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer"
-              title="Open Overseer's Guide to the Covalent Lattice"
-            >
-              <HelpCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />
-              <span>HELP</span>
-            </button>
-
             {/* Toggle config right sidebar button */}
             <button
               onClick={() => { setIsConfigOpen(!isConfigOpen); setIsStatusOpen(false); }}
@@ -5798,60 +5751,11 @@ export default function CovalentColor({
             ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100 shadow-[0_-4px_30px_rgba(236,72,153,0.02)]' 
             : 'bg-[#1D2024]/90 border-[#3C424A]'
         }`}>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E07A5F] animate-pulse"></span>
-            <span className="text-[8px] text-[#9CA3AF] uppercase">SPECTRAL TRACE</span>
-            
-            <button
-              onClick={handleAutofillColor}
-              className="px-2 py-0.5 bg-[#00F0FF]/15 text-[#00F0FF] hover:bg-[#00F0FF]/25 border border-[#00F0FF]/30 hover:border-[#00F0FF]/50 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase shadow-[0_0_8px_rgba(0,240,255,0.08)]"
-              title="Autofill current color"
-            >
-              <Sparkles className="w-2.5 h-2.5" />
-              <span>Autofill</span>
-            </button>
-
-            <button
-              onClick={() => {
-                const newState = !autoZenActive;
-                setAutoZenActive(newState);
-                onAddLog(newState ? "[AI_AUTOPLAY] Enabled color-projection AI vocal auto play." : "[AI_AUTOPLAY] Disabled color-projection AI vocal auto play.", "system");
-              }}
-              className={`px-2 py-0.5 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase border ${
-                autoZenActive
-                  ? 'bg-amber-400/20 text-amber-300 border-amber-400/40 hover:bg-amber-400/30'
-                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
-              }`}
-              title="AI Auto-play the lattice puzzle with vocal performance"
-            >
-              {autoZenActive ? <Pause className="w-2.5 h-2.5 animate-pulse" /> : <Play className="w-2.5 h-2.5" />}
-              <span>{autoZenActive ? 'Stop AI' : 'AI Autoplay'}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                const newState = !overseerModeActive;
-                setOverseerModeActive(newState);
-                onAddLog(newState 
-                  ? "💖 [IDLE MODE] OVERSEER'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
-                  : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
-                  newState ? "special" : "error"
-                );
-              }}
-              className={`px-2 py-0.5 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase border shadow-[0_0_12px_rgba(236,72,153,0.15)] ${
-                overseerModeActive
-                  ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-400/50 hover:from-pink-500/30 hover:to-amber-500/30'
-                  : 'bg-red-950/20 text-red-400 border-red-500/30 hover:bg-red-950/40 shadow-[0_0_15px_rgba(239,68,68,0.2)]'
-              }`}
-              title="Activate Overseer's Reflection Mode"
-            >
-              <Heart className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
-              <span>{overseerModeActive ? 'IDLE MODE' : 'Reflect (Tom Araya)'}</span>
-            </button>
-          </div>
+          {/* Spacer to perfectly center the color tray */}
+          <div className="hidden lg:block w-32"></div>
 
           {/* Color crystal tray */}
-          <div className="flex flex-wrap gap-1 justify-center">
+          <div className="flex flex-wrap gap-1 justify-center flex-1">
             {COVALENT_COLORS.map((color) => {
               const isSelected = color.id === selectedColorId;
               const remainingCount = stats.remainingByColor[color.id] || 0;
@@ -5913,7 +5817,7 @@ export default function CovalentColor({
             })}
           </div>
 
-          <div className="text-[7.5px] text-[#9CA3AF] tracking-widest hidden lg:block">
+          <div className="w-32 text-right text-[7.5px] text-[#9CA3AF] tracking-widest hidden lg:block">
             COH_SYNC: {stats.pct}%
           </div>
 
