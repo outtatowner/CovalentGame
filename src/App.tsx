@@ -24,7 +24,8 @@ import {
   Shield,
   Gauge,
   Languages,
-  BookOpen
+  BookOpen,
+  Mic
 } from 'lucide-react';
 import { LambdaNode, TerminalLine, Synapse, DataPacket, SystemTelemetry } from './types';
 import CovalentColor from './components/CovalentColor';
@@ -37,6 +38,7 @@ import ProjectionManifoldView from './components/ProjectionManifoldView';
 import CarbonContinuumView from './components/CarbonContinuumView';
 import BContinuumDashboard from './components/BContinuumDashboard';
 import CliTerminal from './components/CliTerminal';
+import LiveAudioMixer from './components/LiveAudioMixer';
 import IdentityViewer from './components/IdentityViewer';
 import SNaNValidator from './components/SNaNValidator';
 import SecretumDb from './components/SecretumDb';
@@ -1208,6 +1210,22 @@ export default function App() {
               </button>
  
               <button
+                onClick={() => setAdminTab('mixer')}
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                  adminTab === 'mixer' 
+                    ? melissaModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-[#FF6B6B]/10 text-[#FF6B6B] border border-[#FF6B6B]/30 font-black' 
+                    : melissaModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                }`}
+              >
+                <Mic className="w-3.5 h-3.5 text-[#FF6B6B]" />
+                <span>🎧 Live Audio Mixer</span>
+              </button>
+
+              <button
                 onClick={() => setAdminTab('rtfm')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'rtfm' 
@@ -1940,6 +1958,12 @@ export default function App() {
                       />
                     </div>
                   </UIAnnotationWrapper>
+                </div>
+              )}
+
+              {adminTab === 'mixer' && (
+                <div className="h-[calc(100vh-4rem)]">
+                  <LiveAudioMixer melissaModeActive={melissaModeActive} onAddLog={addTerminalLog} />
                 </div>
               )}
 

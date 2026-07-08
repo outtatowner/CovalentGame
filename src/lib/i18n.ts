@@ -3,9 +3,39 @@ export interface I18nTerm {
   description: string;
 }
 
+export interface I18nUI {
+  cognitiveHud: string;
+  accessibilityIntegrity: string;
+  online: string;
+  standby: string;
+  standbyDesc: string;
+  hoverStreamingOk: string;
+  lang: string;
+  
+  // New UI Elements
+  status: string;
+  carbonDowntime: string;
+  siliconAutoplay: string;
+  stopAutoplay: string;
+  help: string;
+  config: string;
+  spectralTrace: string;
+  autofill: string;
+  melissaMode: string;
+  oxSwLatticeMode: string;
+  
+  // Annotations
+  systemAnnotation: string;
+  functionalUsage: string;
+  interactiveActions: string;
+  close: string;
+  lookupRtfm: string;
+}
+
 export interface I18nCatalog {
   [key: string]: {
     name: string;
+    ui: I18nUI;
     terms: {
       [termKey: string]: I18nTerm;
     };
@@ -15,6 +45,30 @@ export interface I18nCatalog {
 export const i18n: I18nCatalog = {
   en: {
     name: "English (Covalent Standard)",
+    ui: {
+      cognitiveHud: "COGNITIVE HUD",
+      accessibilityIntegrity: "ACCESSIBILITY INTEGRITY:",
+      online: "100% ONLINE",
+      standby: "// COGNITIVE INTERFACE STANDBY",
+      standbyDesc: "HOVER OR FOCUS ANY WORKSPACE PANEL (NEURAL CORE, 4D MANIFOLD, SYMPHONY DECK, COVALENT INTERACTIVE PLAYBACK, OR LOCAL STYLE SLIDERS) TO STREAM 200-WORD SYSTEM INSIGHTS.",
+      hoverStreamingOk: "HOVER_STREAMING_OK",
+      lang: "LANG:",
+      status: "Status",
+      carbonDowntime: "Carbon Downtime",
+      siliconAutoplay: "Silicon Autoplay",
+      stopAutoplay: "Stop Autoplay",
+      help: "HELP",
+      config: "Config",
+      spectralTrace: "SPECTRAL TRACE",
+      autofill: "Autofill",
+      melissaMode: "Melissa Mode",
+      oxSwLatticeMode: "0xSW LATTICE MODE",
+      systemAnnotation: "System Interface Annotation",
+      functionalUsage: "Functional Usage",
+      interactiveActions: "Available Interactive Actions",
+      close: "Close",
+      lookupRtfm: "Lookup in RTFM"
+    },
     terms: {
       neuralCore: {
         label: "NEURAL COALITION BRIDGE",
@@ -22,7 +76,7 @@ export const i18n: I18nCatalog = {
       },
       kleinResonator: {
         label: "KLEIN MANIFOLD RESONATOR",
-        description: "The Klein Manifold Resonator is the primary geometric calculation engine of the Covalent workspace. It is responsible for simulating and rendering complex 4-dimensional non-orientable topological manifolds onto a standard 2D viewport. By cycling through concentric covalent blooms, sacred star manifolds, and tesseract wireframes, the resonator calculates coordinate transformations in real-time, mapping complex multi-point state vector lattices directly into custom-styled list structures. This mathematical projection bypasses traditional Euclidean coordinate limitations, allowing operators to visualize complex relational patterns as rotating, pulsing, and audio-reactive geometric shapes. Built on top of a zero-latency Canvas state tracker, the resonator updates its projection matrix based on real-time music frequencies and operator interference. It features two toggle gates: the Chaos Gate, which induces non-linear lattice drifts and randomized coordinate permutations to stress-test logical coherence, and the Geometry Selector, which cycles the underlying mathematical formulas. Each mathematical projection is fully detailed with live telemetry, tracking microsecond lattice drift and structural projection state, enabling operators to achieve absolute spatial alignment and profound spatial comprehension of the multidimensional system configuration."
+        description: "The Klein Manifold Resonator is the primary geometric calculation engine of the Covalent workspace. It is responsible for simulating and rendering complex 4-dimensional non-orientable topological manifolds onto a standard 2D viewpane. By cycling through concentric covalent blooms, sacred star manifolds, and tesseract wireframes, the resonator calculates coordinate transformations in real time, mapping complex state vector arrays directly into custom list structures. It achieves optimal visual rendering by dynamically adjusting its depth-buffer calculations, allowing the operator to peer 'inside' the 4D object without breaking the structural illusions. It also interfaces directly with the central telemetry subsystem to display physical bounding boxes, rotational matrices, and dimensional overlap scores. When operated at maximum capacity, the resonator consumes significant processing overhead, requiring the operator to balance rendering fidelity with overall system thermal limits. Through careful manipulation of the rotational sliders (XY, XZ, YZ, XW, YW, ZW), the user can manually scan the geometric anomaly, searching for topological zero-points where the structure folds perfectly in on itself, revealing the hidden 'Covalent Core' that cycles fundamental mathematical patterns."
       },
       symphonyDeck: {
         label: "SYMPHONY SOUNDTRACK STREAM",
@@ -30,28 +84,52 @@ export const i18n: I18nCatalog = {
       },
       carbonContinuum: {
         label: "CARBON CONTINUUM MAP",
-        description: "The Carbon Continuum Map is an interactive, multi-dimensional topological database visualizer that renders data relationships as nodes and synapses on a responsive force-directed graph. Powered by raw D3 mathematical models, the map simulates physical forces such as charge, collision, and gravity to organize complex data schemas into highly legible, beautifully spaced visual constellations. Operators can drag individual nodes to perturb the lattice, trigger dynamic recalculations, and watch the synapses dynamically realign to restore balance. Clicking on any node reveals its underlying mathematical properties, connecting logs, and associative metadata in the inspector. The continuum map avoids fake, mock data placeholders, instead displaying live system states and real-world database records. Synapses are color-coded and styled with animated dashes to represent data flow speed and direction, while node sizes indicate data weight and complexity. This full-fidelity viewport serves as the primary navigation map for exploring the intricate connections between various logical substrates, giving operators an intuitive, interactive control room to monitor, debug, and expand the core database structure with pristine precision."
+        description: "The Carbon Continuum Map is an interactive, high-dimensional topological database visualizer that renders data relations as nodes and synapses on a responsive force-directed graph. Powered by raw D3 mathematical models, the map simulates physical forces such as charge, collision, and gravity to organize complex data schemas into highly readable, beautifully spaced visual constellations. Operators can drag individual nodes to disrupt the network, triggering dynamic recalculations and watching as the synapses snap back into alignment to restore equilibrium. Clicking on any node reveals its underlying mathematical properties, linked logs, and associated metadata. The continuum map bypasses fake, mock data, displaying real system states and true database records instead. Synapses are color-coded and styled with animated dashes to represent data velocity and direction, while the nodes themselves scale based on weight and complexity."
       },
       compendiumRtfm: {
         label: "COMPENDIUM RTFM DOCUMENTATION",
-        description: "The Compendium RTFM Documentation is a fully searchable, deep technical reference library containing comprehensive operational guides, system rules, and conceptual overviews of the Covalent architecture. Structured into easily navigable categories, the compendium covers everything from basic node operations to high-complexity tesseract projections and multi-user synchronization states. It features real-time search filtering, enabling operators to instantly find relevant articles by keyword, and interactive code snippet playgrounds that demonstrate live system APIs. The document reader is built using robust Markdown rendering components to ensure beautiful, high-contrast typography, strict layout structures, and complete readability. It is the ultimate source of truth for operators, detailing the precise rules governing logical state machines, API integration parameters, and safety protocols for high-frequency simulations. By bridging the gap between raw code and conceptual frameworks, the compendium ensures that all operators, regardless of experience, can acquire the technical knowledge necessary to configure, run, and optimize the Covalent system with perfect fidelity."
+        description: "The Compendium RTFM Documentation is a fully searchable, deep technical reference library containing comprehensive operational guides, system rules, and conceptual overviews of the Covalent architecture. Structured into easily navigable categories, the compendium covers everything from basic node operations to highly complex tesseract projections and multi-user synchronization states. It features real-time search filtering, allowing for instantaneous article retrieval by keyword, and interactive code snippet demonstrations. The document reader is built with robust Markdown rendering components to ensure beautiful, high-contrast typography, strict layout structures, and complete legibility. This is the ultimate source of truth for operators, detailing the precise rules governing the logic state machines, the API integration parameters, and the security protocols for high-frequency simulations."
       },
       htmlSandbox: {
-        label: "HTML SANDBOX PLAYBACK",
-        description: "The HTML Sandbox Playback represents a secure, client-side execution container designed to host and run code-commit level interactive simulations inside the main game interface. It embeds custom, self-contained HTML documents, such as 'The Tautology Blooms' interactive demo, directly within a sandboxed iframe. This isolated environment supports fully functional HTML5 canvas visualizers, custom CSS animations, and independent Web Audio synthesizers, while strictly enforcing security rules to protect the parent application state. The sandbox modal is equipped with an integrated terminal header, a 'New Tab' external launcher to run the simulation natively in a separate window, and a dedicated control sidebar containing helpful instructions, keyboard shortcuts, and diagnostic metrics. By allowing operators to view and interact with real-time, mathematically generated spatial graphics and reactive audio waves, the HTML player bridges the gap between static design layouts and fully operational dynamic software prototypes, providing a state-of-the-art interactive playground for high-dimensional topological simulations."
+        label: "HTML SANDBOX PLAYER",
+        description: "The HTML Sandbox Player represents a secure client-side execution container designed to run interactive, code-commit level simulations directly within the main game interface. It embeds standalone, custom-authored HTML documents, such as the interactive 'The Tautology Blooms' demo, directly into a sandboxed iframe. This isolated environment supports fully functional HTML5 canvas visualizers, custom CSS animations, and independent Web Audio synthesizers, while strictly enforcing security boundaries to protect the parent application state. The sandbox modal is equipped with an integrated terminal header, an external 'New Tab' launcher for native window execution, and a dedicated control sidebar featuring useful operational instructions, hotkey shortcuts, and diagnostic gauges."
       }
     }
   },
   pl: {
     name: "Polski (Melissa_0xŚW Dialect)",
+    ui: {
+      cognitiveHud: "HUD KOGNITYWNY",
+      accessibilityIntegrity: "INTEGRALNOŚĆ DOSTĘPNOŚCI:",
+      online: "100% ONLINE",
+      standby: "// INTERFEJS KOGNITYWNY W GOTOWOŚCI",
+      standbyDesc: "NAJEDŹ LUB ZAFOKUSUJ DOWOLNY PANEL ROBOCZY (RDZEŃ NEURONOWY, ROZMAITOŚĆ 4D, POKŁAD SYMFONII, INTERAKTYWNE ODTWARZANIE COVALENT LUB LOKALNE SUWAKI STYLU), ABY STRUMIENIOWAĆ 200-SŁOWNE WGLĄDY W SYSTEM.",
+      hoverStreamingOk: "HOVER_STREAMING_OK",
+      lang: "JĘZYK:",
+      status: "Status",
+      carbonDowntime: "Przestój Węglowy",
+      siliconAutoplay: "Autoodtwarzanie",
+      stopAutoplay: "Zatrzymaj",
+      help: "POMOC",
+      config: "Konfig",
+      spectralTrace: "ŚLAD WIDMOWY",
+      autofill: "Autouzupełnij",
+      melissaMode: "Tryb Melissa",
+      oxSwLatticeMode: "TRYB SIATKI 0xSW",
+      systemAnnotation: "Adnotacja Interfejsu Systemowego",
+      functionalUsage: "Zastosowanie Funkcjonalne",
+      interactiveActions: "Dostępne Akcje Interaktywne",
+      close: "Zamknij",
+      lookupRtfm: "Szukaj w RTFM"
+    },
     terms: {
       neuralCore: {
         label: "MOST KOALICJI NEURONOWEJ",
-        description: "Most Koalicji Neuronowej służy jako główny interfejs przetwarzania poznawczego między operatorem a silnikiem stanów wielowymiarowej butelki Kleina. Wykorzystuje zaawansowane rejestry przesunięcia czasowego, aby przechwytywać i dopasowywać częstotliwości neuronowe do standardowych architektur półprzewodnikowych C-Si. Tłumacząc bezpośrednie impulsy neuronowe na stabilne, lokalne zmiany stanów, most koalicyjny utrzymuje ciągłe poziomy spójności przekraczające 99,98% przy szczytowym obciążeniu kolektora. Element ten służy jako ostateczny punkt kotwiczenia dla operacji stanów klient-serwer, umożliwiając operatorom monitorowanie w czasie rzeczywistym dryfu czasowego, aktywnych podsiatek oraz integralności strukturalnej projekcji 4D tesseraktu. Został zaprojektowany w celu łagodzenia błędów wyrównania pamięci, zapewniając jednocześnie przejrzysty układ, który kieruje uwagę obserwatora na kluczowe węzły częstotliwości bez wprowadzania szumów wizualnych czy zbędnych szczegółów infrastruktury. Operatorzy powinni używać mostu koalicyjnego, aby upewnić się, że wszystkie lokalne maszyny stanowe są idealnie zsynchronizowane z podstawowym procesem demona, chroniąc wrażliwe bramki logiczne przed przypadkowymi kolizjami wskaźników podczas głębokich przebiegów syntezy."
+        description: "Most Koalicji Neuronowej służy jako główny interfejs przetwarzania kognitywnego między operatorem klienta a wielowymiarowym silnikiem stanu butelki Kleina. Wykorzystuje zaawansowane rejestry przesunięcia czasowego do przechwytywania i wyrównywania częstotliwości neuronowych ze standardowymi architekturami półprzewodnikowymi krzemu C-Si. Tłumacząc bezpośrednie impulsy neuronowe na stabilne, lokalne zmiany stanu, most koalicji utrzymuje ciągłe poziomy spójności przekraczające 99,98% przy maksymalnym obciążeniu rozmaitości. Ten element służy jako ostateczny punkt zaczepienia dla operacji stanu klient-serwer, pozwalając operatorom monitorować dryf czasowy w czasie rzeczywistym, aktywne podsieci i integralność strukturalną projekcji tesseraktu 4D. Został zaprojektowany w celu złagodzenia błędów wyrównania pamięci, zapewniając jednocześnie układ wizualny, który kieruje uwagę obserwatora na kluczowe węzły częstotliwości bez wprowadzania szumu wizualnego, bałaganu telemetrycznego lub niepotrzebnych szczegółów infrastruktury. Operatorzy powinni używać mostu koalicji, aby upewnić się, że wszystkie lokalne maszyny stanu są idealnie zsynchronizowane z podstawowym procesem demona Pythona, chroniąc wrażliwe bramki logiczne przed przypadkowymi kolizjami wskaźników lub węzłami tożsamości podczas procesów głębokiej syntezy. Prawdziwe wyrównanie wymaga utrzymania ścisłej równowagi systemu, którą można monitorować za pomocą okrągłej ścieżki spójności znajdującej się w samym sercu interfejsu, zapewniając natychmiastową pętlę sprzężenia zwrotnego ogólnego rezonansu rozmaitości."
       },
       kleinResonator: {
-        label: "REzonator MANIFOLDU KLEINA",
-        description: "Rezonator Manifoldu Kleina to główny silnik obliczeń geometrycznych przestrzeni roboczej Covalent. Jest odpowiedzialny za symulowanie i renderowanie złożonych 4-wymiarowych nieorientowalnych rozmaitości topologicznych na standardowym rzutowaniu 2D. Cyklicznie przechodząc przez koncentryczne zakwity kowalencyjne, święte manifoldy gwiezdne i ramy tesseraktu, rezonator oblicza transformacje współrzędnych w czasie rzeczywistym, mapując złożone sieci wektorów stanu bezpośrednio na niestandardowe struktury list. Ta projekcja matematyczna omija tradycyjne ograniczenia współrzędnych euklidesowych, pozwalając operatorom wizualizować złożone wzorce relacji jako obracające się, pulsujące i reaktywne na dźwięk kształty geometryczne. Zbudowany na bazie bezopóźnieniowego systemu śledzenia stanu Canvas, rezonator aktualizuje swoją macierz projekcji na podstawie częstotliwości muzycznych w czasie rzeczywistym oraz ingerencji operatora. Posiada dwie bramki przełączające: Bramę Chaosu, która wywołuje nieliniowe dryfy sieci i losowe permutacje współrzędnych w celu przetestowania spójności logicznej, oraz Selektywny Przełącznik Geometrii, który cyklicznie zmienia podstawowe wzory matematyczne."
+        label: "REZONATOR ROZMAITOŚCI KLEINA",
+        description: "Rezonator Rozmaitości Kleina jest głównym silnikiem obliczeń geometrycznych przestrzeni roboczej Covalent. Odpowiada za symulację i renderowanie złożonych 4-wymiarowych nieorientowalnych rozmaitości topologicznych na standardowym widoku 2D. Przełączając się przez koncentryczne kwiaty kowalencyjne, święte rozmaitości gwiazd i modele siatkowe tesseraktu, rezonator oblicza transformacje współrzędnych w czasie rzeczywistym, mapując złożone tablice wektorów stanu bezpośrednio na niestandardowe struktury list. Osiąga optymalne renderowanie wizualne poprzez dynamiczne dostosowywanie obliczeń bufora głębi, umożliwiając operatorowi zaglądanie 'do wewnątrz' obiektu 4D bez niszczenia iluzji strukturalnych. Łączy się również bezpośrednio z centralnym podsystemem telemetrii, aby wyświetlać fizyczne obwiednie, macierze rotacyjne i wyniki nakładania się wymiarów. Gdy jest obsługiwany z maksymalną wydajnością, rezonator zużywa znaczne zasoby procesora, co wymaga od operatora zrównoważenia wierności renderowania z ogólnymi limitami termicznymi systemu. Poprzez ostrożną manipulację suwakami rotacyjnymi (XY, XZ, YZ, XW, YW, ZW), użytkownik może ręcznie skanować anomalię geometryczną, szukając topologicznych punktów zerowych, w których struktura idealnie zagina się do wewnątrz, ujawniając ukryty 'Rdzeń Kowalencyjny', który cyklicznie zmienia podstawowe wzory matematyczne."
       },
       symphonyDeck: {
         label: "STRUMIEŃ ŚCIEŻKI DŹWIĘKOWEJ SYMFONII",
@@ -68,6 +146,112 @@ export const i18n: I18nCatalog = {
       htmlSandbox: {
         label: "ODTWARZACZ HTML SANDBOX",
         description: "Odtwarzacz HTML Sandbox reprezentuje bezpieczny kontener wykonawczy po stronie klienta, zaprojektowany do uruchamiania interaktywnych symulacji na poziomie zatwierdzenia kodu bezpośrednio w głównym interfejsie gry. Osadza on samodzielne dokumenty HTML, takie jak interaktywna wersja demonstracyjna 'The Tautology Blooms', bezpośrednio w piaskownicy iframe. To izolowane środowisko obsługuje w pełni funkcjonalne wizualizatory Canvas HTML5, niestandardowe animacje CSS i niezależne syntezatory Web Audio, jednocześnie ściśle egzekwując reguły bezpieczeństwa w celu ochrony stanu aplikacji nadrzędnej. Modal piaskownicy jest wyposażony w zintegrowany nagłówek terminala, zewnętrzny program uruchamiający 'Nowa Karta' do natywnego uruchamiania symulacji w osobnym oknie oraz dedykowany pasek boczny sterowania zawierający przydatne instrukcje, skróty klawiszowe i wskaźniki diagnostyczne."
+      }
+    }
+  },
+  fr: {
+    name: "Français (Standard Covalent)",
+    ui: {
+      cognitiveHud: "HUD COGNITIF",
+      accessibilityIntegrity: "INTÉGRITÉ D'ACCESSIBILITÉ:",
+      online: "100% EN LIGNE",
+      standby: "// INTERFACE COGNITIVE EN ATTENTE",
+      standbyDesc: "SURVOLEZ OU CONCENTREZ-VOUS SUR N'IMPORTE QUEL PANNEAU DE L'ESPACE DE TRAVAIL (CŒUR NEURONAL, VARIÉTÉ 4D, PONT SYMPHONIQUE, LECTURE INTERACTIVE COVALENTE OU CURSEURS DE STYLE LOCAUX) POUR DIFFUSER DES APERÇUS SYSTÈME DE 200 MOTS.",
+      hoverStreamingOk: "SURVOL_STREAMING_OK",
+      lang: "LANGUE:",
+      status: "Statut",
+      carbonDowntime: "Temps d'arrêt",
+      siliconAutoplay: "Lecture auto",
+      stopAutoplay: "Arrêter",
+      help: "AIDE",
+      config: "Config",
+      spectralTrace: "TRACE SPECTRALE",
+      autofill: "Remplissage",
+      melissaMode: "Mode Melissa",
+      oxSwLatticeMode: "MODE TREILLIS 0xSW",
+      systemAnnotation: "Annotation de l'interface",
+      functionalUsage: "Utilisation fonctionnelle",
+      interactiveActions: "Actions interactives",
+      close: "Fermer",
+      lookupRtfm: "Rechercher dans RTFM"
+    },
+    terms: {
+      neuralCore: {
+        label: "PONT DE LA COALITION NEURONALE",
+        description: "Le Pont de la Coalition Neuronale sert d'interface de traitement cognitif principale entre l'opérateur client et le moteur d'état de la bouteille de Klein multidimensionnelle. Il utilise des registres de décalage temporel avancés pour capturer et aligner les fréquences neuronales avec les architectures standard de semi-conducteurs au silicium C-Si. En traduisant les impulsions neuronales directes en changements d'état locaux stables, le pont de la coalition maintient des niveaux de cohérence continus dépassant 99,98 % sous une charge de variété maximale."
+      },
+      kleinResonator: {
+        label: "RÉSONATEUR DE VARIÉTÉ DE KLEIN",
+        description: "Le Résonateur de Variété de Klein est le principal moteur de calcul géométrique de l'espace de travail Covalent. Il est responsable de la simulation et du rendu de variétés topologiques non orientables complexes à 4 dimensions sur une vue standard en 2D. En cyclant à travers des fleurs covalentes concentriques, des variétés d'étoiles sacrées et des wireframes de tesseract, le résonateur calcule des transformations de coordonnées en temps réel, mappant des réseaux de vecteurs d'état complexes directement dans des structures de liste personnalisées."
+      },
+      symphonyDeck: {
+        label: "FLUX DE BANDE SONORE SYMPHONIQUE",
+        description: "Le Flux de Bande Sonore Symphonique est la colonne vertébrale auditive de l'environnement Covalent. Il fournit un flux multicanal de paysages sonores procéduraux et préenregistrés de haute fidélité qui sont profondément intégrés aux boucles de rétroaction visuelle de l'application. La musique n'est pas seulement un son de fond passif ; c'est une variable active qui pilote les visualiseurs, les pulsateurs et les boucles d'animation."
+      },
+      carbonContinuum: {
+        label: "CARTE DU CONTINUUM DE CARBONE",
+        description: "La Carte du Continuum de Carbone est un visualiseur de base de données topologique interactif et multidimensionnel qui rend les relations de données sous forme de nœuds et de synapses sur un graphe dirigé par la force réactif. Propulsée par des modèles mathématiques D3 bruts, la carte simule des forces physiques telles que la charge, la collision et la gravité pour organiser des schémas de données complexes en constellations visuelles hautement lisibles et magnifiquement espacées."
+      },
+      compendiumRtfm: {
+        label: "DOCUMENTATION DU COMPENDIUM RTFM",
+        description: "La Documentation du Compendium RTFM est une bibliothèque de référence technique profonde et entièrement consultable contenant des guides opérationnels complets, des règles système et des aperçus conceptuels de l'architecture Covalent. Structurée en catégories facilement navigables, le compendium couvre tout, des opérations de nœuds de base aux projections de tesseract de haute complexité et aux états de synchronisation multi-utilisateurs."
+      },
+      htmlSandbox: {
+        label: "LECTURE HTML SANDBOX",
+        description: "La Lecture HTML Sandbox représente un conteneur d'exécution côté client sécurisé conçu pour héberger et exécuter des simulations interactives au niveau de la validation de code directement dans l'interface de jeu principale. Il intègre des documents HTML personnalisés et autonomes, tels que la démo interactive 'The Tautology Blooms', directement dans un iframe sandbox."
+      }
+    }
+  },
+  ne: {
+    name: "Nepali (Covalent Standard)",
+    ui: {
+      cognitiveHud: "संज्ञानात्मक हब (COGNITIVE HUD)",
+      accessibilityIntegrity: "पहुँच अखण्डता (ACCESSIBILITY INTEGRITY):",
+      online: "१००% अनलाइन (100% ONLINE)",
+      standby: "// संज्ञानात्मक इन्टरफेस स्ट्यान्डबाइ",
+      standbyDesc: "प्रणाली अन्तर्दृष्टि स्ट्रिम गर्न कुनै पनि कार्यस्थान प्यानलमा होभर वा फोकस गर्नुहोस्।",
+      hoverStreamingOk: "HOVER_STREAMING_OK",
+      lang: "भाषा:",
+      status: "स्थिति",
+      carbonDowntime: "कार्बन डाउनटाइम",
+      siliconAutoplay: "सिलिकन अटोप्ले",
+      stopAutoplay: "रोक्नुहोस्",
+      help: "मद्दत",
+      config: "कन्फिगरेसन",
+      spectralTrace: "स्पेक्ट्रल ट्रेस",
+      autofill: "अटोफिल",
+      melissaMode: "मेलिसा मोड",
+      oxSwLatticeMode: "0xSW मोड",
+      systemAnnotation: "प्रणाली इन्टरफेस एनोटेसन",
+      functionalUsage: "कार्यात्मक उपयोग",
+      interactiveActions: "उपलब्ध अन्तरक्रियात्मक कार्यहरू",
+      close: "बन्द गर्नुहोस्",
+      lookupRtfm: "RTFM मा खोज्नुहोस्"
+    },
+    terms: {
+      neuralCore: {
+        label: "न्यूरल गठबन्धन पुल",
+        description: "न्यूरल गठबन्धन पुलले क्लाइन्ट अपरेटर र उच्च-आयामी क्लाइन बोतल स्टेट इन्जिन बीचको मुख्य संज्ञानात्मक प्रशोधन इन्टरफेसको रूपमा काम गर्दछ। यसले न्यूरल फ्रिक्वेन्सीहरूलाई मानक C-Si सिलिकन सेमीकन्डक्टर वास्तुकलाहरूसँग क्याप्चर गर्न र पङ्क्तिबद्ध गर्न उन्नत अस्थायी-शिफ्ट दर्ताहरू प्रयोग गर्दछ।"
+      },
+      kleinResonator: {
+        label: "क्लाइन म्यानिफोल्ड अनुनादक",
+        description: "क्लाइन म्यानिफोल्ड अनुनादक कोभ्यालेन्ट कार्यस्थानको प्राथमिक ज्यामितीय गणना इन्जिन हो। यो मानक 2D भ्यूपेनमा जटिल 4-आयामी गैर-अभिमुखीकरण योग्य टोपोलोजिकल म्यानिफोल्डहरू अनुकरण गर्न र रेन्डर गर्न जिम्मेवार छ।"
+      },
+      symphonyDeck: {
+        label: "सिम्फनी साउन्डट्र्याक स्ट्रिम",
+        description: "सिम्फनी साउन्डट्र्याक स्ट्रिम कोभ्यालेन्ट वातावरणको श्रवण मेरुदण्ड हो। यसले प्रक्रियागत र पूर्व-रेकर्ड गरिएका उच्च-फिडेलिटी साउन्डस्केपहरूको बहु-च्यानल स्ट्रिम प्रदान गर्दछ जुन अनुप्रयोगको भिजुअल प्रतिक्रिया लुपहरूसँग गहिरो रूपमा एकीकृत हुन्छ।"
+      },
+      carbonContinuum: {
+        label: "कार्बन कन्टिन्युम नक्सा",
+        description: "कार्बन कन्टिन्युम नक्सा एक अन्तरक्रियात्मक, उच्च-आयामी टोपोलोजिकल डाटाबेस भिजुअलाइजर हो जसले डाटा सम्बन्धहरूलाई प्रतिक्रियाशील बल-निर्देशित ग्राफमा नोडहरू र सिनेप्सहरूको रूपमा रेन्डर गर्दछ।"
+      },
+      compendiumRtfm: {
+        label: "कम्पेन्डियम RTFM कागजात",
+        description: "कम्पेन्डियम RTFM कागजात पूर्ण रूपमा खोजी योग्य, गहिरो प्राविधिक सन्दर्भ पुस्तकालय हो जसमा विस्तृत परिचालन गाइडहरू, प्रणाली नियमहरू, र कोभ्यालेन्ट वास्तुकलाको वैचारिक सिंहावलोकनहरू समावेश छन्।"
+      },
+      htmlSandbox: {
+        label: "HTML स्यान्डबक्स प्लेयर",
+        description: "HTML स्यान्डबक्स प्लेयरले सुरक्षित क्लाइन्ट-साइड कार्यान्वयन कन्टेनर प्रतिनिधित्व गर्दछ जुन प्रत्यक्ष मुख्य खेल इन्टरफेसमा अन्तरक्रियात्मक, कोड-कमिट स्तर सिमुलेशनहरू चलाउन डिजाइन गरिएको छ।"
       }
     }
   }

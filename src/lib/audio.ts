@@ -728,20 +728,24 @@ const processNextInSpeechQueue = () => {
   try {
     const spokenText = current.text.replace(/\[[^\]]+\]/g, '').trim();
     const utterance = new SpeechSynthesisUtterance(spokenText);
+        if (options?.language) {
+          if (options.language === 'pl') utterance.lang = 'pl-PL';
+          else if (options.language === 'fr') utterance.lang = 'fr-FR';
+          else if (options.language === 'ne') utterance.lang = 'ne-NP';
+          else utterance.lang = 'en-US';
+        } else {
+          utterance.lang = 'en-US';
+        }
     const voices = window.speechSynthesis.getVoices();
     
+    const targetLang = utterance.lang.split('-')[0];
     let chosenVoice = voices.find(v => 
-      (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft')) && 
-      v.name.toLowerCase().includes('male') && 
-      v.lang.startsWith('en')
+      v.lang.startsWith(targetLang) && 
+      (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft'))
     );
     
     if (!chosenVoice) {
-      chosenVoice = voices.find(v => 
-        v.name.toLowerCase().includes('david') || 
-        v.name.toLowerCase().includes('male') ||
-        v.name.toLowerCase().includes('zira')
-      );
+      chosenVoice = voices.find(v => v.lang.startsWith(targetLang));
     }
 
     if (!chosenVoice) {
