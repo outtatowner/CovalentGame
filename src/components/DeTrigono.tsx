@@ -90,7 +90,7 @@ export default function DeTrigono({ onAddLog, selectedNode }: DeTrigonoProps) {
   };
 
   return (
-    <div id="de-trigono-container" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3">
+    <div id="panel-de-trigono" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3">
       <div className="flex justify-between items-start border-b border-[#2A2D30] pb-2">
         <div>
           <CovalentIcon conceptKey="De Trigono Rotator" />

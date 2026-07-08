@@ -21,7 +21,7 @@ export interface I18nUI {
   config: string;
   spectralTrace: string;
   autofill: string;
-  melissaMode: string;
+  overseerMode: string;
   oxSwLatticeMode: string;
   
   // Annotations
@@ -61,8 +61,8 @@ export const i18n: I18nCatalog = {
       config: "Config",
       spectralTrace: "SPECTRAL TRACE",
       autofill: "Autofill",
-      melissaMode: "Melissa Mode",
-      oxSwLatticeMode: "0xSW LATTICE MODE",
+      overseerMode: "Overseer Mode",
+      oxSwLatticeMode: "IDLE MODE LATTICE MODE",
       systemAnnotation: "System Interface Annotation",
       functionalUsage: "Functional Usage",
       interactiveActions: "Available Interactive Actions",
@@ -97,7 +97,7 @@ export const i18n: I18nCatalog = {
     }
   },
   pl: {
-    name: "Polski (Melissa_0xŚW Dialect)",
+    name: "Polski (Overseer_IDLE MODE Dialect)",
     ui: {
       cognitiveHud: "HUD KOGNITYWNY",
       accessibilityIntegrity: "INTEGRALNOŚĆ DOSTĘPNOŚCI:",
@@ -114,8 +114,8 @@ export const i18n: I18nCatalog = {
       config: "Konfig",
       spectralTrace: "ŚLAD WIDMOWY",
       autofill: "Autouzupełnij",
-      melissaMode: "Tryb Melissa",
-      oxSwLatticeMode: "TRYB SIATKI 0xSW",
+      overseerMode: "Tryb Overseer",
+      oxSwLatticeMode: "TRYB SIATKI IDLE MODE",
       systemAnnotation: "Adnotacja Interfejsu Systemowego",
       functionalUsage: "Zastosowanie Funkcjonalne",
       interactiveActions: "Dostępne Akcje Interaktywne",
@@ -167,8 +167,8 @@ export const i18n: I18nCatalog = {
       config: "Config",
       spectralTrace: "TRACE SPECTRALE",
       autofill: "Remplissage",
-      melissaMode: "Mode Melissa",
-      oxSwLatticeMode: "MODE TREILLIS 0xSW",
+      overseerMode: "Mode Overseer",
+      oxSwLatticeMode: "MODE TREILLIS IDLE MODE",
       systemAnnotation: "Annotation de l'interface",
       functionalUsage: "Utilisation fonctionnelle",
       interactiveActions: "Actions interactives",
@@ -220,8 +220,8 @@ export const i18n: I18nCatalog = {
       config: "कन्फिगरेसन",
       spectralTrace: "स्पेक्ट्रल ट्रेस",
       autofill: "अटोफिल",
-      melissaMode: "मेलिसा मोड",
-      oxSwLatticeMode: "0xSW मोड",
+      overseerMode: "मेलिसा मोड",
+      oxSwLatticeMode: "IDLE MODE मोड",
       systemAnnotation: "प्रणाली इन्टरफेस एनोटेसन",
       functionalUsage: "कार्यात्मक उपयोग",
       interactiveActions: "उपलब्ध अन्तरक्रियात्मक कार्यहरू",

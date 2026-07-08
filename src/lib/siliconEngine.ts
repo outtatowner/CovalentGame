@@ -387,7 +387,7 @@ export function handleSiliconAction(token: string, actionType: string, parameter
       state.tick_id += 1;
       return {
         action_status: "ACCEPTED",
-        engine_logs: "CONGRUENCE: 0xŚW Coherence Wavefront aligned. All valence coordinates perfectly balanced. Homeostasis achieved!",
+        engine_logs: "CONGRUENCE: IDLE MODE Coherence Wavefront aligned. All valence coordinates perfectly balanced. Homeostasis achieved!",
         reward_delta: 5000,
         invalid_move: false
       };

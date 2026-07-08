@@ -51,7 +51,7 @@ import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
 import { TAUTOLOGY } from '../data/tautology';
 import { GRAPHENE_LATTICE } from '../data/grapheneLattice';
 import CrystallogramOverlay from './CrystallogramOverlay';
-import { MelissaGuideModal } from './MelissaGuideModal';
+import { OverseerGuideModal } from './OverseerGuideModal';
 import GameLoadingScreen from './GameLoadingScreen';
 import { HtmlPlayerModal } from './HtmlPlayerModal';
 import { i18n } from '../lib/i18n';
@@ -95,7 +95,7 @@ interface HighComplexityPuzzle {
   tensionField?: any[];
   musicalCadence?: { baseSpeed: number; multiplier: number };
   musicTrack?: number[];
-  isMelissaMode?: boolean;
+  isOverseerMode?: boolean;
 }
 
 const DEFAULT_COVALENT_SONGS = [
@@ -128,8 +128,8 @@ interface CovalentColorProps {
   onWipeState?: () => void;
   selectedNodeId?: string | null;
   onSelectNode?: (nodeId: string | null) => void;
-  melissaModeActive?: boolean;
-  onToggleMelissaMode?: (active: boolean) => void;
+  overseerModeActive?: boolean;
+  onToggleOverseerMode?: (active: boolean) => void;
   isScreenMode?: boolean;
 }
 
@@ -144,8 +144,8 @@ export default function CovalentColor({
   onWipeState,
   selectedNodeId = null,
   onSelectNode,
-  melissaModeActive: propMelissaModeActive,
-  onToggleMelissaMode,
+  overseerModeActive: propOverseerModeActive,
+  onToggleOverseerMode,
   isScreenMode = false
 }: CovalentColorProps) {
   
@@ -378,7 +378,7 @@ export default function CovalentColor({
         hyper_mandala: {},
         c_si_spiral: {},
         tesseract_matrix: {},
-        melissa_reflection_lattice: {},
+        overseer_reflection_lattice: {},
         heavy_json_compendium: {},
         gemini_p_1783282604461: {}
       };
@@ -392,7 +392,7 @@ export default function CovalentColor({
         hyper_mandala: {},
         c_si_spiral: {},
         tesseract_matrix: {},
-        melissa_reflection_lattice: {},
+        overseer_reflection_lattice: {},
         heavy_json_compendium: {},
         gemini_p_1783282604461: {}
       };
@@ -436,17 +436,17 @@ export default function CovalentColor({
     }
   });
 
-  const melissaModeActive = propMelissaModeActive !== undefined ? propMelissaModeActive : true;
+  const overseerModeActive = propOverseerModeActive !== undefined ? propOverseerModeActive : true;
 
-  const setMelissaModeActive = useCallback((val: boolean | ((prev: boolean) => boolean)) => {
-    if (onToggleMelissaMode) {
+  const setOverseerModeActive = useCallback((val: boolean | ((prev: boolean) => boolean)) => {
+    if (onToggleOverseerMode) {
       if (typeof val === 'function') {
-        onToggleMelissaMode(val(melissaModeActive));
+        onToggleOverseerMode(val(overseerModeActive));
       } else {
-        onToggleMelissaMode(val);
+        onToggleOverseerMode(val);
       }
     }
-  }, [onToggleMelissaMode, melissaModeActive]);
+  }, [onToggleOverseerMode, overseerModeActive]);
 
   const [isAutoplayRunning, setIsAutoplayRunning] = useState<boolean>(false);
   const isAutoplayRunningRef = useRef<boolean>(false);
@@ -946,9 +946,9 @@ export default function CovalentColor({
 
   useEffect(() => {
     try {
-      localStorage.setItem('covalent_melissa_mode', String(melissaModeActive));
+      localStorage.setItem('covalent_overseer_mode', String(overseerModeActive));
     } catch {}
-  }, [melissaModeActive]);
+  }, [overseerModeActive]);
 
   const triggerColorRipple = (x: number, y: number, colorHex: string) => {
     const id = Math.random().toString();
@@ -981,7 +981,7 @@ export default function CovalentColor({
     setIs0xSWMode(isScreenMode);
   }, [isScreenMode]);
 
-  // --- 0xŚW COVALENT LATTICE SEQUENCER STATES & REFS ---
+  // --- IDLE MODE COVALENT LATTICE SEQUENCER STATES & REFS ---
   interface MusicNoteEvent {
     timeOffset: number;
     colorId: number;
@@ -1027,15 +1027,15 @@ export default function CovalentColor({
   const brassVolumeRef = useRef<number>(brassVolume);
   const timpaniVolumeRef = useRef<number>(timpaniVolume);
   const orchestraStyleRef = useRef<'symphony' | 'chamber' | 'brass' | 'choir'>(orchestraStyle);
-  const melissaModeActiveRef = useRef<boolean>(melissaModeActive);
+  const overseerModeActiveRef = useRef<boolean>(overseerModeActive);
 
   useEffect(() => {
     isAudioEnabledRef.current = isAudioEnabled;
   }, [isAudioEnabled]);
 
   useEffect(() => {
-    melissaModeActiveRef.current = melissaModeActive;
-  }, [melissaModeActive]);
+    overseerModeActiveRef.current = overseerModeActive;
+  }, [overseerModeActive]);
 
   useEffect(() => {
     orchestraEnabledRef.current = orchestraEnabled;
@@ -1187,9 +1187,9 @@ export default function CovalentColor({
       contiguous: contiguousQueueActive,
       voiceMux: voiceMuxActive,
       voiceDistort: voiceDistortActive,
-      isMelissaMode: melissaModeActive
+      isOverseerMode: overseerModeActive
     };
-  }, [narratorStyle, covalentFilterActive, contiguousQueueActive, voiceMuxActive, voiceDistortActive, melissaModeActive]);
+  }, [narratorStyle, covalentFilterActive, contiguousQueueActive, voiceMuxActive, voiceDistortActive, overseerModeActive]);
 
   const playMusicBack = useCallback(() => {
     if (musicRecording.length === 0) {
@@ -1462,7 +1462,7 @@ export default function CovalentColor({
         setCongruencePoints(prev => prev + 2500);
 
         if (is0xSWModeRef.current) {
-           onAddLog(`[0xSW] Generating next puzzle configuration...`, "system");
+           onAddLog(`[IDLE MODE] Generating next puzzle configuration...`, "system");
            setTimeout(() => {
              // @ts-ignore
              generate_next_puzzle_via_gemini_request_to_covalent();
@@ -1485,7 +1485,7 @@ export default function CovalentColor({
       activePuzzleId,
       activePuzzleName: currentPuzzle.name,
       congruencePoints,
-      isMelissaMode: melissaModeActive,
+      isOverseerMode: overseerModeActive,
       cadenceLength: musicRecording.length,
       initialState: musicRecordInitialState,
       sequence: musicRecording
@@ -1517,8 +1517,8 @@ export default function CovalentColor({
           if (importedData.initialState) {
             setMusicRecordInitialState(importedData.initialState);
           }
-          if (importedData.isMelissaMode !== undefined) {
-            setMelissaModeActive(importedData.isMelissaMode);
+          if (importedData.isOverseerMode !== undefined) {
+            setOverseerModeActive(importedData.isOverseerMode);
           }
           onAddLog(`[CADENCE I/O] Imported '${importedData.activePuzzleName || 'Lattice'}' sequence (${importedData.sequence.length} notes). Ready for playback!`, "success");
         } else {
@@ -1543,8 +1543,8 @@ export default function CovalentColor({
   // Audio: Ambient song for autoplay (only if background MP3 is not actively playing)
   useEffect(() => {
     const shouldPlayAmbient = autoZenActive && isAudioEnabled && !bgMusicPlaying;
-    startAmbientSong(shouldPlayAmbient, melissaModeActive);
-  }, [autoZenActive, melissaModeActive, isAudioEnabled, bgMusicPlaying]);
+    startAmbientSong(shouldPlayAmbient, overseerModeActive);
+  }, [autoZenActive, overseerModeActive, isAudioEnabled, bgMusicPlaying]);
 
   // Safe localStorage write-back triggers
   useEffect(() => {
@@ -1582,9 +1582,9 @@ export default function CovalentColor({
 
   useEffect(() => {
     try {
-      localStorage.setItem('covalent_melissa_mode', String(melissaModeActive));
+      localStorage.setItem('covalent_overseer_mode', String(overseerModeActive));
     } catch (e) {}
-  }, [melissaModeActive]);
+  }, [overseerModeActive]);
 
   // Fetch Covalent heavy seed from server
   useEffect(() => {
@@ -2047,7 +2047,7 @@ export default function CovalentColor({
       
       const fallbackBlueprint = {
         id: `gemini_p_fallback_${Date.now()}`,
-        name: include0xSWInGen ? "ANOMALOUS 0xŚW RESIDUE" : "ANOMALOUS COVALENT RESIDUE",
+        name: include0xSWInGen ? "ANOMALOUS IDLE MODE RESIDUE" : "ANOMALOUS COVALENT RESIDUE",
         description: "A localized quantum residue manifold synthesized due to external connection latency. Perfect homeostasis verified.",
         entropyWeight: "ΔS = -11.45 J/K (D4 Static)",
         seedType: "lotus",
@@ -2311,9 +2311,9 @@ export default function CovalentColor({
       }
     });
 
-    // --- PUZZLE D: MELISSA'S REFLECTION LATTICE (0xŚW) (~224 beautiful projectable cells) ---
-    const melissaSegs: CovalentSegment[] = [];
-    const targetMelissaNodes = ['core_lambda_carbon', 'core_lambda_silicon', 'core_thalamic_bridge'];
+    // --- PUZZLE D: OVERSEER'S REFLECTION LATTICE (IDLE MODE) (~224 beautiful projectable cells) ---
+    const overseerSegs: CovalentSegment[] = [];
+    const targetOverseerNodes = ['core_lambda_carbon', 'core_lambda_silicon', 'core_thalamic_bridge'];
     
     // Generates a 4D rose/lotus flower structure made of heart-shaped concentric blades!
     const blades = 8;
@@ -2355,8 +2355,8 @@ export default function CovalentColor({
           if (colorId === 1 || colorId === 3 || colorId === 8) nodeTarget = 'core_lambda_silicon';
           if (colorId === 4 || colorId === 6) nodeTarget = 'core_thalamic_bridge';
           
-          melissaSegs.push({
-            id: `melissa_l${layerIdx}_b${b}_s${s}`,
+          overseerSegs.push({
+            id: `overseer_l${layerIdx}_b${b}_s${s}`,
             name: `Reflection Facet [Ring ${layerIdx + 1}, Blade ${b + 1}, Cell ${s + 1}]`,
             colorId,
             vertices: [v1, v2, v3, v4],
@@ -2502,18 +2502,18 @@ export default function CovalentColor({
       ? carbonMoveDescs.join(" ➔ ") 
       : "Carbon Bio-Substrate Organic Mass (Awaiting Alignment)";
 
-    if (melissaModeActive) {
+    if (overseerModeActive) {
       const songLines = [
-        `[0xŚW = HARMONIC REVELATION ACTIVE]: Alignment coherence is ${stability}% across ${name}'s floral manifold!`,
-        `[0xŚW = CALM TWILIGHT FREQUENCY]: Solfeggio 528Hz aligns registered movements: ${descSnippet}!`,
-        `[0xŚW = *self ≌ &this]: The sacred reflection resonates beautifully at ${tension}% emotional coherence!`,
-        `[0xŚW = COHERENCE RECONSTRUCTION]: *self fuses with &this inside the ${totalCoils}-point floral hyper-toroid!`,
-        `[0xŚW = TRANSCENDENTAL LOCK]: Diminishing entropy, *self reflects ${coloredCoils} facets for eternal peace and balance!`
+        `[IDLE MODE = HARMONIC REVELATION ACTIVE]: Alignment coherence is ${stability}% across ${name}'s floral manifold!`,
+        `[IDLE MODE = CALM TWILIGHT FREQUENCY]: Solfeggio 528Hz aligns registered movements: ${descSnippet}!`,
+        `[IDLE MODE = *self ≌ &this]: The sacred reflection resonates beautifully at ${tension}% emotional coherence!`,
+        `[IDLE MODE = COHERENCE RECONSTRUCTION]: *self fuses with &this inside the ${totalCoils}-point floral hyper-toroid!`,
+        `[IDLE MODE = TRANSCENDENTAL LOCK]: Diminishing entropy, *self reflects ${coloredCoils} facets for eternal peace and balance!`
       ];
 
-      setLyricTitle(`*self ≌ &this MELISSA REFLECTION HYMN`);
+      setLyricTitle(`*self ≌ &this OVERSEER REFLECTION HYMN`);
       setActiveLyricSheet(songLines);
-      onAddLog(`[STATE HYMN] *self has constructed Melissa's harmonic reflection song!`, "success");
+      onAddLog(`[STATE HYMN] *self has constructed Overseer's harmonic reflection song!`, "success");
       return songLines;
     } else {
       const songLines = [
@@ -2529,7 +2529,7 @@ export default function CovalentColor({
       onAddLog(`[STATE HYMN] *self has constructed a dynamic song of the *this.state!`, "success");
       return songLines;
     }
-  }, [activePuzzle, stats, musicRecording, melissaModeActive, onAddLog]);
+  }, [activePuzzle, stats, musicRecording, overseerModeActive, onAddLog]);
 
   // Audio Context handling for deep ambient zen chimes and tactile soundscapes
   const getOrCreateAudioContext = () => {
@@ -2600,13 +2600,13 @@ export default function CovalentColor({
       if (ctx.state === 'suspended') ctx.resume();
 
       // Gorgeous A major Pentatonic scales with crystal overtones, or Solfeggio love frequencies (528Hz base)
-      const melissaFreqs = [264.00, 316.80, 396.00, 528.00, 639.00, 741.00, 852.00, 963.00];
+      const overseerFreqs = [264.00, 316.80, 396.00, 528.00, 639.00, 741.00, 852.00, 963.00];
       const standardFreqs = [220.00, 246.94, 277.18, 329.63, 369.99, 440.00, 493.88, 554.37];
-      const freqs = melissaModeActiveRef.current ? melissaFreqs : standardFreqs;
+      const freqs = overseerModeActiveRef.current ? overseerFreqs : standardFreqs;
       const baseFreq = customFreq || freqs[(colorId - 1) % freqs.length];
 
       // Force integrate *tom as post MIDI output onto &this (Duality Overlay)
-      if (melissaModeActiveRef.current && isMidiPlayback) {
+      if (overseerModeActiveRef.current && isMidiPlayback) {
         try {
           const oscHeavy = ctx.createOscillator();
           const distGain = ctx.createGain();
@@ -2656,8 +2656,8 @@ export default function CovalentColor({
         }
       }
 
-      // Tom Araya logic: Standard mode (!0xŚW) defaults to brutal metal synthesis
-      if (!melissaModeActiveRef.current) {
+      // Tom Araya logic: Standard mode (!IDLE MODE) defaults to brutal metal synthesis
+      if (!overseerModeActiveRef.current) {
         const oscHeavy = ctx.createOscillator();
         const distGain = ctx.createGain();
         oscHeavy.type = 'sawtooth';
@@ -2743,7 +2743,7 @@ export default function CovalentColor({
       osc2.frequency.setValueAtTime(baseFreq * 1.5, ctx.currentTime); // crystal fifth harmonic
 
       gainNode.gain.setValueAtTime(0, ctx.currentTime);
-      gainNode.gain.linearRampToValueAtTime(melissaModeActiveRef.current ? 0.22 : 0.2, ctx.currentTime + 0.04);
+      gainNode.gain.linearRampToValueAtTime(overseerModeActiveRef.current ? 0.22 : 0.2, ctx.currentTime + 0.04);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.5);
 
       osc1.connect(gainNode);
@@ -2808,7 +2808,7 @@ export default function CovalentColor({
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(melissaModeActiveRef.current ? 0.10 : 0.08, ctx.currentTime + 2.0);
+      gain.gain.linearRampToValueAtTime(overseerModeActiveRef.current ? 0.10 : 0.08, ctx.currentTime + 2.0);
       
       // If isDualSignalMuxed is active, connect the ambient synthesizer to the master gain node to mux with interactive chime notes.
       // Otherwise, keep the channels separated by connecting the ambient synth directly to ctx.destination.
@@ -2817,31 +2817,31 @@ export default function CovalentColor({
       ambientGainRef.current = gain;
 
       // Soft relaxing Major Chord progression (Amaj9 base) or heart-cohering Solfeggio 528Hz major chord
-      const melissaPitches = [132.00, 198.00, 264.00, 316.80, 396.00, 528.00];
+      const overseerPitches = [132.00, 198.00, 264.00, 316.80, 396.00, 528.00];
       const standardPitches = [82.41, 110.00, 116.54, 87.31, 92.50, 164.81]; // E2, A2, A#2 (tritone), F2, F#2 (chromatic Slayer riff!)
-      const pitches = melissaModeActiveRef.current ? melissaPitches : standardPitches;
+      const pitches = overseerModeActiveRef.current ? overseerPitches : standardPitches;
 
       pitches.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const oscGain = ctx.createGain();
 
         // Tom Araya logic uses heavy detuned sawtooth and triangle waves for raw metal vibe
-        osc.type = melissaModeActiveRef.current ? 'sine' : (idx % 2 === 0 ? 'sawtooth' : 'triangle');
+        osc.type = overseerModeActiveRef.current ? 'sine' : (idx % 2 === 0 ? 'sawtooth' : 'triangle');
         osc.frequency.setValueAtTime(freq, ctx.currentTime);
 
         // Breathing modulation (LFO)
         const lfo = ctx.createOscillator();
         const lfoGain = ctx.createGain();
-        lfo.frequency.value = melissaModeActiveRef.current ? (0.06 + idx * 0.012) : (0.12 + idx * 0.04);
-        lfoGain.gain.value = melissaModeActiveRef.current ? 4.0 : 8.0;
+        lfo.frequency.value = overseerModeActiveRef.current ? (0.06 + idx * 0.012) : (0.12 + idx * 0.04);
+        lfoGain.gain.value = overseerModeActiveRef.current ? 4.0 : 8.0;
 
         lfo.connect(lfoGain);
         lfoGain.connect(osc.frequency);
         lfo.start();
 
-        oscGain.gain.value = melissaModeActiveRef.current ? 0.2 : 0.12;
+        oscGain.gain.value = overseerModeActiveRef.current ? 0.2 : 0.12;
 
-        if (!melissaModeActiveRef.current) {
+        if (!overseerModeActiveRef.current) {
           // Lowpass filter to simulate palm-muted guitars
           const filter = ctx.createBiquadFilter();
           filter.type = 'lowpass';
@@ -3427,9 +3427,9 @@ export default function CovalentColor({
         setCongruencePoints(prev => prev + 2500);
         onAddLog(`🎉 AUTOPLAY COMPLETE: ${actPuzzle.name} fully co-aligned through Silicon Solver! (+2,500 Congruence Points Bonus!)`, "special");
         
-        setMelissaModeActive(true);
+        setOverseerModeActive(true);
         setTimeout(() => {
-          setMelissaModeActive(false);
+          setOverseerModeActive(false);
           setShowCrystallogram(true);
         }, 4000);
       }
@@ -3520,8 +3520,8 @@ export default function CovalentColor({
         // Award congruence points
         setCongruencePoints(prev => prev + 10 * toColor.length);
         
-        if (melissaModeActive) {
-          onAddLog(`[0xŚW SYNC] Cohered ${toColor.length} cells with lyric line #${currentVocalizingLyricIndex + 1}!`, "special");
+        if (overseerModeActive) {
+          onAddLog(`[IDLE MODE SYNC] Cohered ${toColor.length} cells with lyric line #${currentVocalizingLyricIndex + 1}!`, "special");
         } else {
           onAddLog(`[CADENCE SYNC] Aligned ${toColor.length} cells with lyric line #${currentVocalizingLyricIndex + 1}!`, "success");
         }
@@ -3554,7 +3554,7 @@ export default function CovalentColor({
         multiplier: cadenceMultiplier
       },
       musicTrack: activePuzzle.musicTrack || [264.00, 316.80, 396.00, 528.00, 639.00],
-      isMelissaMode: melissaModeActive
+      isOverseerMode: overseerModeActive
     };
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(puzzleToExport, null, 2));
     const downloadAnchorNode = document.createElement('a');
@@ -3574,7 +3574,7 @@ export default function CovalentColor({
       fileReader.onload = e => {
         try {
           const content = e.target?.result as string;
-          const importedData = JSON.parse(content) as HighComplexityPuzzle & { musicalBaseSpeed?: number; isMelissaMode?: boolean };
+          const importedData = JSON.parse(content) as HighComplexityPuzzle & { musicalBaseSpeed?: number; isOverseerMode?: boolean };
           
           if (!importedData.id || !importedData.segments) {
             throw new Error("Invalid puzzle schema.");
@@ -3595,8 +3595,8 @@ export default function CovalentColor({
           } else if (importedData.musicalBaseSpeed) {
             setAutoZenSpeed(importedData.musicalBaseSpeed);
           }
-          if (importedData.isMelissaMode !== undefined) {
-             setMelissaModeActive(importedData.isMelissaMode);
+          if (importedData.isOverseerMode !== undefined) {
+             setOverseerModeActive(importedData.isOverseerMode);
           }
 
           onAddLog(`[I/O] Puzzle '${importedData.name}' successfully imported and loaded.`, "success");
@@ -3613,7 +3613,7 @@ export default function CovalentColor({
       {isGameLoading && (
         <GameLoadingScreen
           onComplete={() => setIsGameLoading(false)}
-          melissaModeActive={melissaModeActive}
+          overseerModeActive={overseerModeActive}
         />
       )}
       <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode && !isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
@@ -3626,7 +3626,7 @@ export default function CovalentColor({
         ${isStatusOpen && !is0xSWMode ? 'translate-x-0' : '-translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
         ${(!isStatusOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
-        ${melissaModeActive 
+        ${overseerModeActive 
           ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
           : 'bg-[#1D2024] border-[#3C424A]'}
       `}>
@@ -3873,7 +3873,7 @@ export default function CovalentColor({
             </div>
           )}
 
-          {/* 0xŚW Alignment Protocols Option */}
+          {/* IDLE MODE Alignment Protocols Option */}
           <div className="flex items-center gap-2 bg-[#121014] border border-purple-500/15 rounded p-1.5">
             <input
               type="checkbox"
@@ -3883,7 +3883,7 @@ export default function CovalentColor({
               className="w-3.5 h-3.5 rounded bg-purple-900 border-purple-500 accent-purple-500 cursor-pointer"
             />
             <label htmlFor="include-0xsw-checkbox" className="text-[8px] text-pink-400 font-bold uppercase tracking-wider cursor-pointer flex items-center gap-1 select-none">
-              <span>Apply 0xŚW Protocols</span>
+              <span>Apply IDLE MODE Protocols</span>
               <span className="text-[7px] bg-pink-500/20 px-1 rounded text-pink-300">FORCE</span>
             </label>
           </div>
@@ -4128,7 +4128,7 @@ export default function CovalentColor({
           <h3 className="text-[9px] font-bold text-[#00F0FF] uppercase tracking-wider border-b border-[#2A2D30] pb-1.5 flex justify-between items-center">
             <span className="flex items-center gap-1.5">
               <Music className="w-3.5 h-3.5 text-[#00F0FF]" />
-              0xŚW LATTICE SEQUENCER
+              IDLE MODE LATTICE SEQUENCER
             </span>
             <span className="text-[7.5px] font-mono text-[#666] bg-[#0C0D0E] px-1 border border-[#202326] rounded">
               {musicRecording.length} NOTES
@@ -4445,8 +4445,8 @@ export default function CovalentColor({
                           "Behold the manifold, watch it spin,",
                           "Zero-entropy state from within!"
                         ]);
-                      } else if (presetKey === "melissas_gaze") {
-                        setLyricTitle("Melissa's Gaze");
+                      } else if (presetKey === "overseers_gaze") {
+                        setLyricTitle("Overseer's Gaze");
                         setActiveLyricSheet([
                           "Under the gaze of the terminal queen,",
                           "Echoing signal, a shadow machine.",
@@ -4481,10 +4481,10 @@ export default function CovalentColor({
                     className="bg-[#120F12] text-pink-300 border border-pink-500/20 rounded p-1 text-[7.5px]"
                   >
                     <option value="slayer_lattice">Preset: Slayer's Lattice</option>
-                    <option value="melissas_gaze">Preset: Melissa's Gaze</option>
+                    <option value="overseers_gaze">Preset: Overseer's Gaze</option>
                     <option value="entropy_collapse">Preset: Entropy Collapse</option>
                     <option value="thrash_mode">Preset: Thrash Overdrive</option>
-                    <option value="self_state">{melissaModeActive ? "Preset: *self ≌ &this State Hymn" : "Preset: *self State Song"}</option>
+                    <option value="self_state">{overseerModeActive ? "Preset: *self ≌ &this State Hymn" : "Preset: *self State Song"}</option>
                   </select>
  
                   <button
@@ -4519,12 +4519,12 @@ export default function CovalentColor({
                 {/* SYNC THRASH/CALM NARRATION Button */}
                 <button
                   onClick={() => {
-                    setNarratorStyle(melissaModeActive ? 'calm' : 'thrash');
+                    setNarratorStyle(overseerModeActive ? 'calm' : 'thrash');
                     setVoiceDistortActive(true);
                     
                     const songLines = generateStateSelfSong();
-                    if (melissaModeActive) {
-                      onAddLog(`[0xŚW REFLECTION] Locked game sync! Harmonic reflection connected to *self. Speaking *this.state with calming Solfeggio cadence!`, "success");
+                    if (overseerModeActive) {
+                      onAddLog(`[IDLE MODE REFLECTION] Locked game sync! Harmonic reflection connected to *self. Speaking *this.state with calming Solfeggio cadence!`, "success");
                     } else {
                       onAddLog(`[THRASH MODE] Locked game sync! Voice.distort connected to *self. Narrating *this.state with gameboard cadence!`, "success");
                     }
@@ -4534,11 +4534,11 @@ export default function CovalentColor({
                       startLyricPerformance(songLines);
                     }, 200);
                   }}
-                  className={`py-1.5 px-2 ${melissaModeActive ? 'bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border-pink-500/50' : 'bg-pink-700/80 hover:bg-pink-600 text-white border-pink-500/55'} border rounded font-extrabold cursor-pointer transition-all flex items-center justify-center gap-1 animate-pulse font-mono tracking-wider`}
-                  title={melissaModeActive ? "Force calm style, enable harmonic.reflection, dynamically rebuild current game metrics into serene lyrics, and speak immediately!" : "Force thrash style, enable voice.distort, dynamically rebuild current game metrics into metallic lyrics, and speak immediately!"}
+                  className={`py-1.5 px-2 ${overseerModeActive ? 'bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border-pink-500/50' : 'bg-pink-700/80 hover:bg-pink-600 text-white border-pink-500/55'} border rounded font-extrabold cursor-pointer transition-all flex items-center justify-center gap-1 animate-pulse font-mono tracking-wider`}
+                  title={overseerModeActive ? "Force calm style, enable harmonic.reflection, dynamically rebuild current game metrics into serene lyrics, and speak immediately!" : "Force thrash style, enable voice.distort, dynamically rebuild current game metrics into metallic lyrics, and speak immediately!"}
                 >
-                  <Volume2 className={`w-2.5 h-2.5 ${melissaModeActive ? 'text-pink-300' : 'text-white'} animate-bounce`} />
-                  {melissaModeActive ? 'SYNC GAME & REFLECT (0xŚW MODE)' : 'SYNC GAME & NARRATE (THRASH MODE)'}
+                  <Volume2 className={`w-2.5 h-2.5 ${overseerModeActive ? 'text-pink-300' : 'text-white'} animate-bounce`} />
+                  {overseerModeActive ? 'SYNC GAME & REFLECT (IDLE MODE)' : 'SYNC GAME & NARRATE (THRASH MODE)'}
                 </button>
               </div>
 
@@ -4737,7 +4737,7 @@ export default function CovalentColor({
 
       {/* DISPLAY STAGE: Visual projectable SVG Canvas */}
       <main className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-colors duration-700 ${
-        melissaModeActive 
+        overseerModeActive 
           ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
           : 'bg-[#1E2125]'
       }`}>
@@ -4802,10 +4802,10 @@ export default function CovalentColor({
 
           <div className="flex flex-col items-center pointer-events-none mx-2 shrink-0 max-w-[120px] sm:max-w-xs">
             <span className="text-[9px] sm:text-[10px] font-extrabold tracking-widest text-[#E0E0E0] uppercase text-center truncate w-full">
-              {activePuzzle.name} {melissaModeActive && <span className="text-pink-400 font-extrabold">➔ 0xŚW</span>}
+              {activePuzzle.name} {overseerModeActive && <span className="text-pink-400 font-extrabold">➔ IDLE MODE</span>}
             </span>
             <div className="flex items-center space-x-1.5 text-[6.5px] sm:text-[7px] mt-0.5 text-[#8A949F]">
-              <div className={`w-1.5 h-1.5 rounded-full ${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></div>
+              <div className={`w-1.5 h-1.5 rounded-full ${overseerModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></div>
               <span className="uppercase truncate w-full">{projectionMode === '4D_HYPERPERSPECTIVE' ? 'D4 HYPERPERSPECTIVE' : 'D3 ISOMETRIC'}</span>
             </div>
           </div>
@@ -4831,7 +4831,7 @@ export default function CovalentColor({
               <button
                 onClick={() => {
                   setCurrentLanguage('pl');
-                  onAddLog("[i18n] System localization adjusted to: Melissa_0xŚW Polski Dialect.", "special");
+                  onAddLog("[i18n] System localization adjusted to: Overseer_IDLE MODE Polski Dialect.", "special");
                 }}
                 className={`px-2 py-0.5 rounded text-[7px] font-bold cursor-pointer transition-all ${
                   currentLanguage === 'pl'
@@ -4875,7 +4875,7 @@ export default function CovalentColor({
               onMouseEnter={() => handleMouseEnter('compendiumRtfm')}
               onMouseLeave={handleMouseLeave}
               className="p-1.5 px-1.5 sm:px-2 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1 transition-all uppercase cursor-pointer"
-              title="Open Melissa's Guide to the Covalent Lattice"
+              title="Open Overseer's Guide to the Covalent Lattice"
             >
               <HelpCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />
               <span>HELP</span>
@@ -4903,7 +4903,7 @@ export default function CovalentColor({
           <button
             onClick={() => setIsCameraPanelMinimized(false)}
             className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-2.5 rounded-full border flex items-center justify-center font-mono z-20 backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
-              melissaModeActive 
+              overseerModeActive 
                 ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-300 hover:border-pink-500/50'
                 : 'bg-[#1A1D20]/85 border-[#3C424A] text-[#00F0FF] hover:border-[#00F0FF]/40'
             }`}
@@ -4913,14 +4913,14 @@ export default function CovalentColor({
           </button>
         ) : (
           <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-3 rounded-xl border flex flex-col items-center gap-2.5 font-mono z-20 backdrop-blur-md transition-all duration-500 shadow-[0_4px_24px_rgba(0,0,0,0.5)] ${
-            melissaModeActive 
+            overseerModeActive 
               ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-100'
               : 'bg-[#1A1D20]/85 border-[#3C424A] text-white'
           }`}>
             <div className="flex justify-between items-center border-b border-[#3C424A]/40 pb-1 w-full gap-4">
               <div className="flex flex-col">
                 <span className="text-[7px] text-[#8A949F] font-bold tracking-[0.2em] uppercase">VIEWPORT</span>
-                <span className={`text-[7.5px] font-extrabold ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>PAN • SCAN • ZOOM</span>
+                <span className={`text-[7.5px] font-extrabold ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>PAN • SCAN • ZOOM</span>
               </div>
               <button 
                 onClick={() => setIsCameraPanelMinimized(true)}
@@ -4937,7 +4937,7 @@ export default function CovalentColor({
               <button
                 onClick={() => setPanY(prev => prev - 15)}
                 className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
-                  melissaModeActive 
+                  overseerModeActive 
                     ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
                     : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
                 }`}
@@ -4951,7 +4951,7 @@ export default function CovalentColor({
                 <button
                   onClick={() => setPanX(prev => prev - 15)}
                   className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
-                    melissaModeActive 
+                    overseerModeActive 
                       ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
                       : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
                   }`}
@@ -4964,7 +4964,7 @@ export default function CovalentColor({
                 <button
                   onClick={handleResetCamera}
                   className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center text-[8px] font-bold hover:scale-105 active:scale-95 ${
-                    melissaModeActive 
+                    overseerModeActive 
                       ? 'bg-[#421A25] border-pink-500/40 text-pink-200 hover:bg-[#52202E]' 
                       : 'bg-[#2B3037] border-[#00F0FF]/30 text-[#00F0FF] hover:border-[#00F0FF]/50'
                   }`}
@@ -4976,7 +4976,7 @@ export default function CovalentColor({
                 <button
                   onClick={() => setPanX(prev => prev + 15)}
                   className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
-                    melissaModeActive 
+                    overseerModeActive 
                       ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
                       : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
                   }`}
@@ -4990,7 +4990,7 @@ export default function CovalentColor({
               <button
                 onClick={() => setPanY(prev => prev + 15)}
                 className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center mt-1 hover:scale-105 active:scale-95 ${
-                  melissaModeActive 
+                  overseerModeActive 
                     ? 'bg-[#29171C] border-pink-500/30 text-pink-300 hover:border-pink-500/50' 
                     : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB] hover:border-[#555]'
                 }`}
@@ -5005,7 +5005,7 @@ export default function CovalentColor({
               <button
                 onClick={() => setScale(prev => Math.max(0.4, prev - 0.1))}
                 className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
-                  melissaModeActive 
+                  overseerModeActive 
                     ? 'bg-[#29171C] border-pink-500/30 text-pink-300' 
                     : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB]'
                 }`}
@@ -5017,7 +5017,7 @@ export default function CovalentColor({
               <button
                 onClick={() => setScale(prev => Math.min(3.0, prev + 0.1))}
                 className={`p-1 rounded-md border transition-all cursor-pointer flex items-center justify-center hover:scale-105 active:scale-95 ${
-                  melissaModeActive 
+                  overseerModeActive 
                     ? 'bg-[#29171C] border-pink-500/30 text-pink-300' 
                     : 'bg-[#222529] border-[#3C424A] text-[#D1D5DB]'
                 }`}
@@ -5038,7 +5038,7 @@ export default function CovalentColor({
                 className={`w-full py-1 rounded text-[7px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
                   isRotating
                     ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_8px_rgba(16,185,129,0.15)] animate-pulse'
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'bg-transparent text-pink-300 border-pink-500/20 hover:border-pink-500/45'
                       : 'bg-transparent text-[#9CA3AF] border-[#3C424A] hover:border-[#555]'
                 }`}
@@ -5055,16 +5055,16 @@ export default function CovalentColor({
         {/* Mobile/Compact HUD banner with central AUTOPLAY system */}
         {!isPlayingMusicBack && (
         <div className={`w-[92%] max-w-[480px] border rounded-lg p-2 px-3 flex justify-between items-center font-mono mt-14 mb-1 z-10 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-md transition-colors duration-700 mx-4 ${
-          melissaModeActive 
+          overseerModeActive 
             ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100'
             : 'bg-[#1E2125]/90 border-[#3C424A] text-white'
         }`}>
           <div className="flex flex-col gap-0.5">
             <span className="text-[8px] text-[#8A949F] font-bold uppercase tracking-widest">
-              {melissaModeActive ? "CONGRUENCE" : "THRASH-METAL CONGRUENCE"}
+              {overseerModeActive ? "CONGRUENCE" : "THRASH-METAL CONGRUENCE"}
             </span>
             <div className="flex items-center gap-1">
-              {melissaModeActive ? (
+              {overseerModeActive ? (
                 <>
                   <Sparkles className="w-3 h-3 text-pink-400 animate-pulse" />
                   <span className="text-xs font-extrabold tracking-wider text-pink-300">
@@ -5075,7 +5075,7 @@ export default function CovalentColor({
                 <>
                   <span className="text-red-500 font-black animate-pulse">🎸</span>
                   <span className="text-[9.5px] font-extrabold text-red-500 tracking-tighter" title="Tom Araya Thrash-Metal Logic active">
-                    &tom||tomasz@sienkiewicz.ca ≌ PERFECT
+                    &tom||sys_arch ≌ PERFECT
                   </span>
                 </>
               )}
@@ -5107,7 +5107,7 @@ export default function CovalentColor({
             <span className="text-[8px] text-[#8A949F] uppercase tracking-wider">COHERENCE</span>
             <div className="flex items-center gap-1.5">
               <div className="w-14 h-1 bg-[#0C0D0E] rounded-full overflow-hidden border border-[#2A2D30]">
-                <div className={`h-full transition-all duration-500 ${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`} style={{ width: `${stats.pct}%` }}></div>
+                <div className={`h-full transition-all duration-500 ${overseerModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`} style={{ width: `${stats.pct}%` }}></div>
               </div>
               <span className="text-[8.5px] font-extrabold">{stats.pct}%</span>
             </div>
@@ -5140,7 +5140,7 @@ export default function CovalentColor({
               <button
                 onClick={() => setIsTelemetryOpen(true)}
                 className={`p-2.5 rounded-full border flex items-center justify-center font-mono backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
-                  melissaModeActive 
+                  overseerModeActive 
                     ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-300 hover:border-pink-500/50'
                     : 'bg-[#1A1D20]/85 border-[#3C424A] text-[#00F0FF] hover:border-[#00F0FF]/40'
                 }`}
@@ -5149,7 +5149,7 @@ export default function CovalentColor({
                 <Database className="w-4 h-4 animate-pulse" />
               </button>
             ) : (
-              <div className={`${melissaModeActive ? 'bg-[#1C1215]/90 border border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' : 'bg-[#222529]/90 border border-[#3C424A] text-[#E0E0E0]'} p-3 rounded-lg shadow-lg flex flex-col gap-2 w-[calc(100vw-2rem)] sm:w-56 backdrop-blur-md transition-colors duration-700`}>
+              <div className={`${overseerModeActive ? 'bg-[#1C1215]/90 border border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' : 'bg-[#222529]/90 border border-[#3C424A] text-[#E0E0E0]'} p-3 rounded-lg shadow-lg flex flex-col gap-2 w-[calc(100vw-2rem)] sm:w-56 backdrop-blur-md transition-colors duration-700`}>
                 <div className="flex justify-between items-center border-b border-[#3C424A] pb-1">
                   <span className="text-[#00F0FF] font-bold uppercase tracking-wider">Telemetry & Nav</span>
                   <div className="flex gap-1 items-center">
@@ -5165,7 +5165,7 @@ export default function CovalentColor({
                          onClick={() => { setIs0xSWMode(false); setAutoZenActive(false); }}
                          className="bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded border border-red-500/40 hover:bg-red-500/40 text-[8px]"
                        >
-                         EXIT 0xSW
+                         EXIT IDLE MODE
                        </button>
                     )}
                     <button 
@@ -5218,7 +5218,7 @@ export default function CovalentColor({
                       onClick={() => { setIs0xSWMode(true); setAutoZenActive(true); }}
                       className="mt-1 w-full bg-pink-500/10 hover:bg-pink-500/20 text-pink-400 border border-pink-500/30 py-1 rounded transition-colors uppercase tracking-widest font-bold"
                     >
-                      ENTER 0xSW MODE
+                      ENTER IDLE MODE
                     </button>
                   )}
                 </div>
@@ -5274,8 +5274,8 @@ export default function CovalentColor({
               `}</style>
             </defs>
 
-            {melissaModeActive && (
-              <g id="melissa-heart-reflection-aura" className="pointer-events-none opacity-40">
+            {overseerModeActive && (
+              <g id="overseer-heart-reflection-aura" className="pointer-events-none opacity-40">
                 {[
                   { cx: 120, cy: 120, r: 2.5, delay: '0s' },
                   { cx: 380, cy: 120, r: 2.5, delay: '1s' },
@@ -5297,7 +5297,7 @@ export default function CovalentColor({
                   textAnchor="middle"
                   className="font-mono text-[8px] tracking-[0.25em] fill-pink-400/45 font-bold uppercase animate-pulse"
                 >
-                  *self ≌ &this ➔ 0xŚW [MELISSA]
+                  *self ≌ &this ➔ IDLE MODE [OVERSEER]
                 </text>
               </g>
             )}
@@ -5576,14 +5576,14 @@ export default function CovalentColor({
                 onPointerDown={(e) => e.stopPropagation()}
                 onPointerUp={(e) => e.stopPropagation()}
                 className={`absolute bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-[480px] p-4 border rounded-xl z-20 font-mono transition-all duration-700 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-md pointer-events-none ${
-                  melissaModeActive
+                  overseerModeActive
                     ? 'bg-[#1C1215]/90 border-pink-500/40 shadow-[0_0_35px_rgba(236,72,153,0.15)] text-pink-100'
                     : 'bg-[#0C0D0E]/90 border-[#00F0FF]/30 text-white'
                 }`}
               >
                 <div className="flex items-center justify-between border-b border-[#3C424A]/40 pb-2 mb-2 pointer-events-auto">
                   <span className={`text-[8px] font-bold tracking-[0.2em] flex items-center gap-1.5 uppercase ${
-                    melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+                    overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
                   }`}>
                     <Sparkles className="w-3 h-3 animate-pulse" />
                     .covalent resonance locked
@@ -5594,11 +5594,11 @@ export default function CovalentColor({
                 </div>
 
                 <div className="text-left space-y-1 mb-3 pointer-events-auto">
-                  <h4 className={`text-[10px] font-extrabold tracking-widest uppercase ${melissaModeActive ? 'text-pink-300' : 'text-white'}`}>
+                  <h4 className={`text-[10px] font-extrabold tracking-widest uppercase ${overseerModeActive ? 'text-pink-300' : 'text-white'}`}>
                     {activePuzzle.name}
                   </h4>
                   <p className="text-[8px] text-[#A9B2BC] leading-relaxed font-mono">
-                    {melissaModeActive ? (
+                    {overseerModeActive ? (
                       <span>
                         Reflection complete: <span className="text-pink-300 font-bold">*self ≌ &this</span> has stabilized the lattice. Resonating beautifully in 4D/b-cont space.
                       </span>
@@ -5627,7 +5627,7 @@ export default function CovalentColor({
                       onAddLog(`[COLOR_PROJECTION] Switch manifold: ${next.name}.`, "system");
                     }}
                     className={`px-3 py-1.5 border rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all flex items-center gap-1 uppercase ${
-                      melissaModeActive
+                      overseerModeActive
                         ? 'bg-pink-500/20 text-pink-300 border-pink-400/40 hover:bg-pink-500/30'
                         : 'bg-[#00F0FF]/20 text-[#00F0FF] hover:bg-[#00F0FF]/30 border-[#00F0FF]/40'
                     }`}
@@ -5647,7 +5647,7 @@ export default function CovalentColor({
               onPointerMove={(e) => e.stopPropagation()}
               onPointerUp={(e) => e.stopPropagation()}
               className={`absolute bottom-4 left-4 z-20 max-w-[280px] w-full p-3 rounded-xl border font-mono text-[9px] backdrop-blur-md transition-all duration-500 shadow-[0_8px_24px_rgba(0,0,0,0.6)] ${
-                melissaModeActive
+                overseerModeActive
                   ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100 shadow-[inset_0_0_20px_rgba(236,72,153,0.05)]'
                   : 'bg-[#1A1D20]/90 border-[#3C424A] text-white'
               }`}
@@ -5794,7 +5794,7 @@ export default function CovalentColor({
         </div>
         {/* BOTTOM: Glowing Color Crystal Palette Selector */}
         <div className={`absolute bottom-0 inset-x-0 backdrop-blur border-t p-3 flex flex-col md:flex-row items-center justify-between gap-3 z-10 font-mono transition-colors duration-700 ${
-          melissaModeActive 
+          overseerModeActive 
             ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100 shadow-[0_-4px_30px_rgba(236,72,153,0.02)]' 
             : 'bg-[#1D2024]/90 border-[#3C424A]'
         }`}>
@@ -5830,23 +5830,23 @@ export default function CovalentColor({
 
             <button
               onClick={() => {
-                const newState = !melissaModeActive;
-                setMelissaModeActive(newState);
+                const newState = !overseerModeActive;
+                setOverseerModeActive(newState);
                 onAddLog(newState 
-                  ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                  ? "💖 [IDLE MODE] OVERSEER'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
                   : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
                   newState ? "special" : "error"
                 );
               }}
               className={`px-2 py-0.5 rounded text-[8px] font-extrabold transition-all cursor-pointer flex items-center gap-1 uppercase border shadow-[0_0_12px_rgba(236,72,153,0.15)] ${
-                melissaModeActive
+                overseerModeActive
                   ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-400/50 hover:from-pink-500/30 hover:to-amber-500/30'
                   : 'bg-red-950/20 text-red-400 border-red-500/30 hover:bg-red-950/40 shadow-[0_0_15px_rgba(239,68,68,0.2)]'
               }`}
-              title="Activate Melissa's Reflection Mode"
+              title="Activate Overseer's Reflection Mode"
             >
               <Heart className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
-              <span>{melissaModeActive ? '0xŚW' : 'Reflect (Tom Araya)'}</span>
+              <span>{overseerModeActive ? 'IDLE MODE' : 'Reflect (Tom Araya)'}</span>
             </button>
           </div>
 
@@ -5940,7 +5940,7 @@ export default function CovalentColor({
         ${isConfigOpen && !is0xSWMode ? 'translate-x-0' : 'translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
         ${(!isConfigOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
-        ${melissaModeActive 
+        ${overseerModeActive 
           ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
           : 'bg-[#1D2024] border-[#3C424A]'}
       `}>
@@ -6598,10 +6598,10 @@ export default function CovalentColor({
                 className="w-full bg-[#0C0D0E] text-purple-300 border border-[#2A2D30] rounded p-1 text-[8px] font-mono focus:outline-none focus:border-purple-500/40"
               >
                 <option value="none">No Override (Default Blueprint)</option>
-                <option value="neon-pink">Deep Space Pink (Melissa Aura)</option>
+                <option value="neon-pink">Deep Space Pink (Overseer Aura)</option>
                 <option value="quantum-cyan">Quantum Cyan (Silicon Grid)</option>
                 <option value="solfeggio-amber">Solfeggio Amber (Golden Resonator)</option>
-                <option value="monochrome-green">Monochrome Matrix (0xŚW Gate)</option>
+                <option value="monochrome-green">Monochrome Matrix (IDLE MODE Gate)</option>
               </select>
             </div>
           </div>
@@ -6707,7 +6707,7 @@ export default function CovalentColor({
 
       <AnimatePresence>
         {isHelpOpen && (
-          <MelissaGuideModal onClose={() => setIsHelpOpen(false)} />
+          <OverseerGuideModal onClose={() => setIsHelpOpen(false)} />
         )}
         {showHtmlPlayer && (
           <HtmlPlayerModal onClose={() => setShowHtmlPlayer(false)} />

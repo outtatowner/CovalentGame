@@ -228,7 +228,7 @@ export default function SiphonCantilever({ onAddLog, systemEntropy, onUpdateEntr
   };
 
   return (
-    <div id="cantilever-simulator-container" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3">
+    <div id="panel-siphon-cantilever" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3">
       <div className="flex justify-between items-start border-b border-[#2A2D30] pb-2">
         <div>
           <CovalentIcon conceptKey="I. Siphon Cantilever & Beta Series" />

@@ -94,7 +94,7 @@ export const TEST_HARNESS_CASES: TestHarnessCase[] = [
   {
     id: "tc_identity_registry",
     name: "🛡️ Thalamus Identity Registry Test",
-    description: "Perform identity verification check and metacognitive feedback loop authentication for OPERATOR MELISSA.",
+    description: "Perform identity verification check and metacognitive feedback loop authentication for OPERATOR OVERSEER.",
     targetUI: "IdentityRegistry",
     parameters: {
       preset: 'custom',
@@ -132,7 +132,7 @@ export const TEST_HARNESS_CASES: TestHarnessCase[] = [
   },
   {
     id: "tc_user_seed_ledger",
-    name: "💳 User Seed Contract Settlement Test",
+    name: "💳 user<id> Seed Contract Settlement Test",
     description: "Execute dispatch signals, packet routing, and grief subsidy balance settlement on user ledger.",
     targetUI: "UserSeedLedger",
     parameters: {

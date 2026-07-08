@@ -1,7 +1,7 @@
 // /src/lib/audio.ts
 
 // Web Audio Synthesis for Soothing Songs
-// Melissa mode utilizes harmonic frequencies (Solfeggio 528Hz base)
+// Overseer mode utilizes harmonic frequencies (Solfeggio 528Hz base)
 
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
@@ -37,7 +37,7 @@ export const playNote = (
   freq: number, 
   type: 'sine' | 'triangle' | 'sawtooth' = 'sine', 
   duration: number = 1,
-  melissaMode: boolean = false
+  overseerMode: boolean = false
 ) => {
   const { ctx, master } = getAudioContext();
   if (ctx.state === 'suspended') ctx.resume();
@@ -49,7 +49,7 @@ export const playNote = (
   osc.frequency.setValueAtTime(freq, ctx.currentTime);
 
   gain.gain.setValueAtTime(0, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(melissaMode ? 0.25 : 0.15, ctx.currentTime + 0.05);
+  gain.gain.linearRampToValueAtTime(overseerMode ? 0.25 : 0.15, ctx.currentTime + 0.05);
   gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
 
   osc.connect(gain);
@@ -255,7 +255,7 @@ export const playOrchestratedChime = (
   }
 };
 
-export const startAmbientSong = (active: boolean, melissaMode: boolean) => {
+export const startAmbientSong = (active: boolean, overseerMode: boolean) => {
   if (currentSongInterval) {
     clearInterval(currentSongInterval);
     currentSongInterval = null;
@@ -270,15 +270,15 @@ export const startAmbientSong = (active: boolean, melissaMode: boolean) => {
   const { ctx, master } = getAudioContext();
   if (ctx.state === 'suspended') ctx.resume();
 
-  if (melissaMode) {
+  if (overseerMode) {
     // Soothing Solfeggio 528Hz base harmonic sequence
-    const melissaFreqs = [264.00, 316.80, 396.00, 528.00, 639.00];
+    const overseerFreqs = [264.00, 316.80, 396.00, 528.00, 639.00];
     let noteIdx = 0;
-    playNote(melissaFreqs[noteIdx], 'sine', 2.5, true);
+    playNote(overseerFreqs[noteIdx], 'sine', 2.5, true);
 
     currentSongInterval = setInterval(() => {
-      noteIdx = (noteIdx + 1) % melissaFreqs.length;
-      playNote(melissaFreqs[noteIdx], 'sine', 2.5, true);
+      noteIdx = (noteIdx + 1) % overseerFreqs.length;
+      playNote(overseerFreqs[noteIdx], 'sine', 2.5, true);
     }, 2000);
   } else {
     // 🎸 Tom Araya Thrash Metal & Progressive 7/8 Polyrhythmic Chaos Loop!
@@ -564,7 +564,7 @@ export const playAutoplayPhase3 = (customHarmonics?: number[]) => {
   });
 };
 
-export let speechQueue: { text: string; options?: { pitch?: number; rate?: number; volume?: number; covalentFilter?: boolean; contiguous?: boolean; voiceMux?: boolean; voiceDistort?: boolean } }[] = [];
+export let speechQueue: { text: string; options?: { pitch?: number; rate?: number; volume?: number; covalentFilter?: boolean; contiguous?: boolean; voiceMux?: boolean; voiceDistort?: boolean; isOverseerMode?: boolean; language?: string } }[] = [];
 export let isProcessingQueue = false;
 
 export const clearSpeechQueue = () => {
@@ -728,10 +728,10 @@ const processNextInSpeechQueue = () => {
   try {
     const spokenText = current.text.replace(/\[[^\]]+\]/g, '').trim();
     const utterance = new SpeechSynthesisUtterance(spokenText);
-        if (options?.language) {
-          if (options.language === 'pl') utterance.lang = 'pl-PL';
-          else if (options.language === 'fr') utterance.lang = 'fr-FR';
-          else if (options.language === 'ne') utterance.lang = 'ne-NP';
+        if (current.options?.language) {
+          if (current.options.language === 'pl') utterance.lang = 'pl-PL';
+          else if (current.options.language === 'fr') utterance.lang = 'fr-FR';
+          else if (current.options.language === 'ne') utterance.lang = 'ne-NP';
           else utterance.lang = 'en-US';
         } else {
           utterance.lang = 'en-US';
@@ -797,19 +797,20 @@ export const speakWithTomVoice = (
     contiguous?: boolean; 
     voiceMux?: boolean;
     voiceDistort?: boolean;
-    isMelissaMode?: boolean;
+    isOverseerMode?: boolean;
+    language?: string;
   }
 ) => {
   if (typeof window === 'undefined' || !window.speechSynthesis) return;
 
   let processedText = text;
-  if (options?.isMelissaMode) {
-    // Perform Melissa guidelines translation!
+  if (options?.isOverseerMode) {
+    // Perform Overseer guidelines translation!
     processedText = processedText
-      .replace(/&tom/g, 'Melissa')
-      .replace(/\*tom/g, 'Melissa')
-      .replace(/tomasz@sienkiewicz\.ca/g, 'melissa@sienkiewicz.ca')
-      .replace(/Tom Araya/g, "Melissa's Gaze")
+      .replace(/&tom/g, 'Overseer')
+      .replace(/\*tom/g, 'Overseer')
+      .replace(/tomasz@sienkiewicz\.ca/g, 'overseer@sienkiewicz.ca')
+      .replace(/Tom Araya/g, "Overseer's Gaze")
       .replace(/Slayer/g, "Solfeggio")
       .replace(/voice\.distort/g, "harmonic.reflection")
       .replace(/carbon/g, "congruence")
@@ -825,7 +826,7 @@ export const speakWithTomVoice = (
     processedText = `[VOICE MUX ACTIVE] ${processedText}`;
   }
   if (options?.voiceDistort) {
-    processedText = options?.isMelissaMode 
+    processedText = options?.isOverseerMode 
       ? `[HARMONIC.REFLECTION TO *SELF] ${processedText}`
       : `[VOICE.DISTORT TO *SELF] ${processedText}`;
   }
@@ -852,7 +853,7 @@ export const speakWithTomVoice = (
         const voices = window.speechSynthesis.getVoices();
         
         let chosenVoice;
-        if (options?.isMelissaMode) {
+        if (options?.isOverseerMode) {
           // Look for a female voice first
           chosenVoice = voices.find(v => 
             (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('microsoft')) && 
@@ -889,8 +890,8 @@ export const speakWithTomVoice = (
           utterance.voice = chosenVoice;
         }
 
-        utterance.pitch = options?.pitch !== undefined ? options.pitch : (options?.isMelissaMode ? 1.15 : 0.65);
-        utterance.rate = options?.rate !== undefined ? options.rate : (options?.isMelissaMode ? 0.85 : 0.95);
+        utterance.pitch = options?.pitch !== undefined ? options.pitch : (options?.isOverseerMode ? 1.15 : 0.65);
+        utterance.rate = options?.rate !== undefined ? options.rate : (options?.isOverseerMode ? 0.85 : 0.95);
         utterance.volume = options?.volume !== undefined ? options.volume : 1.0;
 
         if (options?.covalentFilter) {

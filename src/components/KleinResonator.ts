@@ -15,7 +15,7 @@ export interface HighComplexityPuzzle {
   targetNodes: string[];
   musicalCadence?: { baseSpeed: number; multiplier: number };
   musicTrack?: number[];
-  isMelissaMode?: boolean;
+  isOverseerMode?: boolean;
 }
 
 // Procedural generator that yields the exact 930 facets of the Recursive Klein Resonator
@@ -86,11 +86,11 @@ const generateKleinResonatorSegments = (): CovalentSegment[] => {
 export const RECURSIVE_KLEIN_RESONATOR: HighComplexityPuzzle = {
   id: "gemini_p_1783282604461",
   name: "RECURSIVE KLEIN RESONATOR",
-  description: "A procedurally projected 4D klein_bottle manifold. Calibrated under 0xśw and optimized for extreme cognitive homeostasis. Self-reflection parity verified.",
+  description: "A procedurally projected 4D klein_bottle manifold. Calibrated under idle mode and optimized for extreme cognitive homeostasis. Self-reflection parity verified.",
   entropyWeight: "ΔS = -13.36 J/K (D4 Hybrid)",
   segments: generateKleinResonatorSegments(),
   targetNodes: ["core_lambda_carbon", "core_lambda_silicon"],
   musicalCadence: { baseSpeed: 250, multiplier: 1.0 },
   musicTrack: [264.00, 316.80, 396.00, 528.00, 639.00],
-  isMelissaMode: false
+  isOverseerMode: false
 };

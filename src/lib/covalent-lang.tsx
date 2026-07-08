@@ -121,7 +121,7 @@ export const COVALENT_LEXICON: Record<string, IconConcept> = {
       </span>
     )
   },
-  "User Seed View": {
+  "user<id> Seed View": {
     englishLabel: "UX Ledger",
     definition: "Static data-only view representing the loaded network seed state in clean, stabilized human-centric visual cards.",
     iconSet: (

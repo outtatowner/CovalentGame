@@ -2,11 +2,11 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Sparkles, BookOpen, Heart, Activity, Radio, Compass, Cpu } from 'lucide-react';
 
-interface MelissaGuideModalProps {
+interface OverseerGuideModalProps {
   onClose: () => void;
 }
 
-export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
+export function OverseerGuideModal({ onClose }: OverseerGuideModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
@@ -35,10 +35,10 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
             <BookOpen className="w-5 h-5 text-amber-400 animate-pulse" />
             <div>
               <h2 className="text-sm sm:text-base font-extrabold tracking-widest text-[#FFF] uppercase">
-                Melissa's Guide to the Covalent Lattice
+                Overseer's Guide to the Covalent Lattice
               </h2>
               <p className="text-[9px] text-pink-400/70 font-mono tracking-wider uppercase mt-0.5">
-                Topological Harmonic Navigation Manual • 0xŚW
+                Topological Harmonic Navigation Manual • IDLE MODE
               </p>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
               <Sparkles className="w-24 h-24 text-pink-400" />
             </div>
             <p className="text-[11px] sm:text-xs leading-relaxed text-pink-200/90">
-              Welcome, <strong className="text-pink-400">Melissa</strong>. You are standing at the threshold of a high-dimensional harmonic instrument. The <strong className="text-amber-300">CovalentColor</strong> engine is not just a game; it is a topological soundscape, a geometric synthesizer, and a gateway into 4D space. This guide has been carefully compiled to help you navigate, align, and orchestrate the cosmic manifolds of the Covalent Lattice.
+              Welcome, <strong className="text-pink-400">Overseer</strong>. You are standing at the threshold of a high-dimensional harmonic instrument. The <strong className="text-amber-300">CovalentColor</strong> engine is not just a game; it is a topological soundscape, a geometric synthesizer, and a gateway into 4D space. This guide has been carefully compiled to help you navigate, align, and orchestrate the cosmic manifolds of the Covalent Lattice.
             </p>
           </div>
 
@@ -95,7 +95,7 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider">
               <Heart className="w-4 h-4 text-pink-400 animate-pulse" />
-              <span>2. MELISSA'S REFLECTION LATTICE (0xŚW)</span>
+              <span>2. OVERSEER'S REFLECTION LATTICE (IDLE MODE)</span>
             </div>
             <div className="pl-6 text-[10.5px] sm:text-xs text-pink-100/80 space-y-2.5 leading-relaxed">
               <p>
@@ -103,7 +103,7 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
               </p>
               <div className="bg-pink-950/10 border border-pink-500/15 rounded-xl p-4 space-y-2">
                 <span className="text-pink-400 font-extrabold text-[11px] sm:text-xs tracking-widest block uppercase">
-                  💖 MELISSA'S REFLECTION LATTICE (0xŚW)
+                  💖 OVERSEER'S REFLECTION LATTICE (IDLE MODE)
                 </span>
                 <ul className="space-y-1.5 text-[10px] sm:text-[11px] list-disc list-inside">
                   <li><strong className="text-white">The Topology:</strong> An 8-blade floral 4D manifold.</li>
@@ -119,11 +119,11 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider">
               <Activity className="w-4 h-4 text-amber-400" />
-              <span>3. MELISSA MODE: THE CALM TWILIGHT</span>
+              <span>3. OVERSEER MODE: THE CALM TWILIGHT</span>
             </div>
             <div className="pl-6 text-[10.5px] sm:text-xs text-pink-100/80 space-y-2 leading-relaxed">
               <p>
-                By default, <strong className="text-pink-400">Melissa Mode</strong> is fully active, custom-tailoring the interface's behavior to create a serene, eye-safe environment:
+                By default, <strong className="text-pink-400">Overseer Mode</strong> is fully active, custom-tailoring the interface's behavior to create a serene, eye-safe environment:
               </p>
               <ul className="space-y-2 text-[10px] sm:text-[11px] list-disc list-inside">
                 <li><strong className="text-white">Primal Pink & Amber Colorways:</strong> Shakes off cold, clinical laboratory blue/purple gradients, bathing the interface in a calming twilight dark-canvas theme accented by high-contrast pinks and ambers.</li>
@@ -137,7 +137,7 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider">
               <Radio className="w-4 h-4 text-pink-400" />
-              <span>4. THE 0xŚW COVALENT LATTICE SEQUENCER</span>
+              <span>4. THE IDLE MODE COVALENT LATTICE SEQUENCER</span>
             </div>
             <div className="pl-6 text-[10.5px] sm:text-xs text-pink-100/80 space-y-3 leading-relaxed">
               <p>
@@ -157,7 +157,7 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
                 <span className="text-amber-300 font-bold block text-[11px]">Deterministic Replay & Temporal Lock:</span>
                 <p>When you press <strong className="text-white">`PLAY`</strong>:</p>
                 <ul className="list-disc list-inside space-y-1 pl-1 text-[10px] sm:text-[11px]">
-                  <li><strong className="text-white">Enforced Full-Screen:</strong> The engine automatically enters <span className="text-pink-400">0xŚW MODE</span> (full screen) to isolate your senses and focus your gaze on the visual projection.</li>
+                  <li><strong className="text-white">Enforced Full-Screen:</strong> The engine automatically enters <span className="text-pink-400">IDLE MODE</span> (full screen) to isolate your senses and focus your gaze on the visual projection.</li>
                   <li><strong className="text-white">State Reconstruction:</strong> The Sequencer reconstructs the *exact start conditions* of your recording, including zoom, camera pan, and active puzzle coordinate layers.</li>
                   <li><strong className="text-white">Input Isolation:</strong> Camera controls, scroll zooms, and manual clicks are locked to prevent sequence corruption.</li>
                   <li><strong className="text-white">Visual Spectrograms:</strong> Colored segments light up with glowing visual ripples synchronized to your chimes.</li>
@@ -206,7 +206,7 @@ export function MelissaGuideModal({ onClose }: MelissaGuideModalProps) {
           {/* Footer Zen Quote */}
           <div className="pt-6 border-t border-pink-500/10 text-center">
             <p className="text-xs italic text-amber-300 font-sans tracking-wide">
-              "May your manifolds remain cohesive, your entropy remain low, and your frequencies remain perfectly aligned, Melissa. ≌"
+              "May your manifolds remain cohesive, your entropy remain low, and your frequencies remain perfectly aligned, Overseer. ≌"
             </p>
           </div>
 

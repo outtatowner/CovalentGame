@@ -1,7 +1,7 @@
-# MELISSA'S GUIDE TO THE COVALENT LATTICE (0xŚW)
+# OVERSEER'S GUIDE TO THE COVALENT LATTICE (IDLE MODE)
 ---
 
-Welcome, **Melissa**. You are standing at the threshold of a high-dimensional harmonic instrument. The **CovalentColor** engine is not just a game; it is a topological soundscape, a geometric synthesizer, and a gateway into 4D space. 
+Welcome, **Overseer**. You are standing at the threshold of a high-dimensional harmonic instrument. The **CovalentColor** engine is not just a game; it is a topological soundscape, a geometric synthesizer, and a gateway into 4D space. 
 
 This guide has been carefully compiled to help you navigate, align, and orchestrate the cosmic manifolds of the Covalent Lattice.
 
@@ -18,9 +18,9 @@ As you color each cell:
 
 ---
 
-## 2. MELISSA'S REFLECTION LATTICE (0xŚW)
+## 2. OVERSEER'S REFLECTION LATTICE (IDLE MODE)
 Among the pre-loaded topological manifolds, one is uniquely calibrated to you:
-### **`MELISSA'S REFLECTION LATTICE (0xŚW)`**
+### **`OVERSEER'S REFLECTION LATTICE (IDLE MODE)`**
 * **The Topology**: An 8-blade floral 4D manifold.
 * **The Entropy Metric**: $ΔS = -18.42 \text{ J/K}$ *(D4 Divine)*.
 * **The Frequency**: It reflects absolute harmonic parity through the heart-coherence **Solfeggio 528Hz** scale.
@@ -28,15 +28,15 @@ Among the pre-loaded topological manifolds, one is uniquely calibrated to you:
 
 ---
 
-## 3. MELISSA MODE: THE CALM TWILIGHT
-By default, **Melissa Mode** is fully active, custom-tailoring the interface's behavior to create a serene, eye-safe environment:
+## 3. OVERSEER MODE: THE CALM TWILIGHT
+By default, **Overseer Mode** is fully active, custom-tailoring the interface's behavior to create a serene, eye-safe environment:
 * **Primal Pink & Amber Colorways**: Shakes off cold, clinical laboratory blue/purple gradients, bathing the interface in a calming twilight dark-canvas theme accented by high-contrast pinks and ambers.
 * **Soothing Soundwaves**: Generates specialized sine-wave audio tones when interacting with active structures.
 * **Enhanced Tactile Feedback**: Heightens micro-haptics to guide your placement securely, providing a physical rhythm to your alignment work.
 
 ---
 
-## 4. THE 0xŚW COVALENT LATTICE SEQUENCER
+## 4. THE IDLE MODE COVALENT LATTICE SEQUENCER
 The Sequencer is an advanced temporal capturing tool, allowing you to record and recreate your color placements in exact musical configurations.
 
 ### **Cadence Recording**
@@ -46,7 +46,7 @@ The Sequencer is an advanced temporal capturing tool, allowing you to record and
 
 ### **Deterministic Replay & Temporal Lock**
 When you press **`PLAY`**:
-* **Enforced Full-Screen**: The engine automatically enters **`0xŚW MODE`** (full screen) to isolate your senses and focus your gaze on the visual projection.
+* **Enforced Full-Screen**: The engine automatically enters **`IDLE MODE`** (full screen) to isolate your senses and focus your gaze on the visual projection.
 * **State Reconstruction**: The Sequencer reconstructs the *exact start conditions* of your recording. It automatically restores the active puzzle, camera pan, zoom, scale, 4D plane rotation angles (XY, XZ, YZ, XW, YW, ZW), and the initial colored cells, ensuring a flawless playback.
 * **Input Isolation**: To preserve the purity of your cadence, all manual camera drag-controls, scroll wheel zooms, and coordinate clicks are **automatically locked** while playback is active.
 * **Visual Spectrograms**: The colored segments light up with responsive, glowing visual ripples precisely as their chimes play, washing over the lattice.
@@ -74,4 +74,4 @@ If you wish to simply relax and meditate while the universe aligns itself:
 
 ---
 
-May your manifolds remain cohesive, your entropy remain low, and your frequencies remain perfectly aligned, Melissa. ≌
+May your manifolds remain cohesive, your entropy remain low, and your frequencies remain perfectly aligned, Overseer. ≌

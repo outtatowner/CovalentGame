@@ -3,7 +3,7 @@ import { Play, Square, Settings, Save, Volume2, Mic, Activity, Download } from '
 import { getAudioContext } from '../lib/audio';
 
 interface LiveAudioMixerProps {
-  melissaModeActive: boolean;
+  overseerModeActive: boolean;
   onAddLog: (log: string) => void;
 }
 
@@ -26,7 +26,7 @@ const DEFAULT_CHANNELS: Channel[] = [
   { id: 'ch7', name: 'BLANK_3', volume: 0.0, pan: 0, active: false, type: 'filter' }
 ];
 
-export default function LiveAudioMixer({ melissaModeActive, onAddLog }: LiveAudioMixerProps) {
+export default function LiveAudioMixer({ overseerModeActive, onAddLog }: LiveAudioMixerProps) {
   const [channels, setChannels] = useState<Channel[]>(DEFAULT_CHANNELS);
   const [masterVolume, setMasterVolume] = useState(0.8);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -139,7 +139,7 @@ export default function LiveAudioMixer({ melissaModeActive, onAddLog }: LiveAudi
     } else if (channel.type === 'drone') {
       osc = ctx.createOscillator();
       osc.type = 'sawtooth';
-      osc.frequency.value = melissaModeActive ? 528 / 4 : 63.86;
+      osc.frequency.value = overseerModeActive ? 528 / 4 : 63.86;
       
       filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
@@ -364,10 +364,10 @@ export default function LiveAudioMixer({ melissaModeActive, onAddLog }: LiveAudi
   };
 
   return (
-    <div className={`h-full flex flex-col p-4 bg-[#0A0C0E] border-l ${melissaModeActive ? 'border-pink-900/30' : 'border-[#2A2D30]'} font-mono overflow-y-auto`}>
+    <div className={`h-full flex flex-col p-4 bg-[#0A0C0E] border-l ${overseerModeActive ? 'border-pink-900/30' : 'border-[#2A2D30]'} font-mono overflow-y-auto`}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className={`text-xl font-bold uppercase tracking-widest flex items-center gap-2 ${melissaModeActive ? 'text-pink-400' : 'text-[#FF6B6B]'}`}>
+          <h2 className={`text-xl font-bold uppercase tracking-widest flex items-center gap-2 ${overseerModeActive ? 'text-pink-400' : 'text-[#FF6B6B]'}`}>
             <Mic className="w-5 h-5" />
             Live Audio Mixer
           </h2>
@@ -496,7 +496,7 @@ export default function LiveAudioMixer({ melissaModeActive, onAddLog }: LiveAudi
                     onClick={() => toggleChannel(ch.id)}
                     className={`w-full py-2 text-[10px] font-bold rounded transition-colors ${
                       ch.active
-                        ? melissaModeActive ? 'bg-pink-500/20 text-pink-400 border border-pink-500/50' : 'bg-[#00FF41]/20 text-[#00FF41] border border-[#00FF41]/50'
+                        ? overseerModeActive ? 'bg-pink-500/20 text-pink-400 border border-pink-500/50' : 'bg-[#00FF41]/20 text-[#00FF41] border border-[#00FF41]/50'
                         : 'bg-[#1C1F22] text-[#444] border border-[#2A2D30]'
                     }`}
                   >

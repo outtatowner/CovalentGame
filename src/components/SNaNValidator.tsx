@@ -125,7 +125,7 @@ export default function SNaNValidator({ onAddLog, onAlignPulse, selectedNode }: 
   }
 
   return (
-    <div id="snan-validator-container" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3 overflow-y-auto">
+    <div id="panel-snan-validator" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3 overflow-y-auto">
       <div className="flex justify-between items-start border-b border-[#2A2D30] pb-2">
         <div>
           <CovalentIcon conceptKey="V. sNaN Core Hash & Tautology Validator" />

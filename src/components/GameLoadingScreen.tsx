@@ -29,7 +29,7 @@ import { playNote, getAudioContext } from '../lib/audio';
 
 interface GameLoadingScreenProps {
   onComplete: () => void;
-  melissaModeActive?: boolean;
+  overseerModeActive?: boolean;
 }
 
 interface LoadingTask {
@@ -55,7 +55,7 @@ const LOCAL_TRACKS = [
   { name: 'The Null Frontier', file: 'the_null_frontier.mp3' }
 ];
 
-export default function GameLoadingScreen({ onComplete, melissaModeActive = true }: GameLoadingScreenProps) {
+export default function GameLoadingScreen({ onComplete, overseerModeActive = true }: GameLoadingScreenProps) {
   const [progress, setProgress] = useState<number>(0);
   const [isDone, setIsDone] = useState<boolean>(false);
   const [engaged, setEngaged] = useState<boolean>(false);
@@ -170,7 +170,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
         // Play a soft high-frequency click on tick if not playing music
         if (!isPlaying && prev > 0 && Math.random() < 0.25) {
           try {
-            playNote(1000 + Math.random() * 600, 'sine', 0.03, melissaModeActive);
+            playNote(1000 + Math.random() * 600, 'sine', 0.03, overseerModeActive);
           } catch {}
         }
 
@@ -186,7 +186,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
     return () => {
       if (timer) clearInterval(timer);
     };
-  }, [isDone, melissaModeActive, isPlaying]);
+  }, [isDone, overseerModeActive, isPlaying]);
 
   // React to progress to update tasks status
   useEffect(() => {
@@ -215,13 +215,13 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
     if (isDone && !audioPlayedRef.current) {
       audioPlayedRef.current = true;
       try {
-        playNote(528, 'sine', 0.8, melissaModeActive); // Solfeggio 528Hz
-        setTimeout(() => playNote(659.25, 'sine', 1.0, melissaModeActive), 120); // E5
-        setTimeout(() => playNote(783.99, 'sine', 1.2, melissaModeActive), 240); // G5
-        setTimeout(() => playNote(1056, 'sine', 1.5, melissaModeActive), 360); // Octave 528Hz
+        playNote(528, 'sine', 0.8, overseerModeActive); // Solfeggio 528Hz
+        setTimeout(() => playNote(659.25, 'sine', 1.0, overseerModeActive), 120); // E5
+        setTimeout(() => playNote(783.99, 'sine', 1.2, overseerModeActive), 240); // G5
+        setTimeout(() => playNote(1056, 'sine', 1.5, overseerModeActive), 360); // Octave 528Hz
       } catch {}
     }
-  }, [isDone, melissaModeActive]);
+  }, [isDone, overseerModeActive]);
 
   const handleLaunch = () => {
     // Pause loading screen music before entering the main game
@@ -263,7 +263,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.5, ease: 'easeInOut' }}
           className={`fixed inset-0 z-[9999] flex flex-col items-center justify-start py-8 px-6 select-none overflow-y-auto font-mono text-[#E0E0E0] ${
-            melissaModeActive 
+            overseerModeActive 
               ? 'bg-[#100B0D] bg-[radial-gradient(ellipse_at_center,rgba(236,72,153,0.04),#0B0709)]' 
               : 'bg-[#0E0F11] bg-[radial-gradient(ellipse_at_center,rgba(0,240,255,0.03),#070809)]'
           }`}
@@ -279,7 +279,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
           {/* Top-right/left subtle branding/telemetry */}
           <div className="absolute top-4 right-4 text-right text-[8px] text-gray-500 flex flex-col gap-0.5">
             <span>SECURE SYSTEM BRIDGE v1.20</span>
-            <span>OPERATOR: MELISSA_0xŚW</span>
+            <span>OPERATOR: OVERSEER_IDLE MODE</span>
             <span>CLOCK: UTC {new Date().toISOString().substring(11, 19)}</span>
           </div>
 
@@ -298,7 +298,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                 animate={{ rotate: 360 }}
                 transition={{ repeat: Infinity, duration: 15, ease: 'linear' }}
                 className={`absolute inset-0 rounded-full border-2 border-dashed ${
-                  melissaModeActive ? 'border-pink-500/20' : 'border-[#00F0FF]/15'
+                  overseerModeActive ? 'border-pink-500/20' : 'border-[#00F0FF]/15'
                 }`}
               />
 
@@ -307,7 +307,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                 animate={{ rotate: -360 }}
                 transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
                 className={`absolute inset-3 rounded-full border border-double ${
-                  melissaModeActive ? 'border-amber-500/35 text-amber-500' : 'border-[#00F0FF]/40 text-[#00F0FF]'
+                  overseerModeActive ? 'border-amber-500/35 text-amber-500' : 'border-[#00F0FF]/40 text-[#00F0FF]'
                 } flex items-center justify-center`}
               >
                 <Orbit className="w-7 h-7 animate-pulse" />
@@ -318,12 +318,12 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                 animate={{ scale: [0.95, 1.05, 0.95] }}
                 transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
                 className={`w-14 h-14 rounded-lg flex items-center justify-center border shadow-lg ${
-                  melissaModeActive 
+                  overseerModeActive 
                     ? 'bg-pink-500/10 border-pink-500/40 shadow-[0_0_20px_rgba(236,72,153,0.15)]' 
                     : 'bg-[#00F0FF]/10 border-[#00F0FF]/30 shadow-[0_0_20px_rgba(0,240,255,0.1)]'
                 }`}
               >
-                <Sparkles className={`w-5 h-5 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
+                <Sparkles className={`w-5 h-5 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
               </motion.div>
 
               {/* Status Indicator Bar (circular track) */}
@@ -333,7 +333,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                   cy="72" 
                   r="66" 
                   fill="transparent" 
-                  className={melissaModeActive ? 'stroke-pink-950/20' : 'stroke-cyan-950/20'} 
+                  className={overseerModeActive ? 'stroke-pink-950/20' : 'stroke-cyan-950/20'} 
                   strokeWidth="2"
                 />
                 <motion.circle 
@@ -341,7 +341,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                   cy="72" 
                   r="66" 
                   fill="transparent" 
-                  className={melissaModeActive ? 'stroke-pink-500' : 'stroke-[#00F0FF]'} 
+                  className={overseerModeActive ? 'stroke-pink-500' : 'stroke-[#00F0FF]'} 
                   strokeWidth="3"
                   strokeDasharray="415"
                   strokeDashoffset={415 - (415 * progress) / 100}
@@ -354,7 +354,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
             {/* Core Header */}
             <div className="text-center mb-5">
               <h2 className="text-lg font-black tracking-[0.2em] text-white flex items-center justify-center gap-2">
-                COVALENT <span className={melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}>4D COHOME</span>
+                COVALENT <span className={overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}>4D COHOME</span>
               </h2>
               <p className="text-[9px] text-[#9CA3AF] uppercase font-mono tracking-[0.15em] mt-1">
                 SYSTEM CALIBRATION AND LATTICE RENDERING
@@ -464,10 +464,10 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
             <div className="w-full bg-[#181A1F] border border-gray-800 rounded-lg p-4 space-y-3 mb-4 relative">
               <div className="flex justify-between items-center text-[10px]">
                 <span className="text-[#888] font-bold flex items-center gap-1.5 uppercase">
-                  <Activity className={`w-3.5 h-3.5 animate-pulse ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
+                  <Activity className={`w-3.5 h-3.5 animate-pulse ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
                   Coherence Alignment
                 </span>
-                <span className={`font-black tracking-wider ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
+                <span className={`font-black tracking-wider ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
                   {progress}% ALIGNED
                 </span>
               </div>
@@ -476,7 +476,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
               <div className="w-full h-2 bg-[#121417] rounded-full border border-gray-900 overflow-hidden relative p-0.5">
                 <motion.div 
                   className={`h-full rounded-full ${
-                    melissaModeActive 
+                    overseerModeActive 
                       ? 'bg-gradient-to-r from-pink-500 to-amber-400' 
                       : 'bg-gradient-to-r from-[#00F0FF] to-[#00FF41]'
                   }`}
@@ -493,7 +493,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                 </div>
                 <div className="flex flex-col">
                   <span>TEMPORAL SKEW (.vc)</span>
-                  <span className={`font-bold ${melissaModeActive ? 'text-pink-400' : 'text-amber-500'}`}>0.10 μs</span>
+                  <span className={`font-bold ${overseerModeActive ? 'text-pink-400' : 'text-amber-500'}`}>0.10 μs</span>
                 </div>
                 <div className="flex flex-col">
                   <span>ACTIVE KERNELS</span>
@@ -511,7 +511,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     )}
                     {task.status === 'loading' && (
-                      <Loader2 className={`w-3.5 h-3.5 animate-spin shrink-0 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
+                      <Loader2 className={`w-3.5 h-3.5 animate-spin shrink-0 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
                     )}
                     {task.status === 'pending' && (
                       <div className="w-3.5 h-3.5 rounded-full border border-gray-800 shrink-0" />
@@ -539,16 +539,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                 <AnimatePresence mode="wait">
                   {isDone ? (
                     <div className="w-full flex gap-3">
-                      <motion.button
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.9, opacity: 0 }}
-                        onClick={() => setShowDemoModal(true)}
-                        className="px-4 py-2 bg-gradient-to-r from-amber-500 to-yellow-600 text-black font-black text-[10px] rounded-lg uppercase tracking-[0.15em] hover:shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:brightness-110 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
-                      >
-                        <FileCode className="w-4 h-4 text-black" />
-                        <span>DEMO</span>
-                      </motion.button>
+                      
 
                       <motion.button
                         initial={{ scale: 0.8, opacity: 0 }}
@@ -556,7 +547,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                         exit={{ scale: 0.9, opacity: 0 }}
                         onClick={handleLaunch}
                         className={`flex-1 py-2 font-black text-[11px] rounded-lg uppercase tracking-[0.2em] shadow-lg cursor-pointer transition-all ${
-                          melissaModeActive
+                          overseerModeActive
                             ? 'bg-gradient-to-r from-pink-500 via-rose-500 to-amber-500 text-black hover:shadow-[0_0_24px_rgba(236,72,153,0.4)] hover:brightness-110 active:scale-[0.98]'
                             : 'bg-gradient-to-r from-[#00F0FF] via-[#00D0DF] to-[#00FF41] text-black hover:shadow-[0_0_24px_rgba(0,240,255,0.3)] hover:brightness-110 active:scale-[0.98]'
                         }`}
@@ -566,13 +557,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
                     </div>
                   ) : (
                     <div className="w-full flex items-center justify-between">
-                      <button
-                        onClick={() => setShowDemoModal(true)}
-                        className="px-3 py-1.5 bg-[#1B181C] hover:bg-[#252026] text-amber-400 border border-amber-500/30 rounded text-[9px] font-bold uppercase tracking-wider cursor-pointer flex items-center gap-1"
-                      >
-                        <FileCode className="w-3.5 h-3.5" />
-                        <span>DEMO</span>
-                      </button>
+                      
                       
                       <motion.div 
                         initial={{ opacity: 0 }}
@@ -603,67 +588,7 @@ export default function GameLoadingScreen({ onComplete, melissaModeActive = true
         </motion.div>
       )}
 
-      {/* Demo Viewport Modal */}
-      <AnimatePresence>
-        {showDemoModal && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
-          >
-            <motion.div 
-              initial={{ scale: 0.95, y: 15 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 15 }}
-              className="bg-[#0C0A0D] border border-pink-500/40 w-full max-w-4xl h-[85vh] rounded-xl overflow-hidden flex flex-col shadow-[0_0_50px_rgba(236,72,153,0.15)] font-mono"
-            >
-              {/* Modal Header */}
-              <div className="bg-[#151016] border-b border-pink-950 px-4 py-3 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 text-pink-400 font-extrabold uppercase">
-                  <FileCode className="w-4 h-4 animate-pulse" />
-                  <span>Interactive Sandbox: /public/music/the_tautology_blooms.demo.html</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <a 
-                    href="/public/music/the_tautology_blooms.demo.html" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-1 bg-pink-950/35 hover:bg-pink-900/45 text-pink-300 border border-pink-500/30 rounded flex items-center gap-1.5 transition-all text-[10px] uppercase font-bold"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>New Tab</span>
-                  </a>
-
-                  <button 
-                    onClick={() => setShowDemoModal(false)}
-                    className="p-1 text-gray-400 hover:text-white hover:bg-white/10 rounded transition-all"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Embedded Sandbox Viewport Frame */}
-              <div className="flex-1 bg-black relative">
-                <iframe 
-                  src="/public/music/the_tautology_blooms.demo.html" 
-                  className="w-full h-full border-0"
-                  title="The Tautology Blooms Demo Sandbox"
-                  allow="autoplay"
-                />
-              </div>
-
-              {/* Footer status bar */}
-              <div className="bg-[#0B090C] border-t border-pink-950/40 px-4 py-2.5 flex items-center justify-between text-[8px] text-gray-500">
-                <span>PROJECTOR STATE: COVALENT INTEGRATED SYSTEM BRIDGE</span>
-                <span>ESC to Close / Press "New Tab" to run natively in separate window</span>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      
     </AnimatePresence>
   );
 }

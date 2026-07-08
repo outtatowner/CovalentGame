@@ -1,7 +1,7 @@
 export const CHIRAL_QUANTUM_TAUTOLOGY = {
   "id": "gemini_p_1783299647213",
   "name": "CHIRAL QUANTUM TAUTOLOGY",
-  "description": "A procedurally projected 4D lotus manifold. Calibrated under 0xśw and optimized for extreme cognitive homeostasis. Self-reflection parity verified.",
+  "description": "A procedurally projected 4D lotus manifold. Calibrated under idle mode and optimized for extreme cognitive homeostasis. Self-reflection parity verified.",
   "entropyWeight": "ΔS = -17.49 J/K (D4 Hybrid)",
   "segments": [
     {
@@ -62,5 +62,5 @@ export const CHIRAL_QUANTUM_TAUTOLOGY = {
     528,
     639
   ],
-  "isMelissaMode": true
+  "isOverseerMode": true
 };

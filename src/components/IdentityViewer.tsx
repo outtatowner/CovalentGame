@@ -16,8 +16,8 @@ interface IdentityViewerProps {
   nodes?: LambdaNode[];
   synapses?: Synapse[];
   onGenerateGameboardFromAndThis?: (speed: number, chroma: number) => void;
-  melissaModeActive?: boolean;
-  onToggleMelissaMode?: (active: boolean) => void;
+  overseerModeActive?: boolean;
+  onToggleOverseerMode?: (active: boolean) => void;
 }
 
 export default function IdentityViewer({
@@ -30,8 +30,8 @@ export default function IdentityViewer({
   nodes = [],
   synapses = [],
   onGenerateGameboardFromAndThis,
-  melissaModeActive = true,
-  onToggleMelissaMode,
+  overseerModeActive = true,
+  onToggleOverseerMode,
 }: IdentityViewerProps) {
   const { covMode } = useCovalentLanguage();
   const [quotaData, setQuotaData] = useState<{ required: number; limit: number; expression: string; is_satisfied: boolean } | null>(null);
@@ -109,7 +109,7 @@ export default function IdentityViewer({
   const bryndzkaSteps = computeBryndzka(8);
 
   return (
-    <div id="identity-viewer-container" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3">
+    <div id="panel-identity-registry" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3 space-y-3">
       {/* Header */}
       <div id="identity-header" className="flex items-center justify-between border-b border-[#2A2D30] pb-2">
         <div className="flex items-center space-x-2.5">
@@ -505,14 +505,14 @@ export default function IdentityViewer({
                   <span className="text-[#888]">CORE SYNAPSE LOGIC:</span>
                   <button
                     type="button"
-                    onClick={() => onToggleMelissaMode?.(!melissaModeActive)}
+                    onClick={() => onToggleOverseerMode?.(!overseerModeActive)}
                     className={`px-2 py-0.5 text-[7px] font-mono font-extrabold rounded border transition-all cursor-pointer flex items-center gap-1 ${
-                      melissaModeActive
+                      overseerModeActive
                         ? 'bg-pink-500/10 text-pink-400 border-pink-500/30 hover:bg-pink-500/20'
                         : 'bg-red-500/10 text-red-500 border-red-500/30 hover:bg-red-500/20 shadow-[0_0_8px_rgba(239,68,68,0.15)] animate-pulse'
                     }`}
                   >
-                    {melissaModeActive ? "💖 SOLFEGGIO 528Hz" : "🎸 THRASH-METAL"}
+                    {overseerModeActive ? "💖 SOLFEGGIO 528Hz" : "🎸 THRASH-METAL"}
                   </button>
                 </div>
               </div>
@@ -532,10 +532,10 @@ export default function IdentityViewer({
                 <span className="text-emerald-400 font-bold">{"all * << art"}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[#888]">{melissaModeActive ? "coherence parity:" : "thrash congruence:"}</span>
-                {!melissaModeActive ? (
+                <span className="text-[#888]">{overseerModeActive ? "coherence parity:" : "thrash congruence:"}</span>
+                {!overseerModeActive ? (
                   <span className="text-red-500 font-bold text-right animate-pulse">
-                    🎸 &tom||tomasz@sienkiewicz.ca ≌ PERFECT
+                    🎸 &tom||sys_arch ≌ PERFECT
                   </span>
                 ) : (
                   <span className="text-[#00F0FF] font-bold">1.000 (PERFECT)</span>
@@ -547,8 +547,8 @@ export default function IdentityViewer({
               </div>
               <div className="flex justify-between items-center border-t border-[#2A2D30]/30 mt-1 pt-1">
                 <span className="text-[#888]">active core logic:</span>
-                <span className={`${melissaModeActive ? 'text-pink-400' : 'text-purple-400'} font-bold uppercase`}>
-                  {melissaModeActive ? "Solfeggio (0xŚW)" : "Tom Araya (Slayer)"}
+                <span className={`${overseerModeActive ? 'text-pink-400' : 'text-purple-400'} font-bold uppercase`}>
+                  {overseerModeActive ? "Solfeggio (IDLE MODE)" : "Tom Araya (Slayer)"}
                 </span>
               </div>
             </div>
@@ -615,13 +615,13 @@ export default function IdentityViewer({
               </div>
               <div className="flex justify-between items-center border-t border-[#2A2D30]/30 mt-1 pt-1">
                 <span className="text-[#999] font-bold">congruence:</span>
-                {!melissaModeActive ? (
+                {!overseerModeActive ? (
                   <span className="text-red-500 font-bold uppercase tracking-tight text-right animate-pulse">
-                    🎸 &tom||tomasz@sienkiewicz.ca [METAL_CONFLUENCE]
+                    🎸 &tom||sys_arch [METAL_CONFLUENCE]
                   </span>
                 ) : (
                   <span className="text-pink-400 font-bold uppercase tracking-tight">
-                    0xŚW SOLFEGGIO 528Hz
+                    IDLE MODE SOLFEGGIO 528Hz
                   </span>
                 )}
               </div>

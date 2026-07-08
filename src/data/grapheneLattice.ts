@@ -62,5 +62,5 @@ export const GRAPHENE_LATTICE = {
     "multiplier": 1.5
   },
   "musicTrack": [264.00, 316.80, 396.00, 528.00, 639.00],
-  "isMelissaMode": false
+  "isOverseerMode": false
 };

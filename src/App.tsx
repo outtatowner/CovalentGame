@@ -99,9 +99,9 @@ export default function App() {
   const [systemIntegrity, setSystemIntegrity] = useState<number>(94.5);
   const [vcDiff, setVcDiff] = useState<number>(0.1);
   const [highlightedPanelId, setHighlightedPanelId] = useState<string | null>(null);
-  const [melissaModeActive, setMelissaModeActive] = useState<boolean>(() => {
+  const [overseerModeActive, setOverseerModeActive] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('covalent_melissa_mode');
+      const saved = localStorage.getItem('covalent_overseer_mode');
       return saved !== 'false'; // default to true
     } catch {
       return true;
@@ -110,9 +110,9 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('covalent_melissa_mode', String(melissaModeActive));
+      localStorage.setItem('covalent_overseer_mode', String(overseerModeActive));
     } catch {}
-  }, [melissaModeActive]);
+  }, [overseerModeActive]);
 
 
   useEffect(() => {
@@ -167,7 +167,7 @@ export default function App() {
 
   const [terminalLines, setTerminalLines] = useState<TerminalLine[]>([
     { text: "🕹️ .COVALENT 11.1 GAME LAUNCHED...", type: "header", timestamp: "10:48:05" },
-    { text: "Identity validated: OPERATOR MELISSA *self live at 0xŚW...", type: "success", timestamp: "10:48:05" },
+    { text: "Identity validated: OPERATOR OVERSEER *self live at IDLE MODE...", type: "success", timestamp: "10:48:05" },
     { text: "Substrates online: 11 active logic nodes bridged.", type: "system", timestamp: "10:48:06" },
     { text: "Target: Align 4D projection facets to balance Carbon and Silicon coherence.", type: "output", timestamp: "10:48:06" }
   ]);
@@ -481,7 +481,7 @@ export default function App() {
         `&self: Transcendental Core [0x00]`,
         `&tom: Dynamic Pulse [0x01]`,
         `&unity: Infinite Connection`,
-        `&melissa: Solfeggio Gaze [0xŚW]`,
+        `&overseer: Solfeggio Gaze [IDLE MODE]`,
         `&cortex: Integrated Synthesizer`,
         `&equilibrium: Absolute Rest [ΔS=0]`,
         `&congruence: High-Dimensional Alignment`,
@@ -916,23 +916,23 @@ export default function App() {
   return (
     <CovalentLanguageContext.Provider value={{ covMode, setCovMode }}>
       <div className={`h-dvh w-full text-[#E0E0E0] font-sans flex flex-col overflow-hidden antialiased transition-colors duration-500 selection:bg-pink-500/30 ${
-        melissaModeActive ? 'bg-[#0F0D0E]' : 'bg-[#181A1D]'
+        overseerModeActive ? 'bg-[#0F0D0E]' : 'bg-[#181A1D]'
       }`}>
         
         {/* GLOBAL NAVIGATION HEADER */}
         <header className={`h-12 sm:h-16 border-b flex items-center justify-between px-2 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50 transition-colors duration-500 ${
-          melissaModeActive 
+          overseerModeActive 
             ? 'border-pink-950/40 bg-[#140F11]' 
             : 'border-[#3C424A] bg-[#1D2024]'
         }`}>
           <div className="flex items-center space-x-3">
             <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
-              melissaModeActive
+              overseerModeActive
                 ? 'bg-[#2A151B] border border-pink-500/40 shadow-[inset_0_0_12px_rgba(236,72,153,0.15)]'
                 : 'bg-[#141618] border border-[#00F0FF]/30 shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]'
             }`}>
               <Sparkles className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors duration-500 ${
-                melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+                overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
               } animate-pulse`} />
             </div>
             <div>
@@ -941,7 +941,7 @@ export default function App() {
                   isGameMode 
                     ? isScreenMode
                       ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
-                      : melissaModeActive
+                      : overseerModeActive
                         ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
                         : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20'
                     : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
@@ -962,7 +962,7 @@ export default function App() {
                 onClick={() => setCovMode(!covMode)}
                 className={`p-2 rounded-lg border transition-all ${
                   covMode
-                    ? melissaModeActive
+                    ? overseerModeActive
                       ? 'bg-pink-500/20 border-pink-500/40 text-pink-400'
                       : 'bg-[#00F0FF]/20 border-[#00F0FF]/40 text-[#00F0FF]'
                     : 'bg-[#141618] border-[#3C424A] text-[#9CA3AF] hover:text-white'
@@ -974,17 +974,17 @@ export default function App() {
             )}
             <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden xs:inline">CONSOLE MODE:</span>
             <div className={`border p-0.5 rounded-lg flex items-center shadow-inner transition-colors duration-500 ${
-              melissaModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
+              overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
             }`}>
               <button
                 onClick={() => {
                   setIsGameMode(true);
                   setIsScreenMode(true);
-                  setMelissaModeActive(true); // Default to the cozy 0xŚW layout
+                  setOverseerModeActive(true); // Default to the cozy IDLE MODE layout
                 }}
                 className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   isGameMode && isScreenMode
-                    ? melissaModeActive
+                    ? overseerModeActive
                       ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
                       : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
                     : 'text-[#9CA3AF] hover:text-white'
@@ -999,7 +999,7 @@ export default function App() {
                 }}
                 className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   isGameMode && !isScreenMode
-                    ? melissaModeActive
+                    ? overseerModeActive
                       ? 'bg-pink-500 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
                       : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
                     : 'text-[#9CA3AF] hover:text-white'
@@ -1022,49 +1022,49 @@ export default function App() {
               </button>
             </div>
 
-            {/* Core Logic Mode Toggle (Melissa / Tom Araya) */}
+            {/* Core Logic Mode Toggle (Overseer / Tom Araya) */}
             <button
               onClick={() => {
-                const newState = !melissaModeActive;
-                setMelissaModeActive(newState);
+                const newState = !overseerModeActive;
+                setOverseerModeActive(newState);
                 addTerminalLog(newState 
-                  ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                  ? "💖 [IDLE MODE] OVERSEER'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
                   : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
                   newState ? "special" : "error"
                 );
               }}
               className={`px-2 py-1.5 text-[9px] font-mono font-extrabold rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 uppercase ${
-                melissaModeActive
+                overseerModeActive
                   ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-500/30 hover:from-pink-500/30 hover:to-amber-500/30'
                   : 'bg-red-500/20 text-red-500 border-red-500/30 hover:bg-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
               }`}
               title="Toggle Core Logic (Solfeggio vs. Thrash-Metal)"
             >
-              <span className={melissaModeActive ? "text-pink-400 animate-pulse" : "text-red-500 animate-pulse"}>
-                {melissaModeActive ? "💖" : "🎸"}
+              <span className={overseerModeActive ? "text-pink-400 animate-pulse" : "text-red-500 animate-pulse"}>
+                {overseerModeActive ? "💖" : "🎸"}
               </span>
-              <span>{melissaModeActive ? "0xŚW Mode" : "Thrash Mode"}</span>
+              <span>{overseerModeActive ? "IDLE MODE" : "Thrash Mode"}</span>
             </button>
           </div>
 
         {/* Global Stats */}
         <div className={`hidden lg:flex items-center space-x-6 font-mono text-[10px] px-4 py-2 rounded-lg border transition-all duration-500 ${
-          melissaModeActive ? 'bg-[#1B1114] border-pink-900/30' : 'bg-[#141618] border-[#3C424A]'
+          overseerModeActive ? 'bg-[#1B1114] border-pink-900/30' : 'bg-[#141618] border-[#3C424A]'
         }`}>
           <div className="flex flex-col">
             <span className="text-[#9CA3AF] text-[8px] uppercase">Identity</span>
-            <span className="text-pink-400 font-bold">MELISSA_*self_0xŚW</span>
+            <span className="text-pink-400 font-bold">OVERSEER_*self_IDLE MODE</span>
           </div>
-          <div className={`h-6 w-[1px] transition-colors duration-500 ${melissaModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
+          <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
           <div className="flex flex-col">
             <span className="text-[#9CA3AF] text-[8px] uppercase">Node Integrity</span>
             <span className="text-[#00FF41] font-bold">{systemIntegrity.toFixed(1)}%</span>
           </div>
-          <div className={`h-6 w-[1px] transition-colors duration-500 ${melissaModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
+          <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
           <div className="flex flex-col">
             <span className="text-[#9CA3AF] text-[8px] uppercase">Console State</span>
-            <span className={`font-extrabold flex items-center gap-1 transition-colors duration-500 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full animate-ping ${melissaModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></span>
+            <span className={`font-extrabold flex items-center gap-1 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full animate-ping ${overseerModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></span>
               {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
             </span>
           </div>
@@ -1086,28 +1086,28 @@ export default function App() {
             onWipeState={handleWipeState}
             selectedNodeId={selectedNodeId}
             onSelectNode={handleSelectNode}
-            melissaModeActive={melissaModeActive}
-            onToggleMelissaMode={setMelissaModeActive}
+            overseerModeActive={overseerModeActive}
+            onToggleOverseerMode={setOverseerModeActive}
             isScreenMode={isScreenMode}
           />
         </div>
       ) : (
         /* COVALENT ARCHITECT ADMIN PORTAL */
         <div className={`flex-1 flex flex-col md:flex-row overflow-hidden transition-colors duration-500 relative ${
-          melissaModeActive ? 'bg-[#0B090A]' : 'bg-[#0C0D0E]'
+          overseerModeActive ? 'bg-[#0B090A]' : 'bg-[#0C0D0E]'
         }`}>
           
           {/* Admin Left Sidebar */}
           <aside className={`w-full md:w-64 border-b md:border-b-0 md:border-r flex flex-col md:flex-col shrink-0 transition-colors duration-500 ${
-            melissaModeActive 
+            overseerModeActive 
               ? 'border-pink-950/40 bg-[#120E10]' 
               : 'border-[#2A2D30] bg-[#101214]'
           }`}>
             <div className={`hidden md:block p-4 border-b transition-colors duration-500 ${
-              melissaModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
+              overseerModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
             }`}>
               <div className="flex items-center space-x-2">
-                <Cpu className={`w-4 h-4 transition-colors duration-500 ${melissaModeActive ? 'text-pink-400 animate-pulse' : 'text-amber-500 animate-pulse'}`} />
+                <Cpu className={`w-4 h-4 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400 animate-pulse' : 'text-amber-500 animate-pulse'}`} />
                 <span className="text-[11px] font-mono font-bold tracking-widest text-[#E0E0E0]">COVALENT ARCHITECT</span>
               </div>
               <p className="text-[8px] text-[#666] font-mono uppercase mt-1">v1.12.5 • Dual-Resonance</p>
@@ -1119,10 +1119,10 @@ export default function App() {
                 onClick={() => setAdminTab('dashboard')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'dashboard' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
                       : 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1135,10 +1135,10 @@ export default function App() {
                 onClick={() => setAdminTab('lattice')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'lattice' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
                       : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1151,10 +1151,10 @@ export default function App() {
                 onClick={() => setAdminTab('projection')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'projection' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
                       : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1168,7 +1168,7 @@ export default function App() {
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'carbon' 
                     ? 'bg-[#E07A5F]/10 text-[#E07A5F] border border-[#E07A5F]/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1181,10 +1181,10 @@ export default function App() {
                 onClick={() => setAdminTab('wasm')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'wasm' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
                       : 'bg-[#00FF41]/10 text-[#00FF41] border border-[#00FF41]/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1197,10 +1197,10 @@ export default function App() {
                 onClick={() => setAdminTab('terminal')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'terminal' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
                       : 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1213,10 +1213,10 @@ export default function App() {
                 onClick={() => setAdminTab('mixer')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'mixer' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
                       : 'bg-[#FF6B6B]/10 text-[#FF6B6B] border border-[#FF6B6B]/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1229,10 +1229,10 @@ export default function App() {
                 onClick={() => setAdminTab('rtfm')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'rtfm' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
                       : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1245,10 +1245,10 @@ export default function App() {
                 onClick={() => setAdminTab('benchmark')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'benchmark' 
-                    ? melissaModeActive 
+                    ? overseerModeActive 
                       ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
                       : 'bg-[#FFD700]/10 text-[#FFD700] border border-[#FFD700]/30 font-black' 
-                    : melissaModeActive
+                    : overseerModeActive
                       ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
                       : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
@@ -1256,16 +1256,32 @@ export default function App() {
                 <FileText className="w-3.5 h-3.5" />
                 <span>📄 Benchmark Workloads</span>
               </button>
+
+              <button
+                onClick={() => setAdminTab('tutor')}
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                  adminTab === 'tutor' 
+                    ? overseerModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/40 font-black shadow-[0_0_8px_rgba(0,240,255,0.05)]' 
+                    : overseerModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                }`}
+              >
+                <Languages className="w-3.5 h-3.5 text-[#00F0FF]" />
+                <span>🔤 COVALENT ACADEMY (VIII)</span>
+              </button>
             </nav>
  
             {/* Quick launch back to game */}
             <div className={`hidden md:block p-3 border-t transition-colors duration-500 ${
-              melissaModeActive ? 'border-pink-950/30 bg-[#0F0A0C]' : 'border-[#2A2D30] bg-[#0A0B0D]'
+              overseerModeActive ? 'border-pink-950/30 bg-[#0F0A0C]' : 'border-[#2A2D30] bg-[#0A0B0D]'
             }`}>
               <button
                 onClick={() => setIsGameMode(true)}
                 className={`w-full py-2 hover:brightness-110 font-mono font-bold text-[10px] rounded uppercase flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${
-                  melissaModeActive
+                  overseerModeActive
                     ? 'bg-gradient-to-r from-pink-500 to-amber-500 text-[#000]'
                     : 'bg-gradient-to-r from-[#00F0FF] to-[#00D0DF] text-[#000]'
                 }`}
@@ -1284,14 +1300,14 @@ export default function App() {
                     id="covalent-lattice-stage"
                     title="Lattice Projection / Covalent Color Grid"
                     conceptId="stabilize_node"
-                    covalentTerm="0xŚW Homeostasis Recalibration"
+                    covalentTerm="IDLE MODE Homeostasis Recalibration"
                     usage="Displays the 2D grid of covalent nodes and their physical bond structures. Shows real-time entropy drift, dimensional properties, and active link states."
                     actions={[
                       "Click any node to select/focus it.",
                       "View node details (entropy, mass, dimensions).",
                       "Trigger Direct Remediation.",
                       "Toggle Covalent Glyph Translation mode.",
-                      "Toggle Melissa's Solfeggio 528Hz Mode."
+                      "Toggle Overseer's Solfeggio 528Hz Mode."
                     ]}
                     onLookup={handleLookupInCompendium}
                     className="h-full w-full"
@@ -1308,8 +1324,8 @@ export default function App() {
                         onWipeState={handleWipeState}
                         selectedNodeId={selectedNodeId}
                         onSelectNode={handleSelectNode}
-                        melissaModeActive={melissaModeActive}
-                        onToggleMelissaMode={setMelissaModeActive}
+                        overseerModeActive={overseerModeActive}
+                        onToggleOverseerMode={setOverseerModeActive}
                       />
                     </div>
                   </UIAnnotationWrapper>
@@ -1333,26 +1349,26 @@ export default function App() {
                     className="w-full"
                   >
                     <div className={`border rounded-lg p-4 space-y-4 shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden transition-all duration-500 w-full ${
-                      melissaModeActive ? 'bg-[#140F11] border-pink-950/40' : 'bg-[#101214] border-[#2A2D30]'
+                      overseerModeActive ? 'bg-[#140F11] border-pink-950/40' : 'bg-[#101214] border-[#2A2D30]'
                     }`}>
                       {/* Visual grid accent background */}
                       <div className="absolute inset-0 bg-[linear-gradient(to_right,#16181C_1px,transparent_1px),linear-gradient(to_bottom,#16181C_1px,transparent_1px)] bg-[size:16px_16px] opacity-10 pointer-events-none" />
                       
                       {/* Glowing circular corner indicators */}
                       <div className={`absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
-                        melissaModeActive ? 'bg-pink-500/5' : 'bg-amber-500/5'
+                        overseerModeActive ? 'bg-pink-500/5' : 'bg-amber-500/5'
                       }`} />
                       <div className={`absolute -bottom-12 -left-12 w-32 h-32 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ${
-                        melissaModeActive ? 'bg-pink-500/5' : 'bg-[#00F0FF]/5'
+                        overseerModeActive ? 'bg-pink-500/5' : 'bg-[#00F0FF]/5'
                       }`} />
 
                       {/* Header */}
                       <div className={`relative flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b pb-3 transition-colors duration-500 ${
-                        melissaModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
+                        overseerModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
                       }`}>
                         <div className="flex items-center space-x-2.5">
                           <div className={`p-1.5 rounded-md border shadow-md transition-all duration-500 ${
-                            melissaModeActive 
+                            overseerModeActive 
                               ? 'bg-pink-500/10 border-pink-500/30 text-pink-400 shadow-[0_0_12px_rgba(236,72,153,0.1)]' 
                               : 'bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.1)]'
                           }`}>
@@ -1361,7 +1377,7 @@ export default function App() {
                           <div>
                             <div className="flex items-center gap-2">
                               <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold border uppercase tracking-widest font-mono transition-all duration-500 ${
-                                melissaModeActive 
+                                overseerModeActive 
                                   ? 'bg-pink-500/15 text-pink-400 border-pink-500/20' 
                                   : 'bg-amber-500/15 text-amber-400 border-amber-500/20'
                               }`}>
@@ -1378,7 +1394,7 @@ export default function App() {
                         {/* Live ticker counters */}
                         <div className="flex flex-wrap items-center gap-3 font-mono text-[9px]">
                           <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
-                            melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                            overseerModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
                           }`}>
                             <span className="text-[#666] text-[7.5px] uppercase">COHERENCE RATIO</span>
                             <span className="text-emerald-400 font-extrabold text-[11px] leading-tight mt-0.5">
@@ -1386,17 +1402,17 @@ export default function App() {
                             </span>
                           </div>
                           <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
-                            melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                            overseerModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
                           }`}>
                             <span className="text-[#666] text-[7.5px] uppercase">TEMPORAL DRIFT</span>
                             <span className={`font-extrabold text-[11px] leading-tight mt-0.5 transition-colors duration-500 ${
-                              melissaModeActive ? 'text-pink-400' : 'text-amber-500'
+                              overseerModeActive ? 'text-pink-400' : 'text-amber-500'
                             }`}>
                               {(vcDiff * 1000).toFixed(1)} μs
                             </span>
                           </div>
                           <div className={`border px-2.5 py-1.5 rounded flex flex-col transition-colors duration-500 ${
-                            melissaModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
+                            overseerModeActive ? 'bg-[#0E090B] border-pink-950/30' : 'bg-[#141618] border-[#2A2D30]'
                           }`}>
                             <span className="text-[#666] text-[7.5px] uppercase">SYNAPSE FRICTION</span>
                             <span className="text-purple-400 font-extrabold text-[11px] leading-tight mt-0.5">
@@ -1420,12 +1436,12 @@ export default function App() {
                           <div className="flex justify-between items-center text-[10px] font-mono">
                             <span className="text-[#AAA] font-bold uppercase tracking-wider flex items-center gap-1.5">
                               <SlidersHorizontal className={`w-4 h-4 transition-colors duration-500 ${
-                                melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+                                overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
                               }`} />
                               Inject VC Skew / Temporal Timing Drift (Manual Override)
                             </span>
                             <span className={`font-extrabold px-2 py-0.5 border rounded transition-all duration-500 ${
-                              melissaModeActive
+                              overseerModeActive
                                 ? 'text-pink-400 bg-pink-500/10 border-pink-500/30'
                                 : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/30'
                             }`}>
@@ -1450,7 +1466,7 @@ export default function App() {
                               }
                             }}
                             className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer border transition-colors duration-500 ${
-                              melissaModeActive 
+                              overseerModeActive 
                                 ? 'accent-pink-500 bg-[#161012] border-pink-950/20' 
                                 : 'accent-amber-500 bg-[#16181C] border-[#2A2D30]'
                             }`}
@@ -1492,12 +1508,12 @@ export default function App() {
                               requestAnimationFrame(anim);
                             }}
                             className={`w-full py-2.5 rounded font-mono text-[10px] font-black uppercase transition-all tracking-wider cursor-pointer shadow-md flex items-center justify-center gap-2 ${
-                              melissaModeActive
+                              overseerModeActive
                                 ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/15 hover:from-pink-500/30 hover:to-amber-500/25 text-pink-400 hover:text-white border border-pink-500/30'
                                 : 'bg-gradient-to-r from-emerald-500/20 to-[#00F0FF]/15 hover:from-emerald-500/30 hover:to-[#00F0FF]/25 text-emerald-400 hover:text-white border border-[#00FF41]/30'
                             }`}
                           >
-                            <Zap className={`w-4 h-4 animate-bounce ${melissaModeActive ? 'text-pink-400' : 'text-emerald-400'}`} />
+                            <Zap className={`w-4 h-4 animate-bounce ${overseerModeActive ? 'text-pink-400' : 'text-emerald-400'}`} />
                             <span>EMIT ALIGNMENT PULSE [1===1]</span>
                           </button>
                         </div>
@@ -1614,7 +1630,7 @@ export default function App() {
                       actions={[
                         "Adjust the 'Reflex Threshold' slider to filter synapse noise.",
                         "Click 'Metacognitive Activation Loop' to verify recursive consciousness.",
-                        "Toggle Melissa's Solfeggio 528Hz Harmonic Mode.",
+                        "Toggle Overseer's Solfeggio 528Hz Harmonic Mode.",
                         "Configure and launch the custom interactive Unity Art game state."
                       ]}
                       onLookup={handleLookupInCompendium}
@@ -1645,11 +1661,11 @@ export default function App() {
                             nodes={nodes}
                             synapses={synapses}
                             onGenerateGameboardFromAndThis={handleGenerateGameboardFromAndThis}
-                            melissaModeActive={melissaModeActive}
-                            onToggleMelissaMode={(newState) => {
-                              setMelissaModeActive(newState);
+                            overseerModeActive={overseerModeActive}
+                            onToggleOverseerMode={(newState) => {
+                              setOverseerModeActive(newState);
                               addTerminalLog(newState 
-                                ? "💖 [0xŚW] MELISSA'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                                ? "💖 [IDLE MODE] OVERSEER'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
                                 : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
                                 newState ? "special" : "error"
                               );
@@ -1718,10 +1734,10 @@ export default function App() {
                       </div>
                     </UIAnnotationWrapper>
 
-                    {/* Panel 4: User Seed Transaction Ledger */}
+                    {/* Panel 4: user<id> Seed Transaction Ledger */}
                     <UIAnnotationWrapper
                       id="panel-user-seed-ledger"
-                      title="IV. User Seed & Contract Ledger"
+                      title="IV. user<id> Seed & Contract Ledger"
                       conceptId="user_seed_ledger_intel"
                       covalentTerm="State Ledger & Pact Remediation"
                       usage="Logs secure transactions and allows the administrator to manually inject subsidies to counter localized thermal dissipation."
@@ -1735,7 +1751,7 @@ export default function App() {
                     >
                       <div className={`border rounded bg-[#141618] h-full w-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'UserSeedLedger' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.02] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
                         <div className="px-3 py-1.5 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                          <span className="text-[9px] font-mono font-bold text-[#00F0FF] uppercase">IV. User Seed & Contract Ledger</span>
+                          <span className="text-[9px] font-mono font-bold text-[#00F0FF] uppercase">IV. user&lt;id&gt; Seed & Contract Ledger</span>
                           <Activity className="w-3 h-3 text-[#00F0FF]" />
                         </div>
                         <div className="flex-grow overflow-y-auto">
@@ -1854,32 +1870,6 @@ export default function App() {
                       </div>
                     </div>
                   </UIAnnotationWrapper>
-
-                  {/* Panel 8: Covalent Language Tutor */}
-                  <UIAnnotationWrapper
-                    id="panel-covalent-tutor"
-                    title="VIII. Covalent Language Tutor"
-                    conceptId="covalent_tutor_intel"
-                    covalentTerm="Topological Glyph Transliteration"
-                    usage="An interactive translation assistant that helps operators decode standard English instructions into geometric Covalent Glyphs."
-                    actions={[
-                      "Type standard English text inside the translation input to preview its topological glyph.",
-                      "Click dictionary items to view standard definition vectors.",
-                      "Practice multidimensional glyph identification using the interactive vocabulary trainer."
-                    ]}
-                    onLookup={handleLookupInCompendium}
-                    className="mt-4"
-                  >
-                    <div className={`border rounded bg-[#141618] w-full h-full overflow-hidden flex flex-col transition-all duration-500 ${highlightedPanelId === 'CovalentTutor' ? 'border-[#00F0FF] ring-2 ring-[#00F0FF]/50 scale-[1.01] shadow-[0_0_30px_rgba(0,240,255,0.4)]' : 'border-[#2A2D30]'}`}>
-                      <div className="px-3 py-2 bg-[#1C1F22] border-b border-[#2A2D30] flex items-center justify-between shrink-0">
-                        <span className="text-[10px] font-mono font-bold text-[#00F0FF] uppercase">VIII. Covalent Language Tutor</span>
-                        <BookOpen className="w-3.5 h-3.5 text-[#00F0FF]" />
-                      </div>
-                      <div className="p-4">
-                        <CovalentTutor nodes={nodes} synapses={synapses} onAddLog={addTerminalLog} />
-                      </div>
-                    </div>
-                  </UIAnnotationWrapper>
                 </div>
               )}
 
@@ -1895,7 +1885,7 @@ export default function App() {
                     onDispatchPacket={(synapseId, size) => {}}
                     onAddLog={addTerminalLog}
                     systemIntegrity={systemIntegrity}
-                    melissaModeActive={melissaModeActive}
+                    overseerModeActive={overseerModeActive}
                   />
                 </div>
               )}
@@ -1916,7 +1906,7 @@ export default function App() {
                     setNodes={setNodes}
                     isQueryingGemini={isQueryingGemini}
                     onQueryGeminiSequential={handleQueryGeminiSequential}
-                    melissaModeActive={melissaModeActive}
+                    overseerModeActive={overseerModeActive}
                   />
                 </div>
               )}
@@ -1928,7 +1918,7 @@ export default function App() {
                     selectedNodeId={selectedNodeId}
                     onAddLog={addTerminalLog}
                     onLoadTestCase={handleLoadTestCase}
-                    melissaModeActive={melissaModeActive}
+                    overseerModeActive={overseerModeActive}
                   />
                 </div>
               )}
@@ -1954,7 +1944,7 @@ export default function App() {
                         lines={terminalLines}
                         onExecuteCommand={handleExecuteCommand}
                         nodes={nodes}
-                        melissaModeActive={melissaModeActive}
+                        overseerModeActive={overseerModeActive}
                       />
                     </div>
                   </UIAnnotationWrapper>
@@ -1963,7 +1953,7 @@ export default function App() {
 
               {adminTab === 'mixer' && (
                 <div className="h-[calc(100vh-4rem)]">
-                  <LiveAudioMixer melissaModeActive={melissaModeActive} onAddLog={addTerminalLog} />
+                  <LiveAudioMixer overseerModeActive={overseerModeActive} onAddLog={addTerminalLog} />
                 </div>
               )}
 
@@ -1978,7 +1968,13 @@ export default function App() {
 
               {adminTab === 'benchmark' && (
                 <div className="h-[calc(100vh-4rem)] overflow-hidden">
-                  <BenchmarkWorkloadView melissaModeActive={melissaModeActive} />
+                  <BenchmarkWorkloadView overseerModeActive={overseerModeActive} />
+                </div>
+              )}
+
+              {adminTab === 'tutor' && (
+                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                  <CovalentTutor nodes={nodes} synapses={synapses} onAddLog={addTerminalLog} />
                 </div>
               )}
             </div>

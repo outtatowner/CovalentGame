@@ -7,10 +7,10 @@ interface CliTerminalProps {
   lines: TerminalLine[];
   onExecuteCommand: (cmd: string) => void;
   nodes: LambdaNode[];
-  melissaModeActive?: boolean;
+  overseerModeActive?: boolean;
 }
 
-export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaModeActive = false }: CliTerminalProps) {
+export default function CliTerminal({ lines, onExecuteCommand, nodes, overseerModeActive = false }: CliTerminalProps) {
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -66,9 +66,9 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaMod
       case 'error':
         return 'text-[#FF3131] font-bold';
       case 'success':
-        return melissaModeActive ? 'text-pink-400 font-bold' : 'text-[#00FF41] font-bold';
+        return overseerModeActive ? 'text-pink-400 font-bold' : 'text-[#00FF41] font-bold';
       case 'system':
-        return melissaModeActive ? 'text-amber-400' : 'text-[#00F0FF]';
+        return overseerModeActive ? 'text-amber-400' : 'text-[#00F0FF]';
       case 'header':
         return 'text-[#FFD700] font-bold';
       case 'input':
@@ -80,16 +80,16 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaMod
 
   return (
     <div id="cli-terminal-panel" className={`flex flex-col h-full font-mono select-none relative overflow-hidden transition-colors duration-500 ${
-      melissaModeActive ? 'bg-[#0E0B0C]' : 'bg-[#0C0D0E]'
+      overseerModeActive ? 'bg-[#0E0B0C]' : 'bg-[#0C0D0E]'
     }`}>
       <AnsiVectorField />
       
       {/* Terminal Title Bar */}
       <div id="terminal-bar" className={`flex items-center justify-between backdrop-blur-sm px-3 py-1.5 border-b relative z-10 transition-colors duration-500 ${
-        melissaModeActive ? 'bg-[#140F11]/90 border-pink-950/30' : 'bg-[#141618]/90 border-[#2A2D30]'
+        overseerModeActive ? 'bg-[#140F11]/90 border-pink-950/30' : 'bg-[#141618]/90 border-[#2A2D30]'
       }`}>
         <div className="flex items-center space-x-2">
-          <Terminal className={`w-3.5 h-3.5 transition-colors duration-500 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
+          <Terminal className={`w-3.5 h-3.5 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
           <span className="text-[10px] font-bold text-[#BBB] tracking-wider">COVALENT_DIRECT_SHELL v1.4.2</span>
         </div>
         <div className="flex items-center space-x-1">
@@ -108,7 +108,7 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaMod
         {lines.map((line, idx) => (
           <div key={idx} className="flex items-start space-x-1.5 leading-tight whitespace-pre-wrap">
             <span className="text-[#666] text-[9px] select-none opacity-50">{line.timestamp}</span>
-            {line.type === 'input' && <ChevronRight className={`w-3 h-3 mt-0.5 shrink-0 select-none transition-colors duration-500 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />}
+            {line.type === 'input' && <ChevronRight className={`w-3 h-3 mt-0.5 shrink-0 select-none transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />}
             <span className={getLineColor(line.type)} style={{ textShadow: '0 0 2px rgba(0,0,0,0.8)' }}>{line.text}</span>
           </div>
         ))}
@@ -116,7 +116,7 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaMod
 
       {/* Suggestion tags */}
       <div id="terminal-suggestions" className={`flex items-center space-x-1.5 px-3 py-1 backdrop-blur-sm border-t overflow-x-auto text-[10px] text-[#666] select-none shrink-0 scrollbar-none relative z-10 transition-colors duration-500 ${
-        melissaModeActive ? 'bg-[#0F0B0C]/90 border-pink-950/20' : 'bg-[#0F1113]/90 border-[#2A2D30]'
+        overseerModeActive ? 'bg-[#0F0B0C]/90 border-pink-950/20' : 'bg-[#0F1113]/90 border-[#2A2D30]'
       }`}>
         <span className="text-[8px] uppercase tracking-wider text-[#666]">Quick:</span>
         {['help', 'eval *self', 'sys_arch load covalent 6', 'remediate', 'state'].map((cmd) => (
@@ -124,7 +124,7 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaMod
             key={cmd}
             onClick={() => onExecuteCommand(cmd)}
             className={`px-1.5 py-0.2 rounded transition-all cursor-pointer text-[9px] ${
-              melissaModeActive
+              overseerModeActive
                 ? 'bg-[#1C1215]/80 border border-pink-950/30 text-pink-400/80 hover:border-pink-500/50 hover:text-pink-400'
                 : 'bg-[#1A1D20]/80 border border-[#2A2D30] hover:border-[#00F0FF]/50 hover:text-[#00F0FF]'
             }`}
@@ -136,9 +136,9 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaMod
 
       {/* Terminal Command Input */}
       <form id="terminal-input-form" onSubmit={handleSubmit} className={`flex items-center backdrop-blur-sm px-3 py-1.5 border-t relative z-10 transition-colors duration-500 ${
-        melissaModeActive ? 'bg-[#140F11]/90 border-pink-950/30' : 'bg-[#141618]/90 border-[#2A2D30]'
+        overseerModeActive ? 'bg-[#140F11]/90 border-pink-950/30' : 'bg-[#141618]/90 border-[#2A2D30]'
       }`}>
-        <ChevronRight className={`w-3.5 h-3.5 shrink-0 mr-1 transition-colors duration-500 ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
+        <ChevronRight className={`w-3.5 h-3.5 shrink-0 mr-1 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
         <input
           type="text"
           value={input}
@@ -151,7 +151,7 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, melissaMod
         <button
           type="submit"
           className={`p-0.5 transition-colors cursor-pointer ${
-            melissaModeActive ? 'text-[#666] hover:text-pink-400' : 'text-[#666] hover:text-[#00F0FF]'
+            overseerModeActive ? 'text-[#666] hover:text-pink-400' : 'text-[#666] hover:text-[#00F0FF]'
           }`}
         >
           <Send className="w-3 h-3" />

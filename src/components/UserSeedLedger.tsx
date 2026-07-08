@@ -104,7 +104,7 @@ export default function UserSeedLedger({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 bg-[#0A0D0E] text-[#00F0FF] font-mono space-y-4">
+    <div id="panel-user-seed-ledger" className="flex-1 overflow-y-auto p-4 bg-[#0A0D0E] text-[#00F0FF] font-mono space-y-4">
       {/* Visual Header with Covalent details */}
       <div className="border border-[#00F0FF]/30 bg-[#00F0FF]/5 p-3.5 rounded flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-[0_0_15px_rgba(0,240,255,0.05)]">
         <div>

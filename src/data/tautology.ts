@@ -32,5 +32,5 @@ export const TAUTOLOGY = {
     "multiplier": 1.0
   },
   "musicTrack": [264.00, 316.80, 396.00, 528.00, 639.00],
-  "isMelissaMode": true
+  "isOverseerMode": true
 };

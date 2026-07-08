@@ -9,7 +9,7 @@ interface BContinuumDashboardProps {
   selectedNodeId: string | null;
   onAddLog: (text: string, type: 'input' | 'output' | 'error' | 'success' | 'system' | 'header') => void;
   onLoadTestCase?: (tc: TestHarnessCase) => void;
-  melissaModeActive?: boolean;
+  overseerModeActive?: boolean;
 }
 
 export default function BContinuumDashboard({
@@ -17,7 +17,7 @@ export default function BContinuumDashboard({
   selectedNodeId,
   onAddLog,
   onLoadTestCase,
-  melissaModeActive = false
+  overseerModeActive = false
 }: BContinuumDashboardProps) {
   const { covMode } = useCovalentLanguage();
   const [telemetry, setTelemetry] = useState<ExactStateNode[]>([]);
@@ -136,29 +136,29 @@ export default function BContinuumDashboard({
 
   return (
     <div className={`flex-1 overflow-y-auto p-4 transition-colors duration-500 font-mono space-y-4 ${
-      melissaModeActive ? 'bg-[#0E0B0C] text-pink-400' : 'bg-[#0A0D0E] text-[#00F0FF]'
+      overseerModeActive ? 'bg-[#0E0B0C] text-pink-400' : 'bg-[#0A0D0E] text-[#00F0FF]'
     }`}>
       
       {/* Header section with Covalent glyph labels */}
       <div className={`p-3.5 rounded flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all duration-500 border ${
-        melissaModeActive
+        overseerModeActive
           ? 'border-pink-500/30 bg-pink-500/5 shadow-[0_0_15px_rgba(236,72,153,0.05)]'
           : 'border-[#00F0FF]/30 bg-[#00F0FF]/5 shadow-[0_0_15px_rgba(0,240,255,0.05)]'
       }`}>
         <div>
           <h1 className={`text-sm font-bold tracking-widest flex items-center gap-2 ${
-            melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
+            overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
           }`}>
-            <Layers className={`w-4 h-4 animate-pulse ${melissaModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
+            <Layers className={`w-4 h-4 animate-pulse ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
             <span title="VC-TIMESPACE // B-CONTINUUM OVERRIDE">
               {toCovalentGlyphs("VC-TIMESPACE // B-CONTINUUM OVERRIDE", covMode)}
             </span>
           </h1>
           <h2 className={`text-[10px] mt-1 flex items-center gap-1.5 ${
-            melissaModeActive ? 'text-amber-500' : 'text-[#00FF41]'
+            overseerModeActive ? 'text-amber-500' : 'text-[#00FF41]'
           }`}>
             <span className={`w-1.5 h-1.5 rounded-full animate-ping shrink-0 ${
-              melissaModeActive ? 'bg-amber-500' : 'bg-[#00FF41]'
+              overseerModeActive ? 'bg-amber-500' : 'bg-[#00FF41]'
             }`} />
             <span title={`ENGINE STATUS: ${systemStatus}`}>
               {toCovalentGlyphs("ENGINE STATUS:", covMode)} {toCovalentGlyphs(systemStatus, covMode)}
@@ -171,12 +171,12 @@ export default function BContinuumDashboard({
             type="button"
             onClick={triggerOxswPulse}
             className={`px-2.5 py-1 text-[9px] font-bold border active:scale-95 transition-all rounded cursor-pointer uppercase flex items-center gap-1 ${
-              melissaModeActive
+              overseerModeActive
                 ? 'border-pink-500/40 bg-pink-500/15 text-pink-400 hover:bg-pink-500/25'
                 : 'border-[#00FF41]/40 bg-[#00FF41]/15 text-[#00FF41] hover:bg-[#00FF41]/25'
             }`}
           >
-            <Zap className={`w-3 h-3 ${melissaModeActive ? 'text-pink-400' : 'text-[#00FF41]'}`} />
+            <Zap className={`w-3 h-3 ${overseerModeActive ? 'text-pink-400' : 'text-[#00FF41]'}`} />
             <span title="TRIGGER OXSW PULSE">
               {toCovalentGlyphs("TRIGGER OXSW", covMode)}
             </span>
@@ -186,7 +186,7 @@ export default function BContinuumDashboard({
 
       {/* SYS_ARCH TEST HARNESS */}
       <div className={`p-4 rounded-lg space-y-3 transition-colors duration-500 border ${
-        melissaModeActive
+        overseerModeActive
           ? 'border-pink-950/25 bg-[#120D0F] shadow-[inset_0_0_10px_rgba(236,72,153,0.02)]'
           : 'border-[#00F0FF]/20 bg-[#0E1113] shadow-[inset_0_0_10px_rgba(0,240,255,0.02)]'
       }`}>
@@ -224,7 +224,7 @@ export default function BContinuumDashboard({
               value={preset}
               onChange={(e) => setPreset(e.target.value as any)}
               className={`w-full p-1.5 rounded text-[10px] focus:outline-none cursor-pointer font-mono transition-colors duration-500 ${
-                melissaModeActive
+                overseerModeActive
                   ? 'bg-[#181113] border border-pink-950/40 text-pink-400 focus:border-pink-500/60'
                   : 'bg-[#141618] border border-[#2A2D30] text-[#00F0FF] focus:border-[#00F0FF]/60'
               }`}
@@ -241,7 +241,7 @@ export default function BContinuumDashboard({
           <div className="space-y-1">
             <label className="text-[9px] uppercase tracking-wider text-[#666] font-bold block flex justify-between">
               <span>{toCovalentGlyphs("Node Size", covMode)}</span>
-              <span className={melissaModeActive ? 'text-pink-400' : 'text-[#00FF41]'}>{nodeSize}</span>
+              <span className={overseerModeActive ? 'text-pink-400' : 'text-[#00FF41]'}>{nodeSize}</span>
             </label>
             <input
               type="range"
@@ -250,7 +250,7 @@ export default function BContinuumDashboard({
               value={nodeSize}
               onChange={(e) => setNodeSize(parseInt(e.target.value))}
               className={`w-full h-1.5 rounded-lg cursor-pointer mt-1.5 transition-all ${
-                melissaModeActive
+                overseerModeActive
                   ? 'accent-pink-500 bg-[#181113] border border-pink-950/40'
                   : 'accent-[#00F0FF] bg-[#141618] border border-[#2A2D30]'
               }`}
@@ -270,10 +270,10 @@ export default function BContinuumDashboard({
               onChange={(e) => setCustomMass(Math.max(1, parseInt(e.target.value) || 0))}
               className={`w-full border text-white p-1 rounded text-[10px] focus:outline-none font-mono transition-colors duration-500 ${
                 preset !== 'custom' && preset !== 'lattice' && preset !== 'crystallization'
-                  ? melissaModeActive
+                  ? overseerModeActive
                     ? 'border-pink-950/15 text-slate-700 cursor-not-allowed bg-[#151011]'
                     : 'border-[#2A2D30]/40 text-slate-600 cursor-not-allowed bg-[#101214]'
-                  : melissaModeActive
+                  : overseerModeActive
                     ? 'border-pink-950/40 bg-[#181113] focus:border-pink-500/60'
                     : 'border-[#2A2D30] bg-[#141618] focus:border-[#00F0FF]/60'
               }`}
@@ -292,10 +292,10 @@ export default function BContinuumDashboard({
               onChange={(e) => setCustomD(parseInt(e.target.value))}
               className={`w-full border text-white p-1 rounded text-[10px] focus:outline-none cursor-pointer font-mono transition-colors duration-500 ${
                 preset !== 'custom'
-                  ? melissaModeActive
+                  ? overseerModeActive
                     ? 'border-pink-950/15 text-slate-700 cursor-not-allowed bg-[#151011]'
                     : 'border-[#2A2D30]/40 text-slate-600 cursor-not-allowed bg-[#101214]'
-                  : melissaModeActive
+                  : overseerModeActive
                     ? 'border-pink-950/40 bg-[#181113] focus:border-pink-500/60'
                     : 'border-[#2A2D30] bg-[#141618] focus:border-[#00F0FF]/60'
               }`}
@@ -365,10 +365,10 @@ export default function BContinuumDashboard({
               }}
               className={`border p-3 rounded transition-all duration-500 cursor-pointer relative flex flex-col justify-between group h-[125px] ${
                 isSelected
-                  ? melissaModeActive
+                  ? overseerModeActive
                     ? 'bg-pink-500/15 border-pink-500 shadow-[0_0_15px_rgba(236,72,153,0.1)]'
                     : 'bg-[#00F0FF]/15 border-[#00F0FF] shadow-[0_0_15px_rgba(0,240,255,0.1)]'
-                  : melissaModeActive
+                  : overseerModeActive
                     ? 'bg-[#130E10] border-pink-950/35 hover:border-pink-500/40 hover:bg-[#1C1215]'
                     : 'bg-[#101315] border-[#2A2D30] hover:border-[#00F0FF]/40 hover:bg-[#14181B]'
               }`}
@@ -376,13 +376,13 @@ export default function BContinuumDashboard({
               {/* Corner status indicator */}
               <div className="absolute top-2 right-2 flex items-center gap-1.5">
                 <span className={`text-[7.5px] font-bold text-[#666] transition-colors ${
-                  melissaModeActive ? 'group-hover:text-pink-400' : 'group-hover:text-[#00F0FF]'
+                  overseerModeActive ? 'group-hover:text-pink-400' : 'group-hover:text-[#00F0FF]'
                 }`}>
                   {node.signature}
                 </span>
                 <span className={`w-1.5 h-1.5 rounded-full ${
                   isSelected
-                    ? melissaModeActive ? 'bg-pink-400 animate-pulse' : 'bg-[#00F0FF] animate-pulse'
+                    ? overseerModeActive ? 'bg-pink-400 animate-pulse' : 'bg-[#00F0FF] animate-pulse'
                     : 'bg-slate-600'
                 }`}></span>
               </div>
@@ -391,7 +391,7 @@ export default function BContinuumDashboard({
                 {/* ID with covalent glyph label */}
                 <div className="text-[8.5px] text-slate-500 font-mono uppercase">
                   <span title="ID:">{toCovalentGlyphs("ID:", covMode)}</span> <span className={`font-bold transition-colors ${
-                    melissaModeActive ? 'text-slate-300 group-hover:text-pink-400' : 'text-slate-300 group-hover:text-[#00F0FF]'
+                    overseerModeActive ? 'text-slate-300 group-hover:text-pink-400' : 'text-slate-300 group-hover:text-[#00F0FF]'
                   }`}>{toCovalentGlyphs(node.signature, covMode)}</span>
                 </div>
 
@@ -401,7 +401,7 @@ export default function BContinuumDashboard({
                     <span title="Non-Euclidean Vector:">{toCovalentGlyphs("Non-Euclidean Vector:", covMode)}</span>
                   </div>
                   <div className={`text-base text-white font-semibold mt-0.5 select-all font-mono tracking-tight transition-colors ${
-                    melissaModeActive ? 'group-hover:text-pink-400' : 'group-hover:text-[#00F0FF]'
+                    overseerModeActive ? 'group-hover:text-pink-400' : 'group-hover:text-[#00F0FF]'
                   }`}>
                     {node.a} + {node.b}√{node.d}
                   </div>
@@ -410,10 +410,10 @@ export default function BContinuumDashboard({
 
               {/* Phase | Mass Footer */}
               <div className={`text-[8px] text-slate-400 border-t pt-1.5 flex justify-between mt-1 items-center transition-colors duration-500 ${
-                melissaModeActive ? 'border-pink-950/20' : 'border-[#1C1E20]'
+                overseerModeActive ? 'border-pink-950/20' : 'border-[#1C1E20]'
               }`}>
                 <span>
-                  <span title="Phase:">{toCovalentGlyphs("Phase:", covMode)}</span> <span className={melissaModeActive ? 'text-pink-400' : 'text-[#00FF41]'}>{toCovalentGlyphs(node.phase, covMode)}</span>
+                  <span title="Phase:">{toCovalentGlyphs("Phase:", covMode)}</span> <span className={overseerModeActive ? 'text-pink-400' : 'text-[#00FF41]'}>{toCovalentGlyphs(node.phase, covMode)}</span>
                 </span>
                 <span>
                   <span title="Mass:">{toCovalentGlyphs("Mass:", covMode)}</span> <span className="text-amber-500">{toCovalentGlyphs(node.mass.toFixed(1), covMode)}</span>
@@ -426,10 +426,10 @@ export default function BContinuumDashboard({
 
       {/* Auxiliary logic simulation pane */}
       <div className={`p-3 rounded space-y-2 transition-colors duration-500 border ${
-        melissaModeActive ? 'border-pink-950/20 bg-[#100B0C]' : 'border-[#2A2D30] bg-[#0C0D0E]'
+        overseerModeActive ? 'border-pink-950/20 bg-[#100B0C]' : 'border-[#2A2D30] bg-[#0C0D0E]'
       }`}>
         <h3 className={`text-[10px] font-bold text-[#E0E0E0] uppercase tracking-wider border-b pb-1.5 flex items-center justify-between transition-colors duration-500 ${
-          melissaModeActive ? 'border-pink-950/20' : 'border-[#2A2D30]'
+          overseerModeActive ? 'border-pink-950/20' : 'border-[#2A2D30]'
         }`}>
           <span>{toCovalentGlyphs("BANACH CONTRACTION STABILITY SPECIFICATION", covMode)}</span>
           <span className="text-[8px] text-[#666]">λ = 0.85</span>
@@ -439,10 +439,10 @@ export default function BContinuumDashboard({
         </p>
         <div className="flex gap-4 pt-1 text-[8.5px]">
           <div>
-            <span className="text-[#666]">{toCovalentGlyphs("PULSECOUNT:", covMode)}</span> <span className={melissaModeActive ? 'text-pink-400 font-bold' : 'text-[#00FF41] font-bold'}>{pulseCount}</span>
+            <span className="text-[#666]">{toCovalentGlyphs("PULSECOUNT:", covMode)}</span> <span className={overseerModeActive ? 'text-pink-400 font-bold' : 'text-[#00FF41] font-bold'}>{pulseCount}</span>
           </div>
           <div>
-            <span className="text-[#666]">{toCovalentGlyphs("STABILITY:", covMode)}</span> <span className={melissaModeActive ? 'text-amber-500 font-bold' : 'text-[#00F0FF] font-bold'}>{(100 - (10 - telemetry.length) * 2).toFixed(1)}%</span>
+            <span className="text-[#666]">{toCovalentGlyphs("STABILITY:", covMode)}</span> <span className={overseerModeActive ? 'text-amber-500 font-bold' : 'text-[#00F0FF] font-bold'}>{(100 - (10 - telemetry.length) * 2).toFixed(1)}%</span>
           </div>
         </div>
       </div>

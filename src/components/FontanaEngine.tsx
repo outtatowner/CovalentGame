@@ -127,7 +127,7 @@ export default function FontanaEngine({
   };
 
   return (
-    <div id="fontana-engine-container" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3" ref={containerRef}>
+    <div id="panel-fontana-engine" className="flex flex-col h-full bg-[#141618] border-b border-[#2A2D30] p-3" ref={containerRef}>
       {/* Header Section */}
       <div id="fontana-header" className="flex items-center justify-between border-b border-[#2A2D30] pb-2 mb-2">
         <div className="flex items-center space-x-2.5">

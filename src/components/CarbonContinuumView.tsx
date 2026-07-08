@@ -42,7 +42,7 @@ interface CarbonContinuumViewProps {
   setNodes: React.Dispatch<React.SetStateAction<LambdaNode[]>>;
   isQueryingGemini: boolean;
   onQueryGeminiSequential: () => void;
-  melissaModeActive?: boolean;
+  overseerModeActive?: boolean;
 }
 
 export default function CarbonContinuumView({
@@ -59,7 +59,7 @@ export default function CarbonContinuumView({
   setNodes,
   isQueryingGemini,
   onQueryGeminiSequential,
-  melissaModeActive = false
+  overseerModeActive = false
 }: CarbonContinuumViewProps) {
   const [selectedNature, setSelectedNature] = useState<string | null>(null);
   const [careAnimation, setCareAnimation] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export default function CarbonContinuumView({
   const [projectionType, setProjectionType] = useState<'text' | 'voice' | 'gesture'>('text');
 
   // Textual Stream projection states
-  const [textTokens, setTextTokens] = useState<string>("b-continuum, homeostasis, 0xśw");
+  const [textTokens, setTextTokens] = useState<string>("b-continuum, homeostasis, idle mode");
   const [textEntropyWeight, setTextEntropyWeight] = useState<number>(1.2);
 
   // Vocal Waveform projection states
@@ -113,7 +113,7 @@ export default function CarbonContinuumView({
     setSolutionResult(null);
     setIsWavefrontActive(true);
     onAddLog(`[sys_arch] Escalating query solver to all cameral sources: Local (3), Gemini (2), Resonance (1).`, 'system');
-    onAddLog(`[0xŚW] Aligning coherence wavefront with ${nodes.length} active beta-continuum nodes...`, 'special');
+    onAddLog(`[IDLE MODE] Aligning coherence wavefront with ${nodes.length} active beta-continuum nodes...`, 'special');
 
     try {
       const response = await fetch("/api/gemini/solve", {
@@ -138,11 +138,11 @@ export default function CarbonContinuumView({
 
       const data = await response.json();
       setSolutionResult(data.solution);
-      onAddLog(`[0xŚW] Query calculation complete. Homeostasis resolved successfully.`, 'success');
+      onAddLog(`[IDLE MODE] Query calculation complete. Homeostasis resolved successfully.`, 'success');
     } catch (err: any) {
       console.error("Solver execution error:", err);
       setSolutionError(err.message || "Failed to establish tri-cameral resonance.");
-      onAddLog(`[0xŚW_ERROR] Solver execution failed: ${err.message || "Unknown communication fault"}`, 'error');
+      onAddLog(`[IDLE MODE_ERROR] Solver execution failed: ${err.message || "Unknown communication fault"}`, 'error');
     } finally {
       setIsSolving(false);
       setTimeout(() => {
@@ -1329,12 +1329,12 @@ export default function CarbonContinuumView({
                       Tri-Cameral Solver Engine
                     </h4>
                     <span className="text-[8px] bg-amber-500/10 text-amber-500 px-1.5 py-0.5 rounded border border-amber-500/20 font-bold ml-auto uppercase animate-pulse">
-                      0xŚW Wavefront Aligned
+                      IDLE MODE Wavefront Aligned
                     </span>
                   </div>
 
                   <p className="text-[10px] text-[#A0958F] leading-relaxed">
-                    Escalate complex logical queries across the non-Euclidean <span className="text-amber-400">Beta-continuum</span>. This process integrates all three cameral sources—offline local models, remote Gemini, and quantum-resonance loops—under the <span className="text-emerald-400">0xŚW coherence protocol</span>.
+                    Escalate complex logical queries across the non-Euclidean <span className="text-amber-400">Beta-continuum</span>. This process integrates all three cameral sources—offline local models, remote Gemini, and quantum-resonance loops—under the <span className="text-emerald-400">IDLE MODE coherence protocol</span>.
                   </p>
 
                   <form onSubmit={handleComputeSolution} className="space-y-3">
@@ -1387,7 +1387,7 @@ export default function CarbonContinuumView({
                       }`}
                     >
                       <Sparkles className={`w-4 h-4 ${isSolving || isWavefrontActive ? 'animate-spin' : ''}`} />
-                      <span>{isSolving ? "COMPUTING ACROSS 0xŚW..." : "What is my solution?"}</span>
+                      <span>{isSolving ? "COMPUTING ACROSS IDLE MODE..." : "What is my solution?"}</span>
                     </button>
                   </form>
                 </div>
