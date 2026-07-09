@@ -42,7 +42,9 @@ import {
   Download,
   Upload,
   FileCode,
-  ExternalLink
+  ExternalLink,
+  Lock,
+  Unlock
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
 import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue } from '../lib/audio';
@@ -115,6 +117,97 @@ const DEFAULT_COVALENT_SONGS = [
   { id: 'the_iron_seam', title: 'The Iron Seam', genre: 'Progressive Tech-Metal', src: '/music/the_iron_seam.mp3' },
   { id: 'the_bond_holds', title: 'The Bond Holds', genre: 'Warm Acoustic Space Folk', src: '/music/the_bond_holds.mp3' },
   { id: 'accolades_remain', title: 'Accolades Remain', genre: 'Solfeggio Healing Ambient', src: '/music/accolades_remain.mp3' },
+];
+
+const COVALENT_AWARDS = [
+  {
+    level: 1,
+    id: 'lattice_spark',
+    name: 'Carbon Lattice Spark',
+    description: 'A fundamental hexagonal Carbon resonance spark.',
+    img: '/awards/award_1.svg',
+    formula: 'C + hν → C*'
+  },
+  {
+    level: 2,
+    id: 'silicon_resonator',
+    name: 'Silicon Resonator',
+    description: 'A crystal resonator vibrating on a 4.19 MHz carrier.',
+    img: '/awards/award_2.svg',
+    formula: 'Si_晶体 ≌ 4D_Res'
+  },
+  {
+    level: 3,
+    id: 'covalent_synthesizer',
+    name: 'Covalent Synthesizer',
+    description: 'Dual-ring alignment locking Carbon & Silicon orbitals.',
+    img: '/awards/award_3.svg',
+    formula: 'C∾Si ≡ 1.0'
+  },
+  {
+    level: 4,
+    id: 'solfeggio_harmonizer',
+    name: 'Solfeggio Harmonizer',
+    description: 'Concentric audio sound-wave emitter tuned to 528Hz.',
+    img: '/awards/award_4.svg',
+    formula: 'f_solfeggio = 528Hz'
+  },
+  {
+    level: 5,
+    id: 'quantum_chime',
+    name: 'Quantum Chime',
+    description: 'Superposed star nodes vibrating in phase.',
+    img: '/awards/award_5.svg',
+    formula: 'ψ(x) ≡ 0.0'
+  },
+  {
+    level: 6,
+    id: 'topological_prism',
+    name: 'Topological Prism',
+    description: 'Refracts dimensional projections across parallel sheets.',
+    img: '/awards/award_6.svg',
+    formula: 'P_3D → M_4D'
+  },
+  {
+    level: 7,
+    id: 'tesseract_matrix',
+    name: 'Tesseract Matrix',
+    description: 'Hyper-cube coordinate field aligned along the W-axis.',
+    img: '/awards/award_7.svg',
+    formula: 'x² + y² + z² + w² = R²'
+  },
+  {
+    level: 8,
+    id: 'hyper_node',
+    name: 'Hyper-Dimensional Node',
+    description: 'Nodal intersection point connecting multi-cameral orbits.',
+    img: '/awards/award_8.svg',
+    formula: 'N_μ ≌ C_Si'
+  },
+  {
+    level: 9,
+    id: 'overseer_reflection',
+    name: 'Overseer\'s Reflection',
+    description: 'A mirrored mandala capturing the lattice spirit.',
+    img: '/awards/award_9.svg',
+    formula: 'self ≌ &this'
+  },
+  {
+    level: 10,
+    id: 'deca_coherence',
+    name: 'Deca-Dimensional Coherence',
+    description: 'Infinite overlap decagons harmonizing the gold ratio.',
+    img: '/awards/award_10.svg',
+    formula: 'Φ ≡ (1 + √5)/2'
+  },
+  {
+    level: 11,
+    id: 'covalent_singularity',
+    name: 'Covalent Singularity',
+    description: 'Zero-entropy state reached. Space-time has collapsed.',
+    img: '/awards/award_11.svg',
+    formula: 'H(S) ≡ 0.0 J'
+  }
 ];
 
 interface CovalentColorProps {
@@ -459,6 +552,55 @@ export default function CovalentColor({
       };
     }
   });
+
+  // STATEFUL AWARDS TRACKING
+  const [completedPuzzleIds, setCompletedPuzzleIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_completed_puzzle_ids');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [awardsCount, setAwardsCount] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_awards_count');
+      return saved ? Math.min(11, parseInt(saved, 10)) : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  const [selectedAwardToInspect, setSelectedAwardToInspect] = useState<any | null>(null);
+
+  const onPuzzleCompleted = useCallback((puzzleId: string) => {
+    setCompletedPuzzleIds(prev => {
+      if (prev.includes(puzzleId)) return prev;
+      const next = [...prev, puzzleId];
+      try {
+        localStorage.setItem('covalent_completed_puzzle_ids', JSON.stringify(next));
+      } catch (e) {}
+
+      setAwardsCount(awards => {
+        const nextAwards = Math.min(11, awards + 1);
+        try {
+          localStorage.setItem('covalent_awards_count', String(nextAwards));
+        } catch (e) {}
+
+        if (nextAwards === 11) {
+          onAddLog("🌌 COVALENT SINGULARITY DETECTED! THE PENULTIMATE KEY HAS BEEN PRECIPITATED FROM THE GRID!", "special");
+          speakWithTomVoice("Warning: Covalent singularity reached. The penultimate key has been precipitated from the coordinate field.", { pitch: 0.5, rate: 0.85, language: currentLanguage });
+        } else {
+          onAddLog(`🏆 NEW COVALENT AWARD EARNED: Unlocked Level ${nextAwards}!`, "special");
+          speakWithTomVoice(`New covalent award earned. Level ${nextAwards} unlocked.`, { pitch: 0.7, rate: 0.9, language: currentLanguage });
+        }
+        return nextAwards;
+      });
+
+      return next;
+    });
+  }, [currentLanguage]);
 
   // UI helpers with safe localStorage persistence
   const [showNumbers, setShowNumbers] = useState<boolean>(() => {
@@ -1531,6 +1673,7 @@ export default function CovalentColor({
 
         onAddLog(`🎉 AI.AUTOPLAY COMPLETE: ${activePuzzleRef.current.name} dynamically stabilized with Solfeggio harmony! (+2,500 Congruence Points Bonus!)`, "special");
         setCongruencePoints(prev => prev + 2500);
+        onPuzzleCompleted(activePuzzleRef.current?.id || activePuzzleId);
 
         if (is0xSWModeRef.current) {
            onAddLog(`[IDLE MODE] Generating next puzzle configuration...`, "system");
@@ -1542,7 +1685,7 @@ export default function CovalentColor({
       }
     }, accumulatedTime);
     lyricIntervalsRef.current.push(tEnd);
-  }, [getTomVoiceOptions, onAddLog, stopLyricPerformance, onUpdateNode]);
+  }, [getTomVoiceOptions, onAddLog, stopLyricPerformance, onUpdateNode, onPuzzleCompleted, activePuzzleId]);
 
   const exportMusicCadence = () => {
     if (musicRecording.length === 0) {
@@ -3247,6 +3390,7 @@ export default function CovalentColor({
         speakWithTomVoice(`Amazing. All lattice facets aligned for ${activePuzzle.name}. Zero residual entropy achieved.`, {  pitch: 0.65, rate: 0.95 , language: currentLanguage });
         setCongruencePoints(prev => prev + 1000);
         setAutoZenActive(false);
+        onPuzzleCompleted(activePuzzleId);
         // Perfect structural equilibrium achieved: stabilize target nodes fully
         if (onUpdateNode && nodes.length > 0) {
           activePuzzle.targetNodes.forEach(nodeId => {
@@ -3341,6 +3485,7 @@ export default function CovalentColor({
       speakWithTomVoice(`Perfect equilibrium achieved. All lattice facets of ${activePuzzle.name} aligned through automated coherence.`, {  pitch: 0.65, rate: 0.95 , language: currentLanguage });
       setCongruencePoints(prev => prev + 1000);
       setAutoZenActive(false);
+      onPuzzleCompleted(activePuzzleId);
       
       // Perfect structural equilibrium achieved: stabilize target nodes fully
       if (onUpdateNode && nodes.length > 0) {
@@ -3511,6 +3656,7 @@ export default function CovalentColor({
         if (onAddLogRef.current) {
           onAddLogRef.current(`🎉 AUTOPLAY COMPLETE: ${actPuzzle.name} fully co-aligned through Silicon Solver! (+2,500 Congruence Points Bonus!)`, "special");
         }
+        onPuzzleCompleted(actPuzzleId);
         
         setOverseerModeActive(true);
         setTimeout(() => {
@@ -3521,7 +3667,7 @@ export default function CovalentColor({
     }, delay);
     
     return () => clearInterval(interval);
-  }, [isAutoplayRunning, autoplaySpeed, recordNoteEvent]);
+  }, [isAutoplayRunning, autoplaySpeed, recordNoteEvent, onPuzzleCompleted]);
 
   // Auto-Zen (AI.autoplay) controller tracking previous state to avoid stopping active Silicon Autoplay
   const prevAutoZenActiveRef = useRef<boolean>(false);
@@ -4789,6 +4935,129 @@ export default function CovalentColor({
             </div>
           </div>
         </div>
+
+        {/* AWARDS & SINGULARITY LATTICE */}
+        <div className="bg-[#1C1E22] border border-[#3C424A] rounded p-3 mb-4 text-left">
+          <div className="flex justify-between items-center border-b border-[#3C424A] pb-2 mb-2 font-mono">
+            <span className="text-[9.5px] font-bold text-[#00F0FF] uppercase tracking-widest flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 text-[#00F0FF] animate-pulse" />
+              LATTICE AWARDS SYSTEM
+            </span>
+            <span className="text-[8px] bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/25 px-1 rounded font-bold uppercase">
+              {awardsCount} / 11 COHERENT
+            </span>
+          </div>
+
+          <p className="text-[8px] text-[#9CA3AF] mb-3 leading-relaxed">
+            Align 11 multi-dimensional coordinate grids to trigger the ultimate covalent singularity and precipitate the Penultimate Key.
+          </p>
+
+          {/* Awards grid */}
+          <div className="grid grid-cols-4 gap-1.5 mb-3">
+            {COVALENT_AWARDS.map((aw) => {
+              const isUnlocked = aw.level <= awardsCount;
+              return (
+                <button
+                  key={aw.id}
+                  onClick={() => {
+                    if (isUnlocked) {
+                      setSelectedAwardToInspect(aw);
+                    } else {
+                      onAddLog(`[AWARDS_LOCKED] Award Level ${aw.level} (${aw.name}) requires more completed lattice alignments.`, "error");
+                    }
+                  }}
+                  className={`relative aspect-square rounded border flex flex-col items-center justify-center transition-all cursor-pointer overflow-hidden ${
+                    isUnlocked
+                      ? 'bg-gradient-to-br from-[#1E252D] to-[#12151A] border-[#00F0FF]/35 hover:border-[#00F0FF] hover:shadow-[0_0_8px_rgba(0,240,255,0.15)] group'
+                      : 'bg-[#151719] border-[#2A2F34] opacity-40 hover:opacity-55'
+                  }`}
+                  title={`${aw.name} - Level ${aw.level}`}
+                >
+                  {isUnlocked ? (
+                    <>
+                      <img
+                        src={aw.img}
+                        alt={aw.name}
+                        referrerPolicy="no-referrer"
+                        className="w-7 h-7 object-contain transition-transform duration-300 group-hover:scale-110"
+                      />
+                      <div className="absolute bottom-0 inset-x-0 bg-black/50 text-[5.5px] text-center font-bold text-[#00F0FF] py-0.5 select-none truncate px-0.5">
+                        LV {aw.level}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-[#4D5562]" />
+                      <div className="absolute bottom-0 inset-x-0 bg-black/40 text-[5.5px] text-center font-semibold text-[#4D5562] py-0.5">
+                        LOCKED
+                      </div>
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Development & Simulated Testing Controls */}
+          <div className="flex gap-1 border-t border-[#2A2F34] pt-2 mt-2">
+            <button
+              onClick={() => {
+                const nextLevel = awardsCount + 1;
+                if (nextLevel > 11) {
+                  onAddLog(`[AWARDS_MAX] Covalent singularity already achieved at Level 11.`, "system");
+                  return;
+                }
+                onPuzzleCompleted(`simulated_solve_${Date.now()}`);
+              }}
+              className="flex-1 py-1 bg-[#1F251E] border border-emerald-500/30 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/20 rounded text-[7.5px] font-mono font-bold tracking-widest cursor-pointer transition-all uppercase flex items-center justify-center gap-1"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>COHERE GRID (+1 LV)</span>
+            </button>
+
+            <button
+              onClick={() => {
+                if (confirm("Reset all award progress?")) {
+                  setAwardsCount(0);
+                  setCompletedPuzzleIds([]);
+                  localStorage.removeItem('covalent_awards_count');
+                  localStorage.removeItem('covalent_completed_puzzle_ids');
+                  onAddLog(`[AWARDS_RESET] Dispersed all lattice awards. System integrity reset to default.`, "system");
+                  speakWithTomVoice("Lattice awards dispersed. System integrity reset to baseline.", { pitch: 0.8, rate: 0.95, language: currentLanguage });
+                }
+              }}
+              className="px-2 py-1 bg-[#281E1E] border border-red-500/30 text-red-400 hover:text-red-300 hover:bg-red-950/20 rounded text-[7.5px] font-mono font-bold tracking-widest cursor-pointer transition-all uppercase flex items-center justify-center gap-1"
+              title="Reset awards progress"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* PENULTIMATE KEY BANNER (UNLOCKED AT 11) */}
+        {awardsCount === 11 && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-gradient-to-r from-amber-950/40 via-[#2E200C] to-amber-950/40 border-2 border-amber-500/40 rounded p-3 mb-4 text-left shadow-[0_0_15px_rgba(245,158,11,0.12)] cursor-pointer hover:border-amber-400 transition-all group"
+            onClick={() => setSelectedAwardToInspect(COVALENT_AWARDS[10])}
+          >
+            <div className="flex items-center gap-2 mb-1.5">
+              <div className="p-1 bg-amber-500/20 border border-amber-500/40 rounded-full animate-bounce">
+                <Unlock className="w-3.5 h-3.5 text-amber-400" />
+              </div>
+              <div>
+                <h4 className="text-[9px] font-extrabold text-amber-400 tracking-wider uppercase font-mono group-hover:text-amber-300">
+                  PENULTIMATE KEY DECRYPTED!
+                </h4>
+                <p className="text-[7.5px] text-amber-500/75 uppercase font-mono">Singularity reached</p>
+              </div>
+            </div>
+            <p className="text-[8px] text-amber-100/80 leading-normal tracking-tight font-mono">
+              The penultimate key has precipitated from the core 4D manifold. Tap to project full-scale vector layout & parameters.
+            </p>
+          </motion.div>
+        )}
 
         {/* Bottom statistics & blank canvas reset */}
         <div className="mt-auto pt-4 border-t border-[#3C424A] space-y-2">
@@ -6656,6 +6925,111 @@ export default function CovalentColor({
         )}
         {showHtmlPlayer && (
           <HtmlPlayerModal onClose={() => setShowHtmlPlayer(false)} />
+        )}
+        {selectedAwardToInspect && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[110] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto"
+            onClick={() => setSelectedAwardToInspect(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 15 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 15 }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-md rounded-lg border p-5 font-mono relative overflow-hidden pointer-events-auto ${
+                selectedAwardToInspect.level === 11
+                  ? 'bg-[#101318] border-amber-500/40 shadow-[0_0_40px_rgba(245,158,11,0.15)]'
+                  : 'bg-[#14171C] border-[#3C424A] shadow-[0_10px_30px_rgba(0,0,0,0.6)]'
+              }`}
+            >
+              {/* Corner tech crosshairs */}
+              <div className="absolute top-2 left-2 text-[8px] text-[#666] select-none">+ [M_4D]</div>
+              <div className="absolute top-2 right-2 text-[8px] text-[#666] select-none">[SYS_OK] +</div>
+              <div className="absolute bottom-2 left-2 text-[8px] text-[#666] select-none">+ [C_Si]</div>
+              <div className="absolute bottom-2 right-2 text-[8px] text-[#666] select-none">[COVALENT] +</div>
+
+              {/* Header */}
+              <div className="text-center mb-4">
+                <div className={`text-[8px] font-extrabold tracking-widest uppercase mb-1 ${
+                  selectedAwardToInspect.level === 11 ? 'text-amber-400' : 'text-[#00F0FF]'
+                }`}>
+                  {selectedAwardToInspect.level === 11 ? '★ PENULTIMATE KEY RETRIEVED ★' : 'COVALENT LATTICE TROPHY'}
+                </div>
+                <h3 className="text-sm font-bold text-white tracking-wider uppercase">
+                  {selectedAwardToInspect.name}
+                </h3>
+                <div className="text-[8px] text-[#9CA3AF] mt-1">
+                  LEVEL {selectedAwardToInspect.level} ALIGNMENT SYMMETRY
+                </div>
+              </div>
+
+              {/* Main SVG Graphic Preview Container */}
+              <div className="relative aspect-square w-48 h-48 mx-auto my-4 bg-black/40 border border-[#3C424A]/50 rounded flex items-center justify-center overflow-hidden p-2 group">
+                <img
+                  src={selectedAwardToInspect.level === 11 ? '/images/.covalent.key.svg' : selectedAwardToInspect.img}
+                  alt={selectedAwardToInspect.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain filter drop-shadow-[0_0_8px_rgba(0,240,255,0.25)] transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+
+              {/* Award Details */}
+              <div className="bg-black/35 rounded border border-[#2E333B] p-3 text-[9px] text-[#D1D5DB] space-y-2 mb-4 leading-normal">
+                <div>
+                  <span className="text-[#9CA3AF]">DESCRIPTION:</span>{' '}
+                  <span>{selectedAwardToInspect.description}</span>
+                </div>
+                <div className="flex justify-between items-center text-[8.5px] border-t border-[#2E333B]/50 pt-2 font-mono">
+                  <div>
+                    <span className="text-[#9CA3AF]">RESONANCE FORMULA:</span>{' '}
+                    <span className="text-[#00FF41] font-bold">{selectedAwardToInspect.formula}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#9CA3AF]">STATUS:</span>{' '}
+                    <span className={`${selectedAwardToInspect.level === 11 ? 'text-amber-400' : 'text-emerald-400'} font-bold`}>
+                      COHERED
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Decryption code matrix if 11th award */}
+              {selectedAwardToInspect.level === 11 && (
+                <div className="text-[7px] text-[#F59E0B] font-mono leading-tight bg-amber-950/20 border border-amber-500/20 rounded p-2 mb-4 max-h-16 overflow-y-auto select-none space-y-0.5">
+                  <div>SYS.DECRYPT_MATRIX = [covalent_key_0x83A1F4]</div>
+                  <div>COVALENT.SINGULARITY.STAGE = REACHED_1.0</div>
+                  <div>NODES.CONGENIALITY.METRIC = 100% HOMEOSTASIS</div>
+                  <div>PENULTIMATE.VALENCY = [STABLE]</div>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex gap-2">
+                <a
+                  href={selectedAwardToInspect.level === 11 ? '/images/.covalent.key.svg' : selectedAwardToInspect.img}
+                  download={selectedAwardToInspect.level === 11 ? '.covalent.key.svg' : `${selectedAwardToInspect.id}.svg`}
+                  className={`flex-1 py-1.5 rounded text-[8.5px] font-bold tracking-widest text-center uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 ${
+                    selectedAwardToInspect.level === 11
+                      ? 'bg-amber-600 hover:bg-amber-500 text-white shadow-[0_0_12px_rgba(245,158,11,0.2)]'
+                      : 'bg-[#00F0FF]/15 border border-[#00F0FF]/40 text-[#00F0FF] hover:bg-[#00F0FF]/30 hover:text-white'
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>DOWNLOAD SVG</span>
+                </a>
+
+                <button
+                  onClick={() => setSelectedAwardToInspect(null)}
+                  className="px-4 py-1.5 bg-[#2A2D32] hover:bg-[#34383F] border border-[#3C424A] text-white rounded text-[8.5px] font-bold tracking-widest uppercase cursor-pointer transition-all"
+                >
+                  CLOSE
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

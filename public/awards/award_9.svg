@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
+    <defs>
+        <radialGradient id="grad-9" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#EC407A" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#0E1012" stop-opacity="0.95"/>
+        </radialGradient>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="6" result="blur" />
+            <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+            </feMerge>
+        </filter>
+    </defs>
+    <rect width="400" height="400" fill="#0E1012" rx="12"/>
+    <circle cx="200" cy="200" r="180" fill="url(#grad-9)" stroke="#3C424A" stroke-width="1"/>
+    <g transform="translate(200, 200)" filter="url(#glow)">
+        <polygon points="0,-100 38,-92 70,-70 92,-38 100,0 92,38 70,70 38,92 0,100 -38,92 -70,70 -92,38 -100,0 -92,-38 -70,-70 -38,-92" fill="none" stroke="#EC407A" stroke-width="1.5" />
+        <polygon points="0,-100 70,-70 100,0 70,70 0,100 -70,70 -100,0 -70,-70" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.6" />
+        <polygon points="0,-75 53,-53 75,0 53,53 0,75 -53,53 -75,0 -53,-53" fill="none" stroke="#EC407A" stroke-width="1.5" />
+        <circle cx="0" cy="0" r="45" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="2,4"/>
+        <circle cx="0" cy="0" r="15" fill="#EC407A" />
+    </g>
+    <text x="200" y="340" text-anchor="middle" font-family="monospace" font-size="11" fill="#EC407A" letter-spacing="2">OVERSEER'S REFLECTION</text>
+    <text x="200" y="360" text-anchor="middle" font-family="monospace" font-size="8" fill="#666" letter-spacing="1">AWARD LEVEL IX [OVR-09]</text>
+</svg>
