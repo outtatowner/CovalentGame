@@ -181,10 +181,7 @@ export default function CovalentColor({
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleMouseEnter = (elementId: string) => {
-    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-    hoverTimeoutRef.current = setTimeout(() => {
-      setHoveredElement(elementId);
-    }, 5000);
+    // Disabled 5s onhover function for now as requested to prevent focus stealing
   };
 
   const handleMouseLeave = () => {
@@ -293,6 +290,21 @@ export default function CovalentColor({
 
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (isPlayingMusicBack) return; // Prevent camera changes during playback
+
+    const target = e.target as Element;
+    if (target && typeof target.closest === 'function') {
+      if (
+        target.closest('button') ||
+        target.closest('input') ||
+        target.closest('select') ||
+        target.closest('textarea') ||
+        target.closest('label') ||
+        target.closest('a') ||
+        target.closest('.pointer-events-auto')
+      ) {
+        return; // Do not drag or steal focus if clicking any UI elements
+      }
+    }
 
     const isPolygonClick = (e.target as SVGElement)?.tagName === 'path';
     const isSpecialModifier = e.shiftKey || e.altKey || e.button === 1 || e.button === 2;
@@ -502,6 +514,17 @@ export default function CovalentColor({
   useEffect(() => {
     isAutoplayRunningRef.current = isAutoplayRunning;
   }, [isAutoplayRunning]);
+
+  const onUpdateNodeRef = useRef(onUpdateNode);
+  const onAddLogRef = useRef(onAddLog);
+
+  useEffect(() => {
+    onUpdateNodeRef.current = onUpdateNode;
+  }, [onUpdateNode]);
+
+  useEffect(() => {
+    onAddLogRef.current = onAddLog;
+  }, [onAddLog]);
 
   const [downtimeMode, setDowntimeMode] = useState<boolean>(() => {
     try {
@@ -1444,7 +1467,6 @@ export default function CovalentColor({
     setCurrentVocalizingLyricIndex(null);
     setIsNarratorPulse(false);
     clearSpeechQueue();
-    setIsAutoplayRunning(false);
     setAutoZenActive(false);
     onAddLog("[LYRICS] Vocal performance aborted.", "system");
   }, [onAddLog]);
@@ -3340,6 +3362,7 @@ export default function CovalentColor({
   const startAutoplaySolver = async () => {
     if (isAutoplayRunningRef.current) {
       // Toggle off / Stop
+      isAutoplayRunningRef.current = false;
       setIsAutoplayRunning(false);
       onAddLog(`[SILICON SOLVER] Autoplay aborted by operator.`, "error");
       return;
@@ -3350,6 +3373,7 @@ export default function CovalentColor({
       setAutoZenActive(false);
     }
 
+    isAutoplayRunningRef.current = true;
     setIsAutoplayRunning(true);
     onAddLog(`[SILICON SOLVER] Initiating parallel-axis quantum lattice alignment...`, "system");
     
@@ -3419,6 +3443,11 @@ export default function CovalentColor({
         setColoredSegments(prev => {
           const updated = { ...(prev[actPuzzleId] || {}) };
           updated[targetSegment.id] = true;
+          // Synchronously keep our ref updated so subsequent ticks don't see stale state!
+          coloredSegmentsRef.current = {
+            ...coloredSegmentsRef.current,
+            [actPuzzleId]: updated
+          };
           return { ...prev, [actPuzzleId]: updated };
         });
         
@@ -3438,13 +3467,15 @@ export default function CovalentColor({
         triggerColorRipple(rx, ry, COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.hex || '#00F0FF');
         
         // Log event
-        onAddLog(`[SILICON SOLVER] Cohered cell ${targetSegment.id} (${COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.name || 'chroma'}) at ${freq ? freq.toFixed(1) + 'Hz' : 'default tone'}.`, "info");
+        if (onAddLogRef.current) {
+          onAddLogRef.current(`[SILICON SOLVER] Cohered cell ${targetSegment.id} (${COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.name || 'chroma'}) at ${freq ? freq.toFixed(1) + 'Hz' : 'default tone'}.`, "info");
+        }
         
         // Update nodes
-        if (onUpdateNode && targetSegment.simulationNodeTarget && nodesRef.current.length > 0) {
+        if (onUpdateNodeRef.current && targetSegment.simulationNodeTarget && nodesRef.current.length > 0) {
           const liveNode = nodesRef.current.find(n => n.id === targetSegment.simulationNodeTarget);
           if (liveNode) {
-            onUpdateNode({
+            onUpdateNodeRef.current({
               ...liveNode,
               reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.08) * 100) / 100),
               entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.08) * 100) / 100)
@@ -3460,22 +3491,26 @@ export default function CovalentColor({
           playAutoplayPhase3(actPuzzle.musicTrack);
         } catch (e) {}
         
-        if (onUpdateNode && nodesRef.current.length > 0) {
+        if (onUpdateNodeRef.current && nodesRef.current.length > 0) {
           actPuzzle.targetNodes.forEach((nodeId: string) => {
             const liveNode = nodesRef.current.find(n => n.id === nodeId);
             if (liveNode) {
-              onUpdateNode({
-                ...liveNode,
-                reflexCertainty: 1.0,
-                entropy: 0.0,
-                status: 'stabilized'
-              });
+              if (onUpdateNodeRef.current) {
+                onUpdateNodeRef.current({
+                  ...liveNode,
+                  reflexCertainty: 1.0,
+                  entropy: 0.0,
+                  status: 'stabilized'
+                });
+              }
             }
           });
         }
         
         setCongruencePoints(prev => prev + 2500);
-        onAddLog(`🎉 AUTOPLAY COMPLETE: ${actPuzzle.name} fully co-aligned through Silicon Solver! (+2,500 Congruence Points Bonus!)`, "special");
+        if (onAddLogRef.current) {
+          onAddLogRef.current(`🎉 AUTOPLAY COMPLETE: ${actPuzzle.name} fully co-aligned through Silicon Solver! (+2,500 Congruence Points Bonus!)`, "special");
+        }
         
         setOverseerModeActive(true);
         setTimeout(() => {
@@ -3486,7 +3521,7 @@ export default function CovalentColor({
     }, delay);
     
     return () => clearInterval(interval);
-  }, [isAutoplayRunning, autoplaySpeed, onUpdateNode, activePuzzle, activePuzzleId, onAddLog, recordNoteEvent]);
+  }, [isAutoplayRunning, autoplaySpeed, recordNoteEvent]);
 
   // Auto-Zen (AI.autoplay) controller tracking previous state to avoid stopping active Silicon Autoplay
   const prevAutoZenActiveRef = useRef<boolean>(false);
@@ -3541,6 +3576,11 @@ export default function CovalentColor({
           toColor.forEach(s => {
             updated[s.id] = true;
           });
+          // Synchronously keep our ref updated!
+          coloredSegmentsRef.current = {
+            ...coloredSegmentsRef.current,
+            [actPuzzleId]: updated
+          };
           return { ...prev, [actPuzzleId]: updated };
         });
         
@@ -4817,31 +4857,6 @@ export default function CovalentColor({
               <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 animate-pulse" />
               <span className="hidden sm:inline">Status</span>
               <span>{isStatusOpen ? '◀' : '▶'}</span>
-            </button>
-
-            {/* Toggle Thermodynamic Downtime [Carbon View] button */}
-            <button
-              onClick={() => {
-                const nextState = !downtimeMode;
-                setDowntimeMode(nextState);
-                if (nextState) {
-                  setIsStatusOpen(false);
-                  setIsConfigOpen(false);
-                  onAddLog("🍀 [CARBON DOWNTIME] Thermodynamic Downtime Mode Active. Organic Carbon segments highlighted with warm, bioluminescent auras; Silicon segments quieted.", "special");
-                } else {
-                  onAddLog("[CARBON DOWNTIME] Restored standard logic synthesis workspace view.", "system");
-                }
-              }}
-              className={`p-1.5 px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
-                downtimeMode
-                  ? 'bg-gradient-to-r from-[#E07A5F]/20 to-pink-500/20 border-pink-400/50 text-[#E07A5F] shadow-[0_0_12px_rgba(224,122,95,0.25)]'
-                  : 'bg-[#181A1D] border-[#3C424A] text-[#9CA3AF] hover:text-[#E07A5F] hover:border-[#E07A5F]/40'
-              }`}
-              title="Toggle Thermodynamic Downtime [Carbon Focus View]"
-            >
-              <Flame className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${downtimeMode ? 'text-[#E07A5F] animate-pulse' : ''}`} />
-              <span className="hidden md:inline">Carbon Downtime</span>
-              <span className="md:hidden">Carbon</span>
             </button>
 
             {/* LTGT Autoplay button */}
