@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   Sparkles, 
   Settings, 
@@ -25,7 +26,9 @@ import {
   Gauge,
   Languages,
   BookOpen,
-  Mic
+  Mic,
+  Menu,
+  X
 } from 'lucide-react';
 import { LambdaNode, TerminalLine, Synapse, DataPacket, SystemTelemetry } from './types';
 import CovalentColor from './components/CovalentColor';
@@ -91,6 +94,7 @@ const generateCovalentGameNodes = (): LambdaNode[] => {
 
 export default function App() {
   const [isGameMode, setIsGameMode] = useState<boolean>(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [isScreenMode, setIsScreenMode] = useState<boolean>(false);
   const [covMode, setCovMode] = useState<boolean>(false); // EN default
   
@@ -939,24 +943,25 @@ export default function App() {
       }`}>
         
         {/* GLOBAL NAVIGATION HEADER */}
-        <header className={`h-12 sm:h-16 border-b flex items-center justify-between px-2 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50 transition-colors duration-500 ${
+        <header className={`h-12 sm:h-16 border-b flex items-center justify-between px-3 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50 transition-colors duration-500 ${
           overseerModeActive 
             ? 'border-pink-950/40 bg-[#140F11]' 
             : 'border-[#3C424A] bg-[#1D2024]'
         }`}>
-          <div className="flex items-center space-x-3">
-            <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
+          {/* LOGO AND BRAND TITLE */}
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            <div className={`w-7 h-7 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
               overseerModeActive
                 ? 'bg-[#2A151B] border border-pink-500/40 shadow-[inset_0_0_12px_rgba(236,72,153,0.15)]'
                 : 'bg-[#141618] border border-[#00F0FF]/30 shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]'
             }`}>
-              <Sparkles className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors duration-500 ${
+              <Sparkles className={`w-3.5 h-3.5 sm:w-5 sm:h-5 transition-colors duration-500 ${
                 overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
               } animate-pulse`} />
             </div>
             <div>
-              <h1 className="text-xs sm:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1.5">
-                .covalent <span className={`text-[10px] px-1.5 py-0.5 rounded border transition-all duration-500 ${
+              <h1 className="text-xs sm:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1 sm:gap-1.5">
+                .covalent <span className={`text-[8px] sm:text-[10px] px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded border transition-all duration-500 ${
                   isGameMode 
                     ? isScreenMode
                       ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
@@ -965,17 +970,17 @@ export default function App() {
                         : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20'
                     : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
                 }`}>
-                  {isGameMode ? (isScreenMode ? "SCREEN ACTIVE" : "GAME ACTIVE") : "ADMIN PORTAL"}
+                  {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
                 </span>
               </h1>
-              <p className="text-[7px] sm:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden xs:block">
+              <p className="text-[7px] sm:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden md:block">
                 {isGameMode ? (isScreenMode ? "Distraction-Free Mobile Game Workspace" : "4D Projection Manifold & Cohomeostasis Suite") : "Architect System Controls & Top-Level Dashboard"}
               </p>
             </div>
           </div>
 
-          {/* Dynamic Console Mode Switch */}
-          <div className="flex items-center space-x-3">
+          {/* DESKTOP ROW (lg:flex) */}
+          <div className="hidden lg:flex items-center space-x-3">
             {/* Language Switcher */}
             <div className={`flex items-center p-0.5 rounded-lg border transition-all duration-500 ${
               overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
@@ -1057,7 +1062,7 @@ export default function App() {
               <span>{i18n[currentLanguage]?.ui?.help || "HELP"}</span>
             </button>
 
-            <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden xs:inline">CONSOLE MODE:</span>
+            <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest">CONSOLE MODE:</span>
             <div className={`border p-0.5 rounded-lg flex items-center shadow-inner transition-colors duration-500 ${
               overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
             }`}>
@@ -1132,29 +1137,185 @@ export default function App() {
             </button>
           </div>
 
-        {/* Global Stats */}
-        <div className={`hidden lg:flex items-center space-x-6 font-mono text-[10px] px-4 py-2 rounded-lg border transition-all duration-500 ${
-          overseerModeActive ? 'bg-[#1B1114] border-pink-900/30' : 'bg-[#141618] border-[#3C424A]'
-        }`}>
-          <div className="flex flex-col">
-            <span className="text-[#9CA3AF] text-[8px] uppercase">Identity</span>
-            <span className="text-pink-400 font-bold">OVERSEER_*self_IDLE MODE</span>
+          {/* Global Stats */}
+          <div className={`hidden lg:flex items-center space-x-6 font-mono text-[10px] px-4 py-2 rounded-lg border transition-all duration-500 ${
+            overseerModeActive ? 'bg-[#1B1114] border-pink-900/30' : 'bg-[#141618] border-[#3C424A]'
+          }`}>
+            <div className="flex flex-col">
+              <span className="text-[#9CA3AF] text-[8px] uppercase">Identity</span>
+              <span className="text-pink-400 font-bold">OVERSEER_*self_IDLE MODE</span>
+            </div>
+            <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
+            <div className="flex flex-col">
+              <span className="text-[#9CA3AF] text-[8px] uppercase">Node Integrity</span>
+              <span className="text-[#00FF41] font-bold">{systemIntegrity.toFixed(1)}%</span>
+            </div>
+            <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
+            <div className="flex flex-col">
+              <span className="text-[#9CA3AF] text-[8px] uppercase">Console State</span>
+              <span className={`font-extrabold flex items-center gap-1 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full animate-ping ${overseerModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></span>
+                {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
+              </span>
+            </div>
           </div>
-          <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
-          <div className="flex flex-col">
-            <span className="text-[#9CA3AF] text-[8px] uppercase">Node Integrity</span>
-            <span className="text-[#00FF41] font-bold">{systemIntegrity.toFixed(1)}%</span>
+
+          {/* MOBILE TOGGLE ICON BUTTONS AND HAMBURGER */}
+          <div className="flex items-center space-x-2 lg:hidden">
+            {/* Extremely compact quick console toggles for mobile viewports */}
+            <div className="flex items-center bg-[#0C0D0E]/60 border border-[#3C424A]/40 rounded-lg p-0.5 gap-0.5">
+              <button 
+                onClick={() => {
+                  setIsGameMode(true);
+                  setIsScreenMode(true);
+                  setOverseerModeActive(true);
+                }}
+                className={`px-1.5 py-1 text-[8.5px] font-mono rounded ${isGameMode && isScreenMode ? 'bg-[#00F0FF]/15 text-[#00F0FF] font-black' : 'text-[#888]'}`}
+                title="Screen"
+              >
+                📱
+              </button>
+              <button 
+                onClick={() => {
+                  setIsGameMode(true);
+                  setIsScreenMode(false);
+                }}
+                className={`px-1.5 py-1 text-[8.5px] font-mono rounded ${isGameMode && !isScreenMode ? 'bg-[#00F0FF]/15 text-[#00F0FF] font-black' : 'text-[#888]'}`}
+                title="Game"
+              >
+                🕹️
+              </button>
+              <button 
+                onClick={() => {
+                  setIsGameMode(false);
+                  setIsScreenMode(false);
+                }}
+                className={`px-1.5 py-1 text-[8.5px] font-mono rounded ${!isGameMode ? 'bg-amber-500/15 text-amber-500 font-black' : 'text-[#888]'}`}
+                title="Admin"
+              >
+                ⚙️
+              </button>
+            </div>
+
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                overseerModeActive 
+                  ? 'bg-pink-500/10 border-pink-500/30 text-pink-300 hover:bg-pink-500/20' 
+                  : 'bg-[#1C1E22] border-[#3C424A] text-gray-300 hover:bg-[#2A2D32]'
+              }`}
+            >
+              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
-          <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
-          <div className="flex flex-col">
-            <span className="text-[#9CA3AF] text-[8px] uppercase">Console State</span>
-            <span className={`font-extrabold flex items-center gap-1 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full animate-ping ${overseerModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></span>
-              {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
-            </span>
-          </div>
-        </div>
-      </header>
+        </header>
+
+        {/* MOBILE COLLAPSIBLE DRAWER NAVIGATION */}
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className={`lg:hidden border-b z-40 overflow-hidden shadow-2xl font-mono text-[9px] ${
+                overseerModeActive 
+                  ? 'bg-[#120D0F]/95 border-pink-950/50 text-[#E2D5D8]' 
+                  : 'bg-[#191C1E]/95 border-[#2A2D30] text-[#E0E0E0]'
+              }`}
+            >
+              <div className="p-4 space-y-4 max-h-[80vh] overflow-y-auto">
+                {/* Language list */}
+                <div className="space-y-1.5">
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Language Localization</span>
+                  <div className="grid grid-cols-4 gap-1 bg-[#0C0D0E] border border-[#2A2D30] p-0.5 rounded-lg">
+                    {(['en', 'pl', 'fr', 'ne'] as const).map(lang => (
+                      <button
+                        key={lang}
+                        onClick={() => {
+                          setCurrentLanguage(lang);
+                          addTerminalLog(`[i18n] Localization switched to: ${lang.toUpperCase()}`, "special");
+                        }}
+                        className={`py-1 text-center font-bold rounded text-[8px] uppercase ${
+                          currentLanguage === lang
+                            ? overseerModeActive
+                              ? 'bg-pink-500/20 text-pink-300 font-black'
+                              : 'bg-[#00F0FF]/20 text-[#00F0FF] font-black'
+                            : 'text-[#666] hover:text-[#CCC]'
+                        }`}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Core Logic controls */}
+                <div className="space-y-1.5">
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Core Logic Module</span>
+                  <button
+                    onClick={() => {
+                      const newState = !overseerModeActive;
+                      setOverseerModeActive(newState);
+                      addTerminalLog(newState 
+                        ? "💖 [IDLE MODE] OVERSEER'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
+                        : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
+                        newState ? "special" : "error"
+                      );
+                    }}
+                    className={`w-full py-2 px-3 rounded-lg border text-center font-bold flex items-center justify-center gap-2 uppercase transition-all ${
+                      overseerModeActive
+                        ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-500/30'
+                        : 'bg-red-500/25 text-red-400 border-red-500/40 shadow-[0_0_8px_rgba(239,68,68,0.2)]'
+                    }`}
+                  >
+                    <span>{overseerModeActive ? "💖 OVERSEER'S COZY IDLE" : "🎸 TOM ARAYA METAL THRASH"}</span>
+                  </button>
+                </div>
+
+                {/* Help guide and guide links */}
+                <div className="space-y-1.5">
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Assistance Protocol</span>
+                  <button
+                    onClick={() => {
+                      setIsHelpOpen(true);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className={`w-full py-1.5 px-3 rounded-lg border text-center font-bold flex items-center justify-center gap-1.5 uppercase transition-all ${
+                      overseerModeActive
+                        ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                        : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                    }`}
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    <span>Open Overseer's Guide Book</span>
+                  </button>
+                </div>
+
+                {/* Mobile Identity Stats */}
+                <div className={`p-3 rounded-lg border flex flex-col gap-2 ${
+                  overseerModeActive ? 'bg-[#181113] border-pink-950/40' : 'bg-[#101214] border-[#2A2D30]'
+                }`}>
+                  <div className="flex justify-between items-center text-[7.5px]">
+                    <span className="text-[#888] uppercase">Identity Matrix</span>
+                    <span className="text-pink-400 font-bold">OVERSEER_*self_IDLE</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[7.5px]">
+                    <span className="text-[#888] uppercase">Node Integrity</span>
+                    <span className="text-[#00FF41] font-bold">{systemIntegrity.toFixed(1)}%</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[7.5px]">
+                    <span className="text-[#888] uppercase">Ecosystem State</span>
+                    <span className={`font-bold flex items-center gap-1 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full animate-ping ${overseerModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`} />
+                      {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
       {/* MAIN CONTENT AREA */}
       {isGameMode ? (

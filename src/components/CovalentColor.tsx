@@ -235,6 +235,33 @@ export default function CovalentColor({
   
   // Interactive panel drag/orbit/pan refs
   const containerRef = useRef<HTMLDivElement>(null);
+  const [dimensions, setDimensions] = useState({ width: 500, height: 500 });
+  const centerX = dimensions.width / 2;
+  const centerY = dimensions.height / 2;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (let entry of entries) {
+        const w = container.clientWidth || entry.contentRect.width || 500;
+        const h = container.clientHeight || entry.contentRect.height || 500;
+        setDimensions({ width: w, height: h });
+      }
+    });
+
+    resizeObserver.observe(container);
+    setDimensions({
+      width: container.clientWidth || 500,
+      height: container.clientHeight || 500
+    });
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
   const isDraggingRef = useRef(false);
   const lastPointerPosRef = useRef({ x: 0, y: 0 });
   const dragDistanceRef = useRef(0);
@@ -2957,7 +2984,8 @@ export default function CovalentColor({
 
   // Projects raw 4D segment vertices into 2D display coordinates
   const projectedSegments = useMemo(() => {
-    const center = 250; // SVG viewBox center coordinates
+    const centerX = dimensions.width / 2;
+    const centerY = dimensions.height / 2;
     const maxLayer = activePuzzle.geometryParameters?.layers || 4;
     const autoFitScale = 3.5 / Math.max(3.5, maxLayer); // normalizes up to 16 layers to fit in 1.0x scale
 
@@ -2983,8 +3011,8 @@ export default function CovalentColor({
         }
 
         return {
-          x: center + finalX + panX,
-          y: center + finalY + panY
+          x: centerX + finalX + panX,
+          y: centerY + finalY + panY
         };
       });
 
@@ -3016,7 +3044,7 @@ export default function CovalentColor({
         simulationNodeTarget: seg.simulationNodeTarget
       };
     });
-  }, [activePuzzle, rotate4D, projectionMode, scale, panX, panY, focusScaleMultiplier]);
+  }, [activePuzzle, rotate4D, projectionMode, scale, panX, panY, focusScaleMultiplier, dimensions]);
 
   const projectedSegmentsRef = useRef<any[]>([]);
   useEffect(() => {
@@ -3638,7 +3666,7 @@ export default function CovalentColor({
           overseerModeActive={overseerModeActive}
         />
       )}
-      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode && !isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
+      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
       {/* STATUS PANEL (Left Drawer/Sidebar) */}
       <aside 
         onMouseEnter={() => handleMouseEnter('neuralCore')}
@@ -4758,11 +4786,21 @@ export default function CovalentColor({
       )}
 
       {/* DISPLAY STAGE: Visual projectable SVG Canvas */}
-      <main className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-colors duration-700 ${
-        overseerModeActive 
-          ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
-          : 'bg-[#1E2125]'
-      }`}>
+      <main 
+        ref={containerRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        onContextMenu={(e) => e.preventDefault()}
+        onMouseEnter={() => handleMouseEnter('kleinResonator')}
+        onMouseLeave={handleMouseLeave}
+        className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-colors duration-700 cursor-grab active:cursor-grabbing ${
+          overseerModeActive 
+            ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+            : 'bg-[#1E2125]'
+        }`}
+      >
         {/* Top bar indicators */}
         <div className={`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono ${is0xSWMode ? 'hidden' : ''}`}>
 
@@ -4851,7 +4889,7 @@ export default function CovalentColor({
         </div>
 
         {/* Dedicated floating CAMERA CONTROLS (Pan/Scan/Zoom) */}
-        {!isPlayingMusicBack && !isScreenMode && (
+        {!isPlayingMusicBack && (
           isCameraPanelMinimized ? (
           <button
             onClick={() => setIsCameraPanelMinimized(false)}
@@ -5087,7 +5125,7 @@ export default function CovalentColor({
         {/* SVG Drawing Layer with rich shadows and filters */}
 
           {/* Coordinates HUD and Continuous Rotation */}
-          {!isPlayingMusicBack && !isScreenMode && (
+          {!isPlayingMusicBack && (
           <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
             {!isTelemetryOpen ? (
               <button
@@ -5180,25 +5218,14 @@ export default function CovalentColor({
           </div>
           )}
 
-          <div 
-            ref={containerRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerLeave={handlePointerUp}
-            onContextMenu={(e) => e.preventDefault()}
-            onMouseEnter={() => handleMouseEnter('kleinResonator')}
-            onMouseLeave={handleMouseLeave}
-            className="relative w-full h-full min-h-0 flex-1 p-2 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing"
-          >
           {/* Subtle spinning star orbits */}
           <div className="absolute inset-0 border border-dashed border-[#1C1E20]/15 rounded-full animate-spin [animation-duration:150s]"></div>
           <div className="absolute inset-8 border border-dashed border-[#1C1E20]/10 rounded-full animate-spin [animation-duration:75s] reverse"></div>
 
           <svg
-            viewBox="0 0 500 500"
-            className="w-full h-full max-w-full max-h-full select-none"
-            style={{ filter: 'drop-shadow(0 0 25px rgba(0,0,0,0.65))', aspectRatio: '1 / 1' }}
+            viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
+            className="absolute inset-0 w-full h-full select-none"
+            style={{ filter: 'drop-shadow(0 0 25px rgba(0,0,0,0.65))' }}
           >
             {/* SVG Filters */}
             <defs>
@@ -5230,10 +5257,10 @@ export default function CovalentColor({
             {overseerModeActive && (
               <g id="overseer-heart-reflection-aura" className="pointer-events-none opacity-40">
                 {[
-                  { cx: 120, cy: 120, r: 2.5, delay: '0s' },
-                  { cx: 380, cy: 120, r: 2.5, delay: '1s' },
-                  { cx: 120, cy: 380, r: 2.5, delay: '2s' },
-                  { cx: 380, cy: 380, r: 2.5, delay: '3s' },
+                  { cx: centerX - 130, cy: centerY - 130, r: 2.5, delay: '0s' },
+                  { cx: centerX + 130, cy: centerY - 130, r: 2.5, delay: '1s' },
+                  { cx: centerX - 130, cy: centerY + 130, r: 2.5, delay: '2s' },
+                  { cx: centerX + 130, cy: centerY + 130, r: 2.5, delay: '3s' },
                 ].map((pt, index) => (
                   <circle
                     key={index}
@@ -5245,8 +5272,8 @@ export default function CovalentColor({
                   />
                 ))}
                 <text
-                  x="250"
-                  y="435"
+                  x={centerX}
+                  y={centerY + 185}
                   textAnchor="middle"
                   className="font-mono text-[8px] tracking-[0.25em] fill-pink-400/45 font-bold uppercase animate-pulse"
                 >
@@ -5392,8 +5419,8 @@ export default function CovalentColor({
                     <g key={`tom-beam-${seg.id}-${idx}`} className="opacity-80">
                       {/* Outer glowing halo line */}
                       <line
-                        x1={250}
-                        y1={250}
+                        x1={centerX}
+                        y1={centerY}
                         x2={seg.labelX}
                         y2={seg.labelY}
                         stroke="#EC4899"
@@ -5402,8 +5429,8 @@ export default function CovalentColor({
                       />
                       {/* Inner animated laser line */}
                       <line
-                        x1={250}
-                        y1={250}
+                        x1={centerX}
+                        y1={centerY}
                         x2={seg.labelX}
                         y2={seg.labelY}
                         stroke="#F472B6"
@@ -5422,8 +5449,8 @@ export default function CovalentColor({
                 <g id="tom-vocal-resonator">
                   {/* Outer waves radiating */}
                   <circle
-                    cx={250}
-                    cy={250}
+                    cx={centerX}
+                    cy={centerY}
                     r={36}
                     fill="none"
                     stroke="#EC4899"
@@ -5432,8 +5459,8 @@ export default function CovalentColor({
                     style={{ animationDuration: '2.5s' }}
                   />
                   <circle
-                    cx={250}
-                    cy={250}
+                    cx={centerX}
+                    cy={centerY}
                     r={18}
                     fill="none"
                     stroke="#F472B6"
@@ -5443,8 +5470,8 @@ export default function CovalentColor({
                   />
                   {/* Central glowing transmitter core */}
                   <circle
-                    cx={250}
-                    cy={250}
+                    cx={centerX}
+                    cy={centerY}
                     r={6}
                     fill="#EC4899"
                     className="animate-pulse"
@@ -5452,8 +5479,8 @@ export default function CovalentColor({
                   />
                   {/* Inner technical accent ring */}
                   <circle
-                    cx={250}
-                    cy={250}
+                    cx={centerX}
+                    cy={centerY}
                     r={3}
                     fill="#FFFFFF"
                     opacity="0.9"
@@ -5467,8 +5494,8 @@ export default function CovalentColor({
                   {/* Glassy, tech-styled capsule overlay inside the SVG */}
                   <rect
                     x={40}
-                    y={425}
-                    width={420}
+                    y={dimensions.height - 75}
+                    width={dimensions.width - 80}
                     height={22}
                     rx={4}
                     fill="#110E12"
@@ -5482,7 +5509,7 @@ export default function CovalentColor({
                   {/* Blinking signal dot */}
                   <circle
                     cx={55}
-                    cy={436}
+                    cy={dimensions.height - 64}
                     r={3.5}
                     fill="#EC4899"
                     className="animate-ping"
@@ -5490,15 +5517,15 @@ export default function CovalentColor({
                   />
                   <circle
                     cx={55}
-                    cy={436}
+                    cy={dimensions.height - 64}
                     r={2}
                     fill="#FF85C0"
                   />
 
                   {/* Active line lyric text */}
                   <text
-                    x={255}
-                    y={439}
+                    x={dimensions.width / 2}
+                    y={dimensions.height - 61}
                     textAnchor="middle"
                     className="font-mono text-[7px] font-extrabold tracking-[0.12em] fill-pink-300 select-none uppercase"
                   >
@@ -5507,8 +5534,8 @@ export default function CovalentColor({
                   
                   {/* Right side technical indicator */}
                   <text
-                    x={445}
-                    y={439}
+                    x={dimensions.width - 55}
+                    y={dimensions.height - 61}
                     textAnchor="end"
                     className="font-mono text-[5.5px] fill-pink-500/80 tracking-widest font-bold"
                   >
@@ -5704,7 +5731,6 @@ export default function CovalentColor({
               )}
             </div>
           )}
-        </div>
 
         {/* ACCESSIBILITY CONGRUENCE HUD */}
         <div className={`w-[92%] max-w-[850px] bg-[#0E1012]/95 backdrop-blur-md border border-amber-500/25 rounded-lg p-3 sm:p-3.5 mb-16 sm:mb-20 z-10 shadow-[0_8px_32px_rgba(0,0,0,0.75)] flex flex-col sm:flex-row gap-3 font-mono transition-all duration-300 pointer-events-auto ${hoveredElement ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
