@@ -224,6 +224,7 @@ interface CovalentColorProps {
   overseerModeActive?: boolean;
   onToggleOverseerMode?: (active: boolean) => void;
   isScreenMode?: boolean;
+  onMusicRecordingChange?: (recording: any[]) => void;
 }
 
 export default function CovalentColor({
@@ -239,7 +240,8 @@ export default function CovalentColor({
   onSelectNode,
   overseerModeActive: propOverseerModeActive,
   onToggleOverseerMode,
-  isScreenMode = false
+  isScreenMode = false,
+  onMusicRecordingChange
 }: CovalentColorProps) {
   
   // Load TAUTOLOGY on mount
@@ -554,10 +556,14 @@ export default function CovalentColor({
   });
 
   // STATEFUL AWARDS TRACKING
+  const completedPuzzleIdsRef = useRef<string[]>([]);
+
   const [completedPuzzleIds, setCompletedPuzzleIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('covalent_completed_puzzle_ids');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      completedPuzzleIdsRef.current = parsed;
+      return parsed;
     } catch {
       return [];
     }
@@ -575,13 +581,18 @@ export default function CovalentColor({
   const [selectedAwardToInspect, setSelectedAwardToInspect] = useState<any | null>(null);
 
   const onPuzzleCompleted = useCallback((puzzleId: string) => {
-    setCompletedPuzzleIds(prev => {
-      if (prev.includes(puzzleId)) return prev;
-      const next = [...prev, puzzleId];
-      try {
-        localStorage.setItem('covalent_completed_puzzle_ids', JSON.stringify(next));
-      } catch (e) {}
+    if (completedPuzzleIdsRef.current.includes(puzzleId)) {
+      return; // Already completed, skip immediately to prevent double-awarding
+    }
 
+    completedPuzzleIdsRef.current.push(puzzleId);
+    setCompletedPuzzleIds([...completedPuzzleIdsRef.current]);
+    try {
+      localStorage.setItem('covalent_completed_puzzle_ids', JSON.stringify(completedPuzzleIdsRef.current));
+    } catch (e) {}
+
+    // Deflect state updates and logging out of the synchronous render pathway to solve the React warning
+    setTimeout(() => {
       setAwardsCount(awards => {
         const nextAwards = Math.min(11, awards + 1);
         try {
@@ -597,10 +608,8 @@ export default function CovalentColor({
         }
         return nextAwards;
       });
-
-      return next;
-    });
-  }, [currentLanguage]);
+    }, 0);
+  }, [currentLanguage, onAddLog]);
 
   // UI helpers with safe localStorage persistence
   const [showNumbers, setShowNumbers] = useState<boolean>(() => {
@@ -999,12 +1008,12 @@ export default function CovalentColor({
     if (!file) return;
 
     if (!file.name.toLowerCase().endsWith('.mp3')) {
-      setMusicUploadError("Invalid file type. Please upload a .mp3 audio file.");
+      setMusicUploadError(i18n[currentLanguage].ui.invalidFileType);
       return;
     }
 
     if (file.size > 25 * 1024 * 1024) {
-      setMusicUploadError("File is too large. Max size is 25MB.");
+      setMusicUploadError(i18n[currentLanguage].ui.fileTooLarge);
       return;
     }
 
@@ -1033,7 +1042,7 @@ export default function CovalentColor({
       setMusicUploadError(`Import failed: ${err.message || err}`);
       onAddLog(`[MUSIC ENGINE ERROR] Failed to import track: ${err.message || err}`, "error");
     }
-  }, [onAddLog]);
+  }, [onAddLog, currentLanguage]);
 
   // Handle local song deletion
   const handleMusicDelete = useCallback(async (id: string, e: React.MouseEvent) => {
@@ -1227,6 +1236,44 @@ export default function CovalentColor({
     playbackLoopModeRef.current = playbackLoopMode;
   }, [playbackLoopMode]);
 
+  // Be <> SOLVE and MP3 Import Engine states & refs
+  const [beSolveActive, setBeSolveActive] = useState<boolean>(false);
+  const [beSolveCadenceMs, setBeSolveCadenceMs] = useState<number>(300);
+  const [beSolvePitchOffset, setBeSolvePitchOffset] = useState<number>(0);
+  const [beSolveAngleFactor, setBeSolveAngleFactor] = useState<number>(1.0);
+  const [beSolveMathMultiplier, setBeSolveMathMultiplier] = useState<number>(1.0);
+  
+  const beSolveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [importedMp3Name, setImportedMp3Name] = useState<string>('');
+  const [isMp3Playing, setIsMp3Playing] = useState<boolean>(false);
+  const [mp3Volume, setMp3Volume] = useState<number>(0.8);
+  
+  const mp3SourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const mp3GainRef = useRef<GainNode | null>(null);
+  const mp3AnalyserRef = useRef<AnalyserNode | null>(null);
+  const mp3BufferRef = useRef<AudioBuffer | null>(null);
+  const mp3VolumeRef = useRef<number>(0.8);
+  const lastTriggerTimeRef = useRef<number>(0);
+
+  const beSolveActiveRef = useRef<boolean>(false);
+  const beSolveStepRef = useRef<number>(0);
+  const beSolveSegmentsRef = useRef<any[]>([]);
+  const playChimeRef = useRef<any>(null);
+  const playHapticTickRef = useRef<any>(null);
+
+  useEffect(() => {
+    beSolveActiveRef.current = beSolveActive;
+  }, [beSolveActive]);
+
+  useEffect(() => {
+    mp3VolumeRef.current = mp3Volume;
+    if (mp3GainRef.current) {
+      try {
+        mp3GainRef.current.gain.setValueAtTime(mp3Volume, getAudioContext().ctx.currentTime);
+      } catch (err) {}
+    }
+  }, [mp3Volume]);
+
   const isRecordingMusicRef = useRef<boolean>(false);
   const musicRecordStartTimeRef = useRef<number | null>(null);
   const musicRecordingRef = useRef<MusicNoteEvent[]>([]);
@@ -1289,13 +1336,302 @@ export default function CovalentColor({
 
   useEffect(() => {
     musicRecordingRef.current = musicRecording;
-  }, [musicRecording]);
+    if (onMusicRecordingChange) {
+      onMusicRecordingChange(musicRecording);
+    }
+  }, [musicRecording, onMusicRecordingChange]);
+
+  const handleImportMp3 = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportedMp3Name(file.name);
+    onAddLog(`[MP3_IMPORTER] Loading audio file: ${file.name}...`, "info");
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const { ctx } = getAudioContext();
+      
+      onAddLog("[MP3_IMPORTER] Decoding audio data to high-fidelity buffer...", "info");
+      const decodedBuffer = await ctx.decodeAudioData(arrayBuffer);
+      mp3BufferRef.current = decodedBuffer;
+      onAddLog(`[MP3_IMPORTER] Audio decoded successfully. Duration: ${decodedBuffer.duration.toFixed(1)}s`, "success");
+    } catch (err: any) {
+      onAddLog(`[MP3_IMPORTER] Failed to load/decode MP3: ${err.message}`, "error");
+    }
+  };
+
+  const startMp3SpectrumAnalysis = (analyser: AnalyserNode) => {
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    const checkFrame = () => {
+      if (!mp3SourceRef.current) return; // play ended or stopped
+
+      analyser.getByteFrequencyData(dataArray);
+
+      let sum = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        sum += dataArray[i];
+      }
+      const avg = sum / bufferLength;
+
+      // High spectral energy triggers synchronized crystal chime flashes on the gameboard!
+      if (avg > 48) {
+        const now = Date.now();
+        if (now - lastTriggerTimeRef.current > 280) {
+          lastTriggerTimeRef.current = now;
+          
+          if (beSolveActiveRef.current) {
+            // Trigger synchronized solve step instead of random ripple/note!
+            triggerBeSolveStep();
+          } else {
+            // Ripple centered dynamically
+            const rx = 150 + Math.random() * 200;
+            const ry = 150 + Math.random() * 200;
+            const randomColor = COVALENT_COLORS[Math.floor(Math.random() * COVALENT_COLORS.length)];
+            triggerColorRipple(rx, ry, randomColor.hex);
+
+            // If recording, let's capture the beat into the cadence sequencer song output!
+            if (isRecordingMusicRef.current) {
+              recordNoteEvent(randomColor.id, "mp3_beat_node", "auto-zen");
+              playChime(randomColor.id, undefined, true);
+            }
+          }
+        }
+      }
+
+      requestAnimationFrame(checkFrame);
+    };
+
+    requestAnimationFrame(checkFrame);
+  };
+
+  const playMp3 = () => {
+    if (!mp3BufferRef.current) {
+      onAddLog("[MP3_IMPORTER] No MP3 file is loaded yet. Import an MP3 file first.", "error");
+      return;
+    }
+    try {
+      const { ctx, master } = getAudioContext();
+      
+      if (mp3SourceRef.current) {
+        try { mp3SourceRef.current.stop(); } catch(e){}
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = mp3BufferRef.current;
+
+      const gainNode = ctx.createGain();
+      gainNode.gain.setValueAtTime(mp3VolumeRef.current, ctx.currentTime);
+
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+
+      source.connect(analyser);
+      analyser.connect(gainNode);
+      gainNode.connect(master);
+
+      source.start(0);
+      setIsMp3Playing(true);
+
+      mp3SourceRef.current = source;
+      mp3GainRef.current = gainNode;
+      mp3AnalyserRef.current = analyser;
+
+      onAddLog(`[MP3_IMPORTER] Started playing: ${importedMp3Name}`, "success");
+
+      source.onended = () => {
+        setIsMp3Playing(false);
+        mp3SourceRef.current = null;
+      };
+
+      startMp3SpectrumAnalysis(analyser);
+    } catch (err: any) {
+      onAddLog(`[MP3_IMPORTER] Error playing audio: ${err.message}`, "error");
+    }
+  };
+
+  const stopMp3 = () => {
+    if (mp3SourceRef.current) {
+      try {
+        mp3SourceRef.current.stop();
+        onAddLog("[MP3_IMPORTER] Audio playback halted.", "system");
+      } catch (e){}
+      mp3SourceRef.current = null;
+    }
+    setIsMp3Playing(false);
+  };
+
+  const stopBeSolveMode = useCallback(() => {
+    setBeSolveActive(false);
+    if (beSolveTimerRef.current) {
+      clearInterval(beSolveTimerRef.current);
+      beSolveTimerRef.current = null;
+    }
+    setIsRecordingMusic(false);
+    onAddLog("[Be <> SOLVE] Mode completed and sequencer telemetry saved.", "success");
+  }, [onAddLog]);
+
+  const triggerBeSolveStep = useCallback(() => {
+    const actPuzzle = activePuzzleRef.current || puzzles[0];
+    const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+    const segmentsToSolve = beSolveSegmentsRef.current;
+    const step = beSolveStepRef.current;
+
+    if (step >= segmentsToSolve.length) {
+      stopBeSolveMode();
+      return;
+    }
+
+    const targetSegment = segmentsToSolve[step];
+    
+    // Color cell
+    setColoredSegments(prev => {
+      const updated = { ...(prev[actPuzzleId] || {}) };
+      updated[targetSegment.id] = true;
+      coloredSegmentsRef.current = {
+        ...coloredSegmentsRef.current,
+        [actPuzzleId]: updated
+      };
+      return { ...prev, [actPuzzleId]: updated };
+    });
+
+    setSelectedColorId(targetSegment.colorId);
+
+    // Adjust angles based on spiral / helix math & factor
+    setAngleXY(prev => (prev + 0.12 * beSolveAngleFactor) % (Math.PI * 2));
+    setAngleXZ(prev => (prev + 0.08 * beSolveAngleFactor) % (Math.PI * 2));
+    setAngleYW(prev => (prev + 0.05 * beSolveAngleFactor) % (Math.PI * 2));
+
+    // Adjust focus scale multiplier based on math factor
+    setFocusScaleMultiplier(prev => {
+      const next = prev + 0.05 * beSolveMathMultiplier;
+      return next > 2.0 ? 0.5 : next;
+    });
+
+    // Select pitch frequency and apply pitch shift semitones
+    let freq = 220;
+    if (actPuzzle && actPuzzle.musicTrack && actPuzzle.musicTrack.length > 0) {
+      freq = actPuzzle.musicTrack[step % actPuzzle.musicTrack.length];
+    } else {
+      const scaleFreqs = [220, 246.94, 277.18, 329.63, 369.99, 440.00, 493.88, 554.37];
+      freq = scaleFreqs[step % scaleFreqs.length];
+    }
+
+    if (beSolvePitchOffset !== 0) {
+      freq = freq * Math.pow(2, beSolvePitchOffset / 12);
+    }
+
+    // Play Chime
+    if (playChimeRef.current) {
+      playChimeRef.current(targetSegment.colorId, freq);
+    }
+    if (playHapticTickRef.current) {
+      playHapticTickRef.current();
+    }
+
+    // Record note event in song output buffer
+    const timeOffset = Date.now() - (musicRecordStartTimeRef.current || Date.now());
+    setMusicRecording(prev => [...prev, { timeOffset, colorId: targetSegment.colorId, segmentId: targetSegment.id, source: 'user' }]);
+
+    // Trigger visual ripple
+    const projSeg = projectedSegmentsRef.current.find(ps => ps.id === targetSegment.id);
+    const rx = projSeg ? projSeg.labelX : (Math.random() * 200 + 150);
+    const ry = projSeg ? projSeg.labelY : (Math.random() * 200 + 150);
+    triggerColorRipple(rx, ry, COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.hex || '#00F0FF');
+
+    // Update node certainty
+    if (onUpdateNodeRef.current && targetSegment.simulationNodeTarget && nodesRef.current.length > 0) {
+      const liveNode = nodesRef.current.find(n => n.id === targetSegment.simulationNodeTarget);
+      if (liveNode) {
+        onUpdateNodeRef.current({
+          ...liveNode,
+          reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.08) * 100) / 100),
+          entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.08) * 100) / 100)
+        });
+      }
+    }
+
+    beSolveStepRef.current = step + 1;
+  }, [
+    activePuzzleId,
+    beSolveAngleFactor,
+    beSolveMathMultiplier,
+    beSolvePitchOffset,
+    stopBeSolveMode,
+    triggerColorRipple
+  ]);
+
+  const startBeSolveMode = () => {
+    if (beSolveActive) {
+      stopBeSolveMode();
+      return;
+    }
+
+    const actPuzzle = activePuzzleRef.current || activePuzzle;
+    const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+    
+    // Set Recording state
+    setIsRecordingMusic(true);
+    setMusicRecordStartTime(Date.now());
+    setMusicRecording([]);
+    setMusicRecordInitialState({
+      angles: { xy: angleXY, xz: angleXZ, yz: angleYZ, xw: angleXW, yw: angleYW, zw: angleZW },
+      scale,
+      panX,
+      panY,
+      isRotating,
+      continuousRotation,
+      coloredSegments: coloredSegments[actPuzzleId] || {},
+      activePuzzleId: actPuzzleId,
+      focusScaleMultiplier
+    });
+    
+    setBeSolveActive(true);
+    onAddLog("[Be <> SOLVE] Active recording initiated. Auto-solving to music...", "special");
+    
+    const colSegs = coloredSegmentsRef.current[actPuzzleId] || {};
+    const uncolored = actPuzzle.segments.filter((s: any) => !colSegs[s.id]);
+    
+    let segmentsToSolve = [...uncolored];
+    if (segmentsToSolve.length === 0) {
+      onAddLog("[Be <> SOLVE] Lattice fully resolved. Resetting board to record complete song...", "info");
+      setColoredSegments(prev => ({
+        ...prev,
+        [actPuzzleId]: {}
+      }));
+      coloredSegmentsRef.current = {
+        ...coloredSegmentsRef.current,
+        [actPuzzleId]: {}
+      };
+      segmentsToSolve = [...actPuzzle.segments];
+    }
+
+    beSolveSegmentsRef.current = segmentsToSolve;
+    beSolveStepRef.current = 0;
+
+    if (isMp3Playing) {
+      onAddLog("[Be <> SOLVE] MP3 audio detected. Aligning and synchronizing solving cadence to the live MP3 beat signals!", "special");
+      // No interval created! MP3 beats will drive this directly.
+    } else {
+      const interval = setInterval(() => {
+        triggerBeSolveStep();
+      }, beSolveCadenceMs);
+      beSolveTimerRef.current = interval;
+    }
+  };
 
   useEffect(() => {
     return () => {
       playbackTimeoutsRef.current.forEach(clearTimeout);
       if (bgMusicRemixTimeoutRef.current) {
         clearTimeout(bgMusicRemixTimeoutRef.current);
+      }
+      if (beSolveTimerRef.current) {
+        clearInterval(beSolveTimerRef.current);
+      }
+      if (mp3SourceRef.current) {
+        try { mp3SourceRef.current.stop(); } catch(e){}
       }
       if (bgAudioRef.current) {
         bgAudioRef.current.pause();
@@ -3013,6 +3349,11 @@ export default function CovalentColor({
     } catch (e) {}
   }, []);
 
+  useEffect(() => {
+    playChimeRef.current = playChime;
+    playHapticTickRef.current = playHapticTick;
+  }, [playChime, playHapticTick]);
+
   const startAmbientSynth = () => {
     try {
       const ctx = getOrCreateAudioContext();
@@ -3409,7 +3750,8 @@ export default function CovalentColor({
     } else {
       // Mismatch
       playErrorTick();
-      onAddLog(`[ZEN_ALIGN_WARN] Alignment mismatch. Element requires spectral channel [${targetColorId}]. Selected is [${selectedColorId}].`, "error");
+      setCongruencePoints(prev => Math.max(0, prev - 5));
+      onAddLog(`[ZEN_ALIGN_WARN] Alignment mismatch. Element requires spectral channel [${targetColorId}]. Selected is [${selectedColorId}]. (-5 Congruence Points)`, "error");
       
       const flashEl = document.getElementById(`crystal-btn-${targetColorId}`);
       if (flashEl) {
@@ -3762,6 +4104,14 @@ export default function CovalentColor({
           onAddLog(`[CADENCE SYNC] Aligned ${toColor.length} cells with lyric line #${currentVocalizingLyricIndex + 1}!`, "success");
         }
         
+        if (currentVocalizingLyricIndex === 4) {
+          // Solfeggio lyric performance alignment completed!
+          setCongruencePoints(prev => prev + 1500);
+          onPuzzleCompleted(actPuzzleId);
+          onAddLog(`🎉 LYRIC ALIGNMENT COMPLETE: All lattice facets aligned through Solfeggio resonant performance! (+1,500 Congruence Points Bonus!)`, "special");
+          speakWithTomVoice(`Solfeggio lyric alignment complete. All lattice facets of ${actPuzzle.name} stabilized.`, { pitch: 0.65, rate: 0.95, language: currentLanguage });
+        }
+        
         // Dynamically reduce entropy / increase certainty in parent nodes
         if (onUpdateNode && nodesRef.current.length > 0) {
           toColor.forEach(s => {
@@ -3779,7 +4129,7 @@ export default function CovalentColor({
         }
       }
     }
-  }, [currentVocalizingLyricIndex, onUpdateNode, activePuzzle, activePuzzleId]);
+  }, [currentVocalizingLyricIndex, onUpdateNode, activePuzzle, activePuzzleId, onPuzzleCompleted, currentLanguage, overseerModeActive, onAddLog]);
 
   // I/O: Export puzzle to JSON
   const exportPuzzle = () => {
@@ -4571,6 +4921,171 @@ export default function CovalentColor({
           </div>
         </div>
 
+        {/* BE <> SOLVE AND MP3 AUDIO INTEGRATION SYSTEM */}
+        <div className="bg-[#141618] border border-pink-500/20 rounded p-3 space-y-3 mb-4 shadow-[0_4px_12px_rgba(236,72,153,0.03)]">
+          <h3 className="text-[9px] font-bold text-pink-400 uppercase tracking-wider border-b border-[#2A2D30] pb-1.5 flex justify-between items-center">
+            <span className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-pink-400" />
+              Be &lt;&gt; SOLVE &amp; MP3 IMPORTER
+            </span>
+            <span className="text-[7px] font-mono text-pink-300 bg-pink-950/20 px-1 border border-pink-500/20 rounded">
+              {beSolveActive ? "SOLVING ONLINE" : "STANDBY"}
+            </span>
+          </h3>
+
+          {/* Part 1: MP3 Audio Importer */}
+          <div className="space-y-2 bg-black/40 border border-[#202326] p-2 rounded">
+            <span className="text-[7.5px] font-mono text-neutral-400 uppercase block font-bold tracking-widest text-left">
+              🎵 GAMEBOARD MP3 IMPORTER
+            </span>
+            
+            <div className="flex gap-1.5 items-center">
+              <label className="flex-1 py-1 px-2 bg-[#1C1E22] hover:bg-[#25282D] text-neutral-300 hover:text-white border border-[#2D3137] hover:border-neutral-500 rounded text-[7.5px] font-bold cursor-pointer transition-all uppercase flex justify-center items-center gap-1">
+                <Upload className="w-3 h-3 text-pink-400" />
+                <span>{importedMp3Name ? "CHANGE MP3" : "CHOOSE MP3 FILE"}</span>
+                <input
+                  type="file"
+                  accept="audio/mp3,audio/*"
+                  className="hidden"
+                  onChange={handleImportMp3}
+                />
+              </label>
+
+              {importedMp3Name && (
+                <div className="flex gap-1">
+                  {!isMp3Playing ? (
+                    <button
+                      onClick={playMp3}
+                      className="px-2 py-1 bg-[#00FF41]/10 hover:bg-[#00FF41]/20 text-[#00FF41] border border-[#00FF41]/35 rounded text-[7.5px] font-mono font-bold transition-all uppercase cursor-pointer"
+                    >
+                      PLAY
+                    </button>
+                  ) : (
+                    <button
+                      onClick={stopMp3}
+                      className="px-2 py-1 bg-red-600/10 hover:bg-red-600/20 text-red-400 border border-red-600/35 rounded text-[7.5px] font-mono font-bold transition-all uppercase cursor-pointer"
+                    >
+                      STOP
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {importedMp3Name && (
+              <div className="space-y-1 bg-[#0C0D0E] p-1.5 rounded border border-[#202326] text-left">
+                <div className="flex justify-between text-[7px] font-mono text-neutral-400">
+                  <span className="truncate max-w-[170px] text-pink-300 font-bold">{importedMp3Name}</span>
+                  <span className="text-neutral-500">Vol: {Math.round(mp3Volume * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.0"
+                  max="1.0"
+                  step="0.05"
+                  value={mp3Volume}
+                  onChange={(e) => setMp3Volume(parseFloat(e.target.value))}
+                  className="w-full h-1 bg-[#1A181C] accent-pink-500 rounded-lg cursor-pointer"
+                />
+                <p className="text-[6.5px] font-mono text-neutral-500 uppercase leading-normal">
+                  *Spectrum analyzer translates music amplitude spikes into covalent color ripples on the wireframe!
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Part 2: Be <> SOLVE mode and controls */}
+          <div className="space-y-2.5 bg-black/40 border border-[#202326] p-2 rounded text-left">
+            <div className="flex justify-between items-center">
+              <span className="text-[7.5px] font-mono text-neutral-400 uppercase block font-bold tracking-widest">
+                ⚙️ Be &lt;&gt; SOLVE CONFIGURATION
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {/* Cadence Slider */}
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-[7px] font-mono text-[#888]">
+                  <span>CADENCE INTERVAL</span>
+                  <span className="text-pink-400 font-bold">{beSolveCadenceMs} ms</span>
+                </div>
+                <input
+                  type="range"
+                  min="100"
+                  max="1200"
+                  step="50"
+                  value={beSolveCadenceMs}
+                  onChange={(e) => setBeSolveCadenceMs(parseInt(e.target.value))}
+                  className="w-full h-1 bg-[#1A181C] accent-pink-500 rounded-lg cursor-pointer"
+                />
+              </div>
+
+              {/* Pitch Slider */}
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-[7px] font-mono text-[#888]">
+                  <span>PITCH SCALE SHIFT</span>
+                  <span className="text-pink-400 font-bold">{beSolvePitchOffset > 0 ? `+${beSolvePitchOffset}` : beSolvePitchOffset} semitones</span>
+                </div>
+                <input
+                  type="range"
+                  min="-12"
+                  max="12"
+                  step="1"
+                  value={beSolvePitchOffset}
+                  onChange={(e) => setBeSolvePitchOffset(parseInt(e.target.value))}
+                  className="w-full h-1 bg-[#1A181C] accent-pink-500 rounded-lg cursor-pointer"
+                />
+              </div>
+
+              {/* Angle Factor Slider */}
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-[7px] font-mono text-[#888]">
+                  <span>PROJECTION ANGLE RATE</span>
+                  <span className="text-pink-400 font-bold">{beSolveAngleFactor.toFixed(1)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.1"
+                  max="4.0"
+                  step="0.1"
+                  value={beSolveAngleFactor}
+                  onChange={(e) => setBeSolveAngleFactor(parseFloat(e.target.value))}
+                  className="w-full h-1 bg-[#1A181C] accent-pink-500 rounded-lg cursor-pointer"
+                />
+              </div>
+
+              {/* Math Multiplier Slider */}
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-[7px] font-mono text-[#888]">
+                  <span>MATH DIMENSION MULTIPLIER</span>
+                  <span className="text-pink-400 font-bold">{beSolveMathMultiplier.toFixed(1)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.2"
+                  max="3.0"
+                  step="0.1"
+                  value={beSolveMathMultiplier}
+                  onChange={(e) => setBeSolveMathMultiplier(parseFloat(e.target.value))}
+                  className="w-full h-1 bg-[#1A181C] accent-pink-500 rounded-lg cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <button
+              onClick={startBeSolveMode}
+              className={`w-full py-2 border rounded text-[8.5px] font-extrabold tracking-widest transition-all uppercase font-mono flex items-center justify-center gap-1.5 cursor-pointer ${
+                beSolveActive
+                  ? 'bg-pink-600 border-pink-400 text-white animate-pulse'
+                  : 'bg-pink-950/10 hover:bg-pink-950/20 text-pink-400 border-pink-500/35'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{beSolveActive ? "HALT Be <> SOLVE MODE" : "ACTIVATE Be <> SOLVE MODE"}</span>
+            </button>
+          </div>
+        </div>
+
         {/* *tom's AI-CORTEX NARRATOR PANEL WITH COVALENT GAME LYRICS */}
         <div className="bg-[#151216] border border-pink-500/25 rounded p-3 space-y-3 mb-4 shadow-[0_4px_20px_rgba(236,72,153,0.05)] text-left">
           <div className="flex justify-between items-center border-b border-pink-500/15 pb-1.5 font-mono">
@@ -5019,6 +5534,7 @@ export default function CovalentColor({
               onClick={() => {
                 if (confirm("Reset all award progress?")) {
                   setAwardsCount(0);
+                  completedPuzzleIdsRef.current = [];
                   setCompletedPuzzleIds([]);
                   localStorage.removeItem('covalent_awards_count');
                   localStorage.removeItem('covalent_completed_puzzle_ids');
@@ -6362,7 +6878,7 @@ export default function CovalentColor({
               }`}
             >
               <Compass className="w-3 h-3" />
-              <span>ALIGN_AURA</span>
+              <span>{i18n[currentLanguage].ui.alignAura}</span>
             </button>
           </div>
 
@@ -6394,7 +6910,7 @@ export default function CovalentColor({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[7.5px] font-mono text-[#888] uppercase block">Select Audio Channel</label>
+              <label className="text-[7.5px] font-mono text-[#888] uppercase block">{i18n[currentLanguage].ui.selectAudioChannel}</label>
               <select
                 value={bgMusicTrack}
                 onChange={(e) => {
@@ -6404,8 +6920,8 @@ export default function CovalentColor({
                 }}
                 className="w-full text-[8.5px] font-bold bg-[#0A0B0C] text-[#E0E0E0] border border-[#3C424A] rounded px-1.5 py-1 focus:outline-none focus:border-amber-500 font-mono"
               >
-                <option value="procedural">💎 PROCEDURAL COVALENT CHIMES (DEFAULT)</option>
-                <optgroup label="PRE-LOADED COVALENT TRACKS (MP3)">
+                <option value="procedural">{i18n[currentLanguage].ui.proceduralChimes}</option>
+                <optgroup label={i18n[currentLanguage].ui.preloadedCovalentTracks}>
                   {DEFAULT_COVALENT_SONGS.map(song => (
                     <option key={song.id} value={song.id}>
                       🎸 {song.title} ({song.genre})
@@ -6413,7 +6929,7 @@ export default function CovalentColor({
                   ))}
                 </optgroup>
                 {userSongs.length > 0 && (
-                  <optgroup label="IMPORTED USER TRACKS">
+                  <optgroup label={i18n[currentLanguage].ui.importedUserTracks}>
                     {userSongs.map(song => (
                       <option key={`user-song-option-${song.id}`} value={song.id}>
                         📁 {song.title} (Local)
@@ -6440,7 +6956,7 @@ export default function CovalentColor({
                 className="w-full py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded text-[7.5px] font-mono font-bold tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase"
               >
                 <FileCode className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                <span>html-player</span>
+                <span>{i18n[currentLanguage].ui.htmlPlayer}</span>
               </button>
             </div>
 
@@ -6466,7 +6982,7 @@ export default function CovalentColor({
             {bgMusicEnabled && bgMusicTrack !== 'procedural' && (
               <div className="space-y-1 bg-[#0A0B0C]/30 border border-[#2A2D30]/30 rounded p-1.5 font-mono">
                 <div className="flex justify-between items-center text-[7.5px] font-bold text-[#888] tracking-wider pb-1">
-                  <span>STREAM TRANSITION ENGINE</span>
+                  <span>{i18n[currentLanguage].ui.streamTransitionEngine}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-1 bg-[#060708] border border-[#1A1D20] p-0.5 rounded">
                   <button
@@ -6482,7 +6998,7 @@ export default function CovalentColor({
                     title="Seamlessly loop the exact selected track from end to start"
                   >
                     <RefreshCw className="w-2.5 h-2.5 animate-spin-slow" />
-                    <span>Exact Loop</span>
+                    <span>{i18n[currentLanguage].ui.exactLoop}</span>
                   </button>
                   <button
                     onClick={() => {
@@ -6497,7 +7013,7 @@ export default function CovalentColor({
                     title="Dynamically slice, speed-shift and synthesize an infinite, non-repeating song"
                   >
                     <Sparkles className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
-                    <span>AI Remix</span>
+                    <span>{i18n[currentLanguage].ui.aiRemix}</span>
                   </button>
                 </div>
               </div>
@@ -6507,7 +7023,7 @@ export default function CovalentColor({
             {bgMusicEnabled && bgMusicTrack !== 'procedural' && (
               <div className="space-y-1">
                 <div className="flex justify-between items-center text-[7.5px] font-mono text-[#888]">
-                  <span>MUSIC STREAM GAIN</span>
+                  <span>{i18n[currentLanguage].ui.musicStreamGain}</span>
                   <span className="text-amber-400 font-bold">{(bgMusicVolume * 100).toFixed(0)}%</span>
                 </div>
                 <input
@@ -6524,7 +7040,7 @@ export default function CovalentColor({
 
             {/* Local Music Importer/Importer dropzone */}
             <div className="pt-1">
-              <label className="text-[7.5px] font-mono text-[#888] uppercase block mb-1">LOCAL MP3 IMPORTER (IndexedDB Cache)</label>
+              <label className="text-[7.5px] font-mono text-[#888] uppercase block mb-1">{i18n[currentLanguage].ui.localMp3Importer}</label>
               <div className="relative border border-dashed border-[#3C424A] hover:border-amber-400/50 rounded bg-[#0A0B0C]/50 p-2 text-center transition-all">
                 <input
                   type="file"
@@ -6535,7 +7051,7 @@ export default function CovalentColor({
                 />
                 <div className="flex flex-col items-center gap-1 text-[7.5px] text-[#888] font-mono pointer-events-none">
                   <Upload className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                  <span>Drag & Drop or click to import .mp3</span>
+                  <span>{i18n[currentLanguage].ui.clickOrDrag}</span>
                   <span className="text-[6.5px] text-[#666]">Stores up to 25MB persistently in browser</span>
                 </div>
               </div>

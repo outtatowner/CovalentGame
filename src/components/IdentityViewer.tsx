@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Shield, Lock, Eye, Cpu, Database, Award, Info, RefreshCw, Layers, Sparkles, Sliders, Settings, Music, Palette } from 'lucide-react';
+import { Shield, Lock, Eye, Cpu, Database, Award, Info, RefreshCw, Layers, Sparkles, Sliders, Settings, Music, Palette, BookOpen } from 'lucide-react';
 import { SystemTelemetry, LambdaNode, Synapse } from '../types';
 import CovalentIcon from './CovalentIcon';
 import { useCovalentLanguage } from '../lib/covalent-lang';
@@ -18,6 +18,7 @@ interface IdentityViewerProps {
   onGenerateGameboardFromAndThis?: (speed: number, chroma: number) => void;
   overseerModeActive?: boolean;
   onToggleOverseerMode?: (active: boolean) => void;
+  onExecuteCommand?: (cmd: string) => void;
 }
 
 export default function IdentityViewer({
@@ -32,6 +33,7 @@ export default function IdentityViewer({
   onGenerateGameboardFromAndThis,
   overseerModeActive = true,
   onToggleOverseerMode,
+  onExecuteCommand,
 }: IdentityViewerProps) {
   const { covMode } = useCovalentLanguage();
   const [quotaData, setQuotaData] = useState<{ required: number; limit: number; expression: string; is_satisfied: boolean } | null>(null);
@@ -668,6 +670,29 @@ export default function IdentityViewer({
           >
             <Settings className="w-2.5 h-2.5" />
             <span>Launch Test Harness</span>
+          </button>
+        </div>
+
+        {/* .covalent Artist <> Critique */}
+        <div className="border border-purple-500/20 bg-purple-500/5 p-2 rounded-md space-y-1 text-[8.5px] font-mono">
+          <div className="flex items-center gap-1.5 text-purple-400 font-bold uppercase tracking-wider">
+            <Sparkles className="w-3 h-3 animate-pulse" />
+            <span>Artist &lt;&gt; Critique Panel</span>
+          </div>
+          <p className="text-[#888] leading-tight">
+            Review the high-entropy critique of the active Covalent manifold by artist &lt;&gt;.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (onExecuteCommand) {
+                onExecuteCommand('sys_arch critique');
+              }
+            }}
+            className="w-full py-1 text-[8.5px] font-mono border border-purple-500/40 hover:border-purple-500 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 hover:text-white rounded transition-all cursor-pointer font-bold uppercase tracking-widest flex items-center justify-center gap-1 animate-pulse"
+          >
+            <BookOpen className="w-2.5 h-2.5" />
+            <span>Print Critique to Shell</span>
           </button>
         </div>
 

@@ -30,6 +30,35 @@ export interface I18nUI {
   interactiveActions: string;
   close: string;
   lookupRtfm: string;
+
+  // New Extracted UI Elements
+  alignAura: string;
+  selectAudioChannel: string;
+  proceduralChimes: string;
+  preloadedCovalentTracks: string;
+  importedUserTracks: string;
+  htmlPlayer: string;
+  streamTransitionEngine: string;
+  exactLoop: string;
+  aiRemix: string;
+  musicStreamGain: string;
+  localMp3Importer: string;
+  fileTooLarge: string;
+  invalidFileType: string;
+  dropFileToImport: string;
+  clickOrDrag: string;
+
+  // Navigation tabs
+  subsystemsGrid: string;
+  latticeDisplay: string;
+  latticeProjection: string;
+  carbonHuiEngine: string;
+  wasmTestHarness: string;
+  commandShellCli: string;
+  liveAudioMixer: string;
+  rtfmLabel: string;
+  benchmarkWorkloads: string;
+  covalentAcademy: string;
 }
 
 export interface I18nCatalog {
@@ -67,7 +96,32 @@ export const i18n: I18nCatalog = {
       functionalUsage: "Functional Usage",
       interactiveActions: "Available Interactive Actions",
       close: "Close",
-      lookupRtfm: "Lookup in RTFM"
+      lookupRtfm: "Lookup in RTFM",
+      alignAura: "ALIGN_AURA",
+      selectAudioChannel: "Select Audio Channel",
+      proceduralChimes: "💎 PROCEDURAL COVALENT CHIMES (DEFAULT)",
+      preloadedCovalentTracks: "PRE-LOADED COVALENT TRACKS (MP3)",
+      importedUserTracks: "IMPORTED USER TRACKS",
+      htmlPlayer: "html-player",
+      streamTransitionEngine: "STREAM TRANSITION ENGINE",
+      exactLoop: "Exact Loop",
+      aiRemix: "AI Remix",
+      musicStreamGain: "MUSIC STREAM GAIN",
+      localMp3Importer: "LOCAL MP3 IMPORTER (IndexedDB Cache)",
+      fileTooLarge: "File is too large. Max size is 25MB.",
+      invalidFileType: "Invalid file type. Please upload a .mp3 audio file.",
+      dropFileToImport: "Drop MP3 file to import",
+      clickOrDrag: "Click to select or drag and drop MP3 file",
+      subsystemsGrid: "🎛️ Subsystems Grid",
+      latticeDisplay: "🧊 Lattice Display",
+      latticeProjection: "📐 Lattice Projection",
+      carbonHuiEngine: "🧬 Carbon HUI Engine",
+      wasmTestHarness: "💻 WASM Test Harness",
+      commandShellCli: "🐚 Command Shell CLI",
+      liveAudioMixer: "🎧 Live Audio Mixer",
+      rtfmLabel: "📖 RTFM<->RTFM===1",
+      benchmarkWorkloads: "📄 Benchmark Workloads",
+      covalentAcademy: "🔤 COVALENT ACADEMY (VIII)"
     },
     terms: {
       neuralCore: {
@@ -120,7 +174,32 @@ export const i18n: I18nCatalog = {
       functionalUsage: "Zastosowanie Funkcjonalne",
       interactiveActions: "Dostępne Akcje Interaktywne",
       close: "Zamknij",
-      lookupRtfm: "Szukaj w RTFM"
+      lookupRtfm: "Szukaj w RTFM",
+      alignAura: "WYRÓWNAJ_AURĘ",
+      selectAudioChannel: "Wybierz Kanał Audio",
+      proceduralChimes: "💎 PROCEDURALNE DZWONKI KOWALENCYJNE",
+      preloadedCovalentTracks: "PREINSTALOWANE UTWORY KOWALENCYJNE (MP3)",
+      importedUserTracks: "ZAIMPORTOWANE UTWORY UŻYTKOWNIKA",
+      htmlPlayer: "odtwarzacz-html",
+      streamTransitionEngine: "SILNIK PRZEJŚĆ STRUMIENIOWYCH",
+      exactLoop: "Pętla",
+      aiRemix: "AI Remix",
+      musicStreamGain: "WZMOCNIENIE STRUMIENIA MUZYKI",
+      localMp3Importer: "IMPORTER MP3 (Pamięć Podręczna IndexedDB)",
+      fileTooLarge: "Plik jest zbyt duży. Maksymalny rozmiar to 25MB.",
+      invalidFileType: "Nieprawidłowy typ pliku. Prześlij plik audio .mp3.",
+      dropFileToImport: "Upuść plik MP3, aby zaimportować",
+      clickOrDrag: "Kliknij, aby wybrać lub przeciągnij i upuść plik MP3",
+      subsystemsGrid: "🎛️ Siatka Podsystemów",
+      latticeDisplay: "🧊 Wyświetlacz Siatki",
+      latticeProjection: "📐 Projekcja Siatki",
+      carbonHuiEngine: "🧬 Silnik Węglowy HUI",
+      wasmTestHarness: "💻 Testy WASM Harness",
+      commandShellCli: "🐚 Powłoka CLI Command",
+      liveAudioMixer: "🎧 Mikser Audio na Żywo",
+      rtfmLabel: "📖 Dokumentacja RTFM",
+      benchmarkWorkloads: "📄 Obciążenia Testowe",
+      covalentAcademy: "🔤 AKADEMIA COVALENT (VIII)"
     },
     terms: {
       neuralCore: {
@@ -173,7 +252,32 @@ export const i18n: I18nCatalog = {
       functionalUsage: "Utilisation fonctionnelle",
       interactiveActions: "Actions interactives",
       close: "Fermer",
-      lookupRtfm: "Rechercher dans RTFM"
+      lookupRtfm: "Rechercher dans RTFM",
+      alignAura: "ALIGNER_AURA",
+      selectAudioChannel: "Sélectionner le canal audio",
+      proceduralChimes: "💎 CARILLONS COVALENTS PROCÉDURAUX",
+      preloadedCovalentTracks: "PISTES COVALENTES PRÉ-CHARGÉES (MP3)",
+      importedUserTracks: "PISTES UTILISATEUR IMPORTÉES",
+      htmlPlayer: "lecteur-html",
+      streamTransitionEngine: "MOTEUR DE TRANSITION DE FLUX",
+      exactLoop: "Boucle exacte",
+      aiRemix: "AI Remix",
+      musicStreamGain: "GAIN DU FLUX MUSICAL",
+      localMp3Importer: "IMPORTATEUR MP3 LOCAL (Cache IndexedDB)",
+      fileTooLarge: "Fichier trop volumineux. La taille maximale est de 25 Mo.",
+      invalidFileType: "Type de fichier invalide. Veuillez importer un fichier .mp3.",
+      dropFileToImport: "Déposez le fichier MP3 pour l'importer",
+      clickOrDrag: "Cliquez pour sélectionner ou glissez-déposez le fichier MP3",
+      subsystemsGrid: "🎛️ Grille de sous-systèmes",
+      latticeDisplay: "🧊 Affichage du réseau",
+      latticeProjection: "📐 Projection du réseau",
+      carbonHuiEngine: "🧬 Moteur Carbone HUI",
+      wasmTestHarness: "💻 Banc d'essai WASM",
+      commandShellCli: "🐚 Shell de commande CLI",
+      liveAudioMixer: "🎧 Table de mixage audio",
+      rtfmLabel: "📖 Manuel RTFM",
+      benchmarkWorkloads: "📄 Bancs d'essai",
+      covalentAcademy: "🔤 ACADÉMIE COVALENTE (VIII)"
     },
     terms: {
       neuralCore: {
@@ -226,7 +330,32 @@ export const i18n: I18nCatalog = {
       functionalUsage: "कार्यात्मक उपयोग",
       interactiveActions: "उपलब्ध अन्तरक्रियात्मक कार्यहरू",
       close: "बन्द गर्नुहोस्",
-      lookupRtfm: "RTFM मा खोज्नुहोस्"
+      lookupRtfm: "RTFM मा खोज्नुहोस्",
+      alignAura: "अलाइन_औरा (ALIGN_AURA)",
+      selectAudioChannel: "अडियो च्यानल चयन गर्नुहोस्",
+      proceduralChimes: "💎 प्रक्रियागत कोभ्यालेन्ट चाइमहरू (पूर्वनिर्धारित)",
+      preloadedCovalentTracks: "प्रि-लोड गरिएका कोभ्यालेन्ट ट्र्याकहरू (MP3)",
+      importedUserTracks: "आयात गरिएका प्रयोगकर्ता ट्र्याकहरू",
+      htmlPlayer: "एचटीएमएल-प्लेयर",
+      streamTransitionEngine: "स्ट्रिम ट्रान्जिसन इन्जिन",
+      exactLoop: "सटीक लुप",
+      aiRemix: "एआई रिमिक्स",
+      musicStreamGain: "संगीत स्ट्रिम गेन",
+      localMp3Importer: "स्थानीय MP3 आयातकर्ता (IndexedDB क्यास)",
+      fileTooLarge: "फाइल धेरै ठूलो छ। अधिकतम आकार २५ एमबी हो।",
+      invalidFileType: "अवैध फाइल प्रकार। कृपया .mp3 अडियो ...",
+      dropFileToImport: "आयात गर्न MP3 फाइल ड्रप गर्नुहोस्",
+      clickOrDrag: "चयन गर्न क्लिक गर्नुहोस् वा MP3 फाइल ड्रैग र ड्रप गर्नुहोस्",
+      subsystemsGrid: "🎛️ सबसिस्टम ग्रिड",
+      latticeDisplay: "🧊 जाली प्रदर्शन (Lattice)",
+      latticeProjection: "📐 जाली प्रक्षेपण",
+      carbonHuiEngine: "🧬 कार्बन HUI इन्जिन",
+      wasmTestHarness: "💻 WASM टेस्ट हार्नेस",
+      commandShellCli: "🐚 कमाण्ड शेल CLI",
+      liveAudioMixer: "🎧 लाइভ अडियो मिक्सर",
+      rtfmLabel: "📖 आरटीएफएम निर्देशिका",
+      benchmarkWorkloads: "📄 बेन्चमार्क वर्कलोड",
+      covalentAcademy: "🔤 कोभ्यालेन्ट एकेडेमी (VIII)"
     },
     terms: {
       neuralCore: {

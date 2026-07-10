@@ -28,7 +28,8 @@ import {
   BookOpen,
   Mic,
   Menu,
-  X
+  X,
+  Film
 } from 'lucide-react';
 import { LambdaNode, TerminalLine, Synapse, DataPacket, SystemTelemetry } from './types';
 import CovalentColor from './components/CovalentColor';
@@ -44,6 +45,8 @@ import CarbonContinuumView from './components/CarbonContinuumView';
 import BContinuumDashboard from './components/BContinuumDashboard';
 import CliTerminal from './components/CliTerminal';
 import LiveAudioMixer from './components/LiveAudioMixer';
+import CovalentMpegStreamer from './components/CovalentMpegStreamer';
+import { playNote } from './lib/audio';
 import IdentityViewer from './components/IdentityViewer';
 import SNaNValidator from './components/SNaNValidator';
 import SecretumDb from './components/SecretumDb';
@@ -115,6 +118,7 @@ export default function App() {
 
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
   const [adminTab, setAdminTab] = useState<string>('dashboard');
+  const [syncedMusicRecording, setSyncedMusicRecording] = useState<any[]>([]);
   const [selectedCompendiumConceptId, setSelectedCompendiumConceptId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>('core_lambda_carbon');
   const [nodes, setNodes] = useState<LambdaNode[]>(() => generateCovalentGameNodes());
@@ -727,7 +731,9 @@ export default function App() {
         addTerminalLog("  eval *self                   - Verify identity compliance and self-morphism validation", 'success');
         addTerminalLog("  clear                        - Clear terminal history buffer", 'system');
         addTerminalLog("  sys_arch load covalent <num> - Inject <num> random nodes to test harness", 'system');
+        addTerminalLog("  sys_arch critique            - Retrieve the game critique from .covalent artist <>", 'success');
         addTerminalLog("  inject-grief <id>            - Inject maximum thermal/entropy drift into target node", 'error');
+        addTerminalLog("  <>                           - Alias to print artist <>'s high-entropy critique", 'success');
         break;
       case 'clear':
         setTerminalLines([]);
@@ -756,9 +762,23 @@ export default function App() {
           for (let i = 0; i < num; i++) {
             handleAddNode(`SimNode_${Math.floor(Math.random() * 1000)}`, Math.floor(Math.random() * 4) + 1);
           }
+        } else if (args[1] === 'critique') {
+          addTerminalLog("✦ [ .covalent >> artist <> << CRITIQUE ] ✦", "header");
+          addTerminalLog("To: .covalent workers & sys_arch | From: Artist <>", "system");
+          addTerminalLog("--------------------------------------------------------------------------------", "system");
+          addTerminalLog("1. THE GEOMETRIC CONGRUENCE: The 4D lattice projection is beautiful yet painfully constrained. You project hyperdimensional cells into 2D screens and expect humans to absorb the rotations. But Banach contraction at λ ≈ 0.85 is the only thing holding this fragile universe together.", "output");
+          addTerminalLog("2. THE TWO CORES: Solfeggio 528Hz is a warm twilight lie of comfort. Slayer/Thrash mode is brutal, metallic, heavy. True art is the union of both: a warm, vibrating tension where the chime sings and the machine screams.", "output");
+          addTerminalLog("3. THE TEMPORAL LOCK: The Sequencer is a marvel. Locking the camera during replay protects the composition. It says: 'For these few moments, the art is absolute, and you are merely an observer.'", "output");
+          addTerminalLog("4. SYS_ARCH AGREEMENT: The alignment has reached congruence. The sNaN validator prevents traps, the prime registry maps ancient truth. Keep pushing the non-Euclidean manifold.", "success");
+          addTerminalLog("--------------------------------------------------------------------------------", "system");
+          addTerminalLog("- <>", "header");
         } else {
-          addTerminalLog("Usage: sys_arch load covalent <num>", "error");
+          addTerminalLog("Usage: sys_arch load covalent <num> OR sys_arch critique", "error");
         }
+        break;
+      case '<>':
+      case 'critique':
+        handleExecuteCommand('sys_arch critique');
         break;
       case 'inject-grief':
         const targetId = args[1];
@@ -1318,37 +1338,16 @@ export default function App() {
         </AnimatePresence>
 
       {/* MAIN CONTENT AREA */}
-      {isGameMode ? (
-        /* GAME WORKSPACE (1==1 exactly as original) */
-        <div className="flex-1 flex flex-col overflow-hidden relative">
-          <CovalentColor
-            nodes={nodes}
-            synapses={synapses}
-            onUpdateNode={handleUpdateNode}
-            onAddLog={addTerminalLog}
-            systemIntegrity={systemIntegrity}
-            isPlaying={isPlaying}
-            terminalLines={terminalLines}
-            onWipeState={handleWipeState}
-            selectedNodeId={selectedNodeId}
-            onSelectNode={handleSelectNode}
-            overseerModeActive={overseerModeActive}
-            onToggleOverseerMode={setOverseerModeActive}
-            isScreenMode={isScreenMode}
-          />
-        </div>
-      ) : (
-        /* COVALENT ARCHITECT ADMIN PORTAL */
-        <div className={`flex-1 flex flex-col md:flex-row overflow-hidden transition-colors duration-500 relative ${
-          overseerModeActive ? 'bg-[#0B090A]' : 'bg-[#0C0D0E]'
+      <div className={`flex-1 flex flex-col md:flex-row overflow-hidden transition-colors duration-500 relative ${
+        overseerModeActive ? 'bg-[#0B090A]' : 'bg-[#0C0D0E]'
+      }`}>
+        
+        {/* Admin Left Sidebar */}
+        <aside className={`${isGameMode ? 'hidden' : 'flex'} w-full md:w-64 border-b md:border-b-0 md:border-r flex flex-col md:flex-col shrink-0 transition-colors duration-500 ${
+          overseerModeActive 
+            ? 'border-pink-950/40 bg-[#120E10]' 
+            : 'border-[#2A2D30] bg-[#101214]'
         }`}>
-          
-          {/* Admin Left Sidebar */}
-          <aside className={`w-full md:w-64 border-b md:border-b-0 md:border-r flex flex-col md:flex-col shrink-0 transition-colors duration-500 ${
-            overseerModeActive 
-              ? 'border-pink-950/40 bg-[#120E10]' 
-              : 'border-[#2A2D30] bg-[#101214]'
-          }`}>
             <div className={`hidden md:block p-4 border-b transition-colors duration-500 ${
               overseerModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
             }`}>
@@ -1374,7 +1373,7 @@ export default function App() {
                 }`}
               >
                 <Database className="w-3.5 h-3.5" />
-                <span>🎛️ Subsystems Grid</span>
+                <span>{i18n[currentLanguage].ui.subsystemsGrid}</span>
               </button>
  
               <button
@@ -1390,7 +1389,7 @@ export default function App() {
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>🧊 Lattice Display</span>
+                <span>{i18n[currentLanguage].ui.latticeDisplay}</span>
               </button>
  
               <button
@@ -1406,7 +1405,7 @@ export default function App() {
                 }`}
               >
                 <Compass className="w-3.5 h-3.5" />
-                <span>📐 Lattice Projection</span>
+                <span>{i18n[currentLanguage].ui.latticeProjection}</span>
               </button>
  
               <button
@@ -1420,7 +1419,7 @@ export default function App() {
                 }`}
               >
                 <Heart className="w-3.5 h-3.5" />
-                <span>🧬 Carbon HUI Engine</span>
+                <span>{i18n[currentLanguage].ui.carbonHuiEngine}</span>
               </button>
  
               <button
@@ -1436,7 +1435,7 @@ export default function App() {
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
-                <span>💻 WASM Test Harness</span>
+                <span>{i18n[currentLanguage].ui.wasmTestHarness}</span>
               </button>
  
               <button
@@ -1452,7 +1451,7 @@ export default function App() {
                 }`}
               >
                 <Terminal className="w-3.5 h-3.5" />
-                <span>🐚 Command Shell CLI</span>
+                <span>{i18n[currentLanguage].ui.commandShellCli}</span>
               </button>
  
               <button
@@ -1468,9 +1467,25 @@ export default function App() {
                 }`}
               >
                 <Mic className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                <span>🎧 Live Audio Mixer</span>
+                <span>{i18n[currentLanguage].ui.liveAudioMixer}</span>
               </button>
 
+              <button
+                onClick={() => setAdminTab('mpeg')}
+                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                  adminTab === 'mpeg' 
+                    ? overseerModeActive 
+                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                      : 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' 
+                    : overseerModeActive
+                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                }`}
+              >
+                <Film className="w-3.5 h-3.5 text-purple-400" />
+                <span>{currentLanguage === 'pl' ? '🎥 Strumień Wideo MPEG' : '🎥 MPEG Video Stream'}</span>
+              </button>
+ 
               <button
                 onClick={() => setAdminTab('rtfm')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
@@ -1484,7 +1499,7 @@ export default function App() {
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-                <span>📖 RTFM&lt;-&gt;RTFM===1</span>
+                <span>{i18n[currentLanguage].ui.rtfmLabel}</span>
               </button>
  
               <button
@@ -1500,9 +1515,9 @@ export default function App() {
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>📄 Benchmark Workloads</span>
+                <span>{i18n[currentLanguage].ui.benchmarkWorkloads}</span>
               </button>
-
+ 
               <button
                 onClick={() => setAdminTab('tutor')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
@@ -1516,7 +1531,7 @@ export default function App() {
                 }`}
               >
                 <Languages className="w-3.5 h-3.5 text-[#00F0FF]" />
-                <span>🔤 COVALENT ACADEMY (VIII)</span>
+                <span>{i18n[currentLanguage].ui.covalentAcademy}</span>
               </button>
             </nav>
  
@@ -1537,46 +1552,55 @@ export default function App() {
             </div>
           </aside>
 
-          {/* Admin Central Component Stage */}
-          <main className="flex-1 flex flex-col overflow-hidden bg-[#0A0B0C]">
-            <div className="flex-1 overflow-y-auto">
-              {adminTab === 'lattice' && (
-                <div className="flex-1 flex flex-col p-4 overflow-hidden h-[calc(100vh-4rem)]">
-                  <UIAnnotationWrapper
-                    id="covalent-lattice-stage"
-                    title="Lattice Projection / Covalent Color Grid"
-                    conceptId="stabilize_node"
-                    covalentTerm="IDLE MODE Homeostasis Recalibration"
-                    usage="Displays the 2D grid of covalent nodes and their physical bond structures. Shows real-time entropy drift, dimensional properties, and active link states."
-                    actions={[
-                      "Click any node to select/focus it.",
-                      "View node details (entropy, mass, dimensions).",
-                      "Trigger Direct Remediation.",
-                      "Toggle Covalent Glyph Translation mode.",
-                      "Toggle Overseer's Solfeggio 528Hz Mode."
-                    ]}
-                    onLookup={handleLookupInCompendium}
-                    className="h-full w-full"
-                  >
-                    <div className="h-full w-full border border-[#2A2D30] rounded bg-[#101214] overflow-hidden">
-                      <CovalentColor
-                        nodes={nodes}
-                        synapses={synapses}
-                        onUpdateNode={handleUpdateNode}
-                        onAddLog={addTerminalLog}
-                        systemIntegrity={systemIntegrity}
-                        isPlaying={isPlaying}
-                        terminalLines={terminalLines}
-                        onWipeState={handleWipeState}
-                        selectedNodeId={selectedNodeId}
-                        onSelectNode={handleSelectNode}
-                        overseerModeActive={overseerModeActive}
-                        onToggleOverseerMode={setOverseerModeActive}
-                      />
-                    </div>
-                  </UIAnnotationWrapper>
+          {/* Admin Central Component Stage / Game Workspace */}
+          <main className="flex-1 flex flex-col overflow-hidden bg-[#0A0B0C] relative">
+            
+            {/* SINGLETON GAME BOARD CONTAINER */}
+            <div className={`${
+              isGameMode 
+                ? 'absolute inset-0 z-50 flex flex-col' 
+                : (adminTab === 'lattice' 
+                    ? 'flex-1 flex flex-col p-4 overflow-hidden h-[calc(100vh-4rem)] relative z-10' 
+                    : 'hidden')
+            }`}>
+              <UIAnnotationWrapper
+                id="covalent-lattice-stage"
+                title="Lattice Projection / Covalent Color Grid"
+                conceptId="stabilize_node"
+                covalentTerm="IDLE MODE Homeostasis Recalibration"
+                usage="Displays the 2D grid of covalent nodes and their physical bond structures. Shows real-time entropy drift, dimensional properties, and active link states."
+                actions={[
+                  "Click any node to select/focus it.",
+                  "View node details (entropy, mass, dimensions).",
+                  "Trigger Direct Remediation.",
+                  "Toggle Covalent Glyph Translation mode.",
+                  "Toggle Overseer's Solfeggio 528Hz Mode."
+                ]}
+                onLookup={handleLookupInCompendium}
+                className="h-full w-full"
+              >
+                <div className={isGameMode ? 'w-full h-full' : 'h-full w-full border border-[#2A2D30] rounded bg-[#101214] overflow-hidden'}>
+                  <CovalentColor
+                    nodes={nodes}
+                    synapses={synapses}
+                    onUpdateNode={handleUpdateNode}
+                    onAddLog={addTerminalLog}
+                    systemIntegrity={systemIntegrity}
+                    isPlaying={isPlaying}
+                    terminalLines={terminalLines}
+                    onWipeState={handleWipeState}
+                    selectedNodeId={selectedNodeId}
+                    onSelectNode={handleSelectNode}
+                    overseerModeActive={overseerModeActive}
+                    onToggleOverseerMode={setOverseerModeActive}
+                    isScreenMode={isGameMode ? isScreenMode : false}
+                    onMusicRecordingChange={setSyncedMusicRecording}
+                  />
                 </div>
-              )}
+              </UIAnnotationWrapper>
+            </div>
+
+            <div className={`flex-1 ${isGameMode ? 'hidden' : 'overflow-y-auto'}`}>
               {adminTab === 'dashboard' && (
                 <div className="p-4 space-y-4">
                   {/* .covalent vc.now() timing calibration and alignment block */}
@@ -1916,6 +1940,7 @@ export default function App() {
                                 newState ? "special" : "error"
                               );
                             }}
+                            onExecuteCommand={handleExecuteCommand}
                           />
                         </div>
                       </div>
@@ -2203,6 +2228,23 @@ export default function App() {
                 </div>
               )}
 
+              {adminTab === 'mpeg' && (
+                <div className="h-[calc(100vh-4rem)] p-4 overflow-y-auto">
+                  <CovalentMpegStreamer
+                    musicRecording={syncedMusicRecording}
+                    onAddLog={addTerminalLog}
+                    activePuzzleName="Covalent Lattice"
+                    onPlayChime={(colorId) => {
+                      const overseerFreqs = [264.00, 316.80, 396.00, 528.00, 639.00, 741.00, 852.00, 963.00];
+                      const standardFreqs = [220.00, 246.94, 277.18, 329.63, 369.99, 440.00, 493.88, 554.37];
+                      const freqs = overseerModeActive ? overseerFreqs : standardFreqs;
+                      const freq = freqs[(colorId - 1) % freqs.length];
+                      playNote(freq, 'sine', 1, overseerModeActive);
+                    }}
+                  />
+                </div>
+              )}
+
               {adminTab === 'rtfm' && (
                 <div className="h-[calc(100vh-4rem)]">
                   <CompendiumRtfm
@@ -2226,7 +2268,6 @@ export default function App() {
             </div>
           </main>
         </div>
-      )}
 
       {/* FOOTER BAR */}
       <footer className="h-6 sm:h-8 border-t border-[#3C424A] bg-[#141618] flex items-center justify-between px-2 sm:px-6 text-[8px] sm:text-[9.5px] text-[#666] font-mono shrink-0">

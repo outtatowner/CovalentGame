@@ -71,7 +71,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
 
   // Audio Player State
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [volume, setVolume] = useState<number>(0.5);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -254,6 +254,16 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
     }, 600); // Wait for transition out
   };
 
+  const attemptPlay = () => {
+    if (audioRef.current && audioRef.current.paused) {
+      audioRef.current.play().then(() => {
+        setIsPlaying(true);
+      }).catch((err) => {
+        console.warn("Audio autoplay blocked by browser interaction policy:", err);
+      });
+    }
+  };
+
   return (
     <AnimatePresence>
       {!engaged && (
@@ -267,11 +277,12 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
               ? 'bg-[#100B0D] bg-[radial-gradient(ellipse_at_center,rgba(236,72,153,0.04),#0B0709)]' 
               : 'bg-[#0E0F11] bg-[radial-gradient(ellipse_at_center,rgba(0,240,255,0.03),#070809)]'
           }`}
+          onClick={attemptPlay}
         >
           {/* Audio reference element */}
           <audio 
             ref={audioRef} 
-            src={`/public/music/${LOCAL_TRACKS[currentTrackIndex].file}`} 
+            src={`/music/${LOCAL_TRACKS[currentTrackIndex].file}`} 
             onEnded={handleNextTrack}
             preload="auto"
           />

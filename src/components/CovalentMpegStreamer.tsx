@@ -1,0 +1,1255 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { 
+  Film, 
+  Tv, 
+  Play, 
+  Pause, 
+  Download, 
+  Activity, 
+  Flame, 
+  Sparkles, 
+  Sliders, 
+  RefreshCw, 
+  Settings, 
+  AlertTriangle,
+  Radio,
+  Zap,
+  CheckCircle2,
+  SlidersHorizontal,
+  Music,
+  Volume2,
+  VolumeX
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { getAudioContext } from '../lib/audio';
+
+interface MusicNoteEvent {
+  timeOffset: number;
+  colorId: number;
+  segmentId: string;
+  source: 'user' | 'auto-zen';
+}
+
+interface CovalentMpegStreamerProps {
+  musicRecording?: MusicNoteEvent[];
+  onAddLog: (msg: string, type: 'info' | 'success' | 'error' | 'special' | 'system') => void;
+  activePuzzleName: string;
+  onPlayChime?: (colorId: number) => void;
+}
+
+const COVALENT_COLORS = [
+  { id: 1, name: 'Covalent Blue', hex: '#00F0FF', alignment: 'SI' },
+  { id: 2, name: 'Carbon Terra', hex: '#E07A5F', alignment: 'C' },
+  { id: 3, name: 'Silicon Green', hex: '#00FF41', alignment: 'SI' },
+  { id: 4, name: 'Banach Gold', hex: '#FFD700', alignment: 'BRIDGE' },
+  { id: 5, name: 'Crisis Red', hex: '#FF3131', alignment: 'C' },
+  { id: 6, name: 'Indigo Projection', hex: '#818CF8', alignment: 'BRIDGE' },
+  { id: 7, name: 'Trigono Rose', hex: '#EC4899', alignment: 'C' },
+  { id: 8, name: 'sNaN Purple', hex: '#A855F7', alignment: 'SI' },
+];
+
+export default function CovalentMpegStreamer({
+  musicRecording = [],
+  onAddLog,
+  activePuzzleName,
+  onPlayChime
+}: CovalentMpegStreamerProps) {
+  // Uploaded and Active recording support (if null or empty, ask for JSON)
+  const [uploadedRecording, setUploadedRecording] = useState<MusicNoteEvent[] | null>(null);
+
+  const activeRecording = useMemo(() => {
+    if (musicRecording && musicRecording.length > 0) {
+      return musicRecording;
+    }
+    return uploadedRecording || [];
+  }, [musicRecording, uploadedRecording]);
+
+  const handleLoadJson = (jsonString: string) => {
+    try {
+      const parsed = JSON.parse(jsonString);
+      let sequence: MusicNoteEvent[] = [];
+      if (Array.isArray(parsed)) {
+        sequence = parsed;
+      } else if (parsed && Array.isArray(parsed.sequence)) {
+        sequence = parsed.sequence;
+      } else if (parsed && Array.isArray(parsed.raw_telemetry_cadence)) {
+        sequence = parsed.raw_telemetry_cadence.map((n: any) => ({
+          timeOffset: n.time_ms ?? n.timeOffset ?? 0,
+          colorId: n.luma_register ?? n.colorId ?? 1,
+          segmentId: n.block_id?.toString() ?? n.segmentId ?? 'imported',
+          source: n.vector_sign === 'FORWARD_INTRA' ? 'user' : 'auto-zen'
+        }));
+      } else {
+        throw new Error("Invalid structure. JSON must contain a 'sequence' array or be a raw array of note events.");
+      }
+
+      // Basic validation
+      const validSequence = sequence.map(item => ({
+        timeOffset: typeof item.timeOffset === 'number' ? item.timeOffset : 0,
+        colorId: typeof item.colorId === 'number' ? item.colorId : 1,
+        segmentId: item.segmentId || 'imported',
+        source: item.source || 'user'
+      }));
+
+      if (validSequence.length === 0) {
+        throw new Error("No valid note events with 'timeOffset' and 'colorId' found.");
+      }
+
+      setUploadedRecording(validSequence);
+      setHasStream(false);
+      onAddLog(`[MPEG CODEC] Loaded ${validSequence.length} note events from imported JSON successfully.`, "success");
+    } catch (err: any) {
+      onAddLog(`[MPEG CODEC] JSON Parsing Error: ${err.message}`, "error");
+    }
+  };
+
+  // Encoder States
+  const [isEncoding, setIsEncoding] = useState(false);
+  const [encodeProgress, setEncodeProgress] = useState(0);
+  const [encodeStep, setEncodeStep] = useState('');
+  const [hasStream, setHasStream] = useState(false);
+  const [gopSize, setGopSize] = useState(12);
+  const [bFrameCount, setBFrameCount] = useState(2); // e.g. M=3 (IBBPBBP...)
+  
+  // Player States
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [streamProgress, setStreamProgress] = useState(0); // 0 to 100
+  const [currentFrame, setCurrentFrame] = useState(0);
+  const [totalFrames, setTotalFrames] = useState(0);
+  const [glitchMode, setGlitchMode] = useState(false);
+  const [beCovalentMode, setBeCovalentMode] = useState(true);
+  const [selectedMatrixView, setSelectedMatrixView] = useState<'all' | 'art' | 'music' | 'solution' | 'congruence'>('all');
+  const [bFrameTruthFactor, setBFrameTruthFactor] = useState(100); // % of B-frame alignment integrity
+  const [bitrate, setBitrate] = useState(3200); // kbps
+  const [quantizer, setQuantizer] = useState(18); // QP value (1-51)
+
+  // Local MP3 player states & refs for the MPEG module
+  const [importedMp3Name, setImportedMp3Name] = useState<string>('');
+  const [isMp3Playing, setIsMp3Playing] = useState<boolean>(false);
+  const [mp3Volume, setMp3Volume] = useState<number>(0.8);
+  
+  const mp3SourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const mp3GainRef = useRef<GainNode | null>(null);
+  const mp3AnalyserRef = useRef<AnalyserNode | null>(null);
+  const mp3BufferRef = useRef<AudioBuffer | null>(null);
+  const mp3VolumeRef = useRef<number>(0.8);
+
+  useEffect(() => {
+    mp3VolumeRef.current = mp3Volume;
+    if (mp3GainRef.current) {
+      try {
+        const { ctx } = getAudioContext();
+        mp3GainRef.current.gain.setValueAtTime(mp3Volume, ctx.currentTime);
+      } catch (err) {}
+    }
+  }, [mp3Volume]);
+
+  const handleImportMp3 = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportedMp3Name(file.name);
+    onAddLog(`[MPEG CODEC MP3] Loading audio: ${file.name}...`, "info");
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const { ctx } = getAudioContext();
+      
+      onAddLog("[MPEG CODEC MP3] Decoding audio to high-fidelity buffer...", "info");
+      const decodedBuffer = await ctx.decodeAudioData(arrayBuffer);
+      mp3BufferRef.current = decodedBuffer;
+      onAddLog(`[MPEG CODEC MP3] Audio decoded successfully. Duration: ${decodedBuffer.duration.toFixed(1)}s`, "success");
+    } catch (err: any) {
+      onAddLog(`[MPEG CODEC MP3] Failed to load/decode MP3: ${err.message}`, "error");
+    }
+  };
+
+  const playMp3AtTime = (timeOffsetSeconds: number) => {
+    if (!mp3BufferRef.current) return;
+    
+    const { ctx, master } = getAudioContext();
+    if (ctx.state === 'suspended') ctx.resume();
+    
+    // Stop previous if playing
+    if (mp3SourceRef.current) {
+      try { mp3SourceRef.current.stop(); } catch(e){}
+    }
+    
+    const source = ctx.createBufferSource();
+    source.buffer = mp3BufferRef.current;
+    
+    const gainNode = ctx.createGain();
+    gainNode.gain.setValueAtTime(mp3VolumeRef.current, ctx.currentTime);
+    
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    
+    source.connect(analyser);
+    analyser.connect(gainNode);
+    gainNode.connect(master);
+    
+    const startOffset = Math.max(0, Math.min(timeOffsetSeconds, mp3BufferRef.current.duration));
+    source.start(0, startOffset);
+    
+    setIsMp3Playing(true);
+    mp3SourceRef.current = source;
+    mp3GainRef.current = gainNode;
+    mp3AnalyserRef.current = analyser;
+    
+    source.onended = () => {
+      if (mp3SourceRef.current === source) {
+        setIsMp3Playing(false);
+        mp3SourceRef.current = null;
+      }
+    };
+  };
+
+  const stopMp3 = () => {
+    if (mp3SourceRef.current) {
+      try { mp3SourceRef.current.stop(); } catch(e){}
+      mp3SourceRef.current = null;
+    }
+    setIsMp3Playing(false);
+  };
+
+  // Motion Vector Grid (8x8 = 64 macroblocks, or 24x24 = 576 macroblocks for Be <> mode)
+  const [macroblocks, setMacroblocks] = useState<{
+    id: number;
+    active: boolean;
+    vector: string;
+    color: string;
+    type: 'I' | 'P' | 'B';
+  }[]>(() => 
+    Array.from({ length: 576 }, (_, i) => ({
+      id: i,
+      active: false,
+      vector: '•',
+      color: 'transparent',
+      type: 'I'
+    }))
+  );
+
+  useEffect(() => {
+    const size = beCovalentMode ? 24 : 8;
+    setMacroblocks(
+      Array.from({ length: size * size }, (_, i) => ({
+        id: i,
+        active: false,
+        vector: '•',
+        color: 'transparent',
+        type: 'I'
+      }))
+    );
+  }, [beCovalentMode]);
+
+  const visibleMacroblocks = useMemo(() => {
+    if (!beCovalentMode || selectedMatrixView === 'all') {
+      return macroblocks;
+    }
+    
+    // Slice 12x12 quadrant out of 24x24 grid
+    const sliced: typeof macroblocks = [];
+    let rowStart = 0;
+    let rowEnd = 12;
+    let colStart = 0;
+    let colEnd = 12;
+
+    if (selectedMatrixView === 'music') {
+      rowStart = 0; rowEnd = 12;
+      colStart = 12; colEnd = 24;
+    } else if (selectedMatrixView === 'solution') {
+      rowStart = 12; rowEnd = 24;
+      colStart = 0; colEnd = 12;
+    } else if (selectedMatrixView === 'congruence') {
+      rowStart = 12; rowEnd = 24;
+      colStart = 12; colEnd = 24;
+    }
+
+    for (let r = rowStart; r < rowEnd; r++) {
+      for (let c = colStart; c < colEnd; c++) {
+        const idx = r * 24 + c;
+        if (macroblocks[idx]) {
+          sliced.push(macroblocks[idx]);
+        }
+      }
+    }
+    return sliced;
+  }, [macroblocks, beCovalentMode, selectedMatrixView]);
+
+  const playTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const streamTimeRef = useRef<number>(0);
+  const totalDuration = useMemo(() => {
+    if (activeRecording.length === 0) return 0;
+    return Math.max(...activeRecording.map(n => n.timeOffset)) + 1500; // adding pad for final decay
+  }, [activeRecording]);
+
+  // Generate MPEG Group of Pictures (GOP) Frame Structure
+  const gopStructure = useMemo(() => {
+    if (activeRecording.length === 0) return [];
+    
+    // We construct frames at a rate of 24 frames per second for the total duration
+    const fps = 24;
+    const durationSeconds = totalDuration / 1000;
+    const frameCount = Math.max(48, Math.ceil(durationSeconds * fps));
+    
+    const structure: { index: number; type: 'I' | 'P' | 'B'; noteIndex: number | null }[] = [];
+    
+    for (let i = 0; i < frameCount; i++) {
+      // Find what note falls around this frame's timestamp
+      const frameTimeMs = (i / fps) * 1000;
+      // Find notes that are close to this time slice (within 150ms)
+      const closestNoteIdx = activeRecording.findIndex(
+        note => Math.abs(note.timeOffset - frameTimeMs) < 180
+      );
+      
+      // Traditional MPEG GOP structure: I, B, B, P, B, B, P...
+      let type: 'I' | 'P' | 'B' = 'B';
+      const positionInGop = i % gopSize;
+      
+      if (positionInGop === 0) {
+        type = 'I'; // Anchor/keyframe
+      } else if (positionInGop % (bFrameCount + 1) === 0) {
+        type = 'P'; // Predictive frame
+      } else {
+        type = 'B'; // Bidirectionally interpolated frame
+      }
+      
+      structure.push({
+        index: i,
+        type,
+        noteIndex: closestNoteIdx !== -1 ? closestNoteIdx : null
+      });
+    }
+    
+    return structure;
+  }, [activeRecording, totalDuration, gopSize, bFrameCount]);
+
+  useEffect(() => {
+    setTotalFrames(gopStructure.length);
+  }, [gopStructure]);
+
+  // Clean up playback on unmount or recording change
+  useEffect(() => {
+    return () => {
+      if (playTimerRef.current) clearInterval(playTimerRef.current);
+      stopMp3();
+    };
+  }, []);
+
+  // Trigger encoder pipeline simulation
+  const startEncoding = () => {
+    if (activeRecording.length === 0) {
+      onAddLog("[MPEG CODEC] Cannot encode: Sequencer timeline is currently empty.", "error");
+      return;
+    }
+
+    setIsEncoding(true);
+    setEncodeProgress(0);
+    setHasStream(false);
+    setIsPlaying(false);
+    if (playTimerRef.current) clearInterval(playTimerRef.current);
+
+    onAddLog("[MPEG CODEC] Initializing dual-axis C↔Si MPEG-4 stream synthesizer.", "info");
+
+    const steps = [
+      { prg: 15, text: "Allocating Macroblock Matrix (16x16 luma arrays)..." },
+      { prg: 35, text: "Searching Motion Vectors & delta coordinates..." },
+      { prg: 55, text: "Anchoring Key Intra-Frames (I-Frames mapped to crystalline chimes)..." },
+      { prg: 75, text: "Synthesizing Forward-Predictive Deltas (P-Frames mapped to carbon curves)..." },
+      { prg: 90, text: "Weaving Bidirectional Interpolation (B-Frames tell the truth)..." },
+      { prg: 100, text: "Validation complete. Stream multiplexed with Solfeggio telemetry." }
+    ];
+
+    let currentStepIdx = 0;
+    const interval = setInterval(() => {
+      setEncodeProgress(prev => {
+        const targetProgress = steps[currentStepIdx].prg;
+        setEncodeStep(steps[currentStepIdx].text);
+        
+        if (prev >= targetProgress) {
+          if (currentStepIdx < steps.length - 1) {
+            currentStepIdx++;
+          } else {
+            clearInterval(interval);
+            setIsEncoding(false);
+            setHasStream(true);
+            onAddLog(`[MPEG CODEC] Congruent stream encoded successfully: ${gopStructure.length} frames compiled at 24fps.`, "success");
+            onAddLog("[MPEG CODEC] Remember: B-Frames tell the truth. Zero-error reconstruction achieved.", "special");
+            return 100;
+          }
+        }
+        return Math.min(100, prev + 2);
+      });
+    }, 80);
+  };
+
+  // Playback engine
+  const startPlayback = () => {
+    if (!hasStream || gopStructure.length === 0) return;
+    setIsPlaying(true);
+    
+    // Synced MP3 play
+    const currentProgressSeconds = (streamProgress / 100) * totalDuration / 1000;
+    playMp3AtTime(currentProgressSeconds);
+
+    const fps = 24;
+    const intervalTime = 1000 / fps;
+    const startTime = Date.now() - (streamProgress / 100) * totalDuration;
+    
+    if (playTimerRef.current) clearInterval(playTimerRef.current);
+ 
+    // Keep track of which note events have already been played during this scrub loop
+    const playedNoteIndices = new Set<number>();
+ 
+    playTimerRef.current = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+      
+      setStreamProgress(progressPercent);
+      
+      // Calculate current frame index
+      const frameIdx = Math.min(
+        gopStructure.length - 1, 
+        Math.floor((elapsed / totalDuration) * gopStructure.length)
+      );
+      setCurrentFrame(frameIdx);
+ 
+      // Fetch active frame data
+      const frameData = gopStructure[frameIdx];
+      if (frameData) {
+        // Trigger Note Sound if map says so
+        if (frameData.noteIndex !== null && !playedNoteIndices.has(frameData.noteIndex)) {
+          playedNoteIndices.add(frameData.noteIndex);
+          const note = activeRecording[frameData.noteIndex];
+          if (note && onPlayChime) {
+            onPlayChime(note.colorId);
+          }
+        }
+ 
+        // Read spectral density if MP3 playing
+        let freqData: Uint8Array | null = null;
+        if (mp3AnalyserRef.current) {
+          freqData = new Uint8Array(mp3AnalyserRef.current.frequencyBinCount);
+          mp3AnalyserRef.current.getByteFrequencyData(freqData);
+        }
+
+        // Dynamically shift visual macroblocks
+        setMacroblocks(prev => {
+          const gridSize = beCovalentMode ? 24 : 8;
+          const expectedLen = gridSize * gridSize;
+          const arrayToMap = prev.length === expectedLen ? prev : Array.from({ length: expectedLen }, (_, i) => ({
+            id: i,
+            active: false,
+            vector: '•',
+            color: 'transparent',
+            type: 'I'
+          }));
+ 
+          return arrayToMap.map((mb, idx) => {
+            // Generate deterministic motion based on frame type and active notes
+            const row = beCovalentMode ? Math.floor(idx / 24) : Math.floor(idx / 8);
+            const col = beCovalentMode ? idx % 24 : idx % 8;
+            const isCenterSeed = beCovalentMode 
+              ? (Math.abs(row - 11) <= 2 && Math.abs(col - 11) <= 2)
+              : (idx === 28 || idx === 27 || idx === 35 || idx === 36);
+            const hasActiveNote = frameData.noteIndex !== null;
+            let active = false;
+            let vector = '•';
+            let color = 'transparent';
+ 
+            const activeColorObj = hasActiveNote 
+              ? COVALENT_COLORS.find(c => c.id === activeRecording[frameData.noteIndex!].colorId)
+              : null;
+ 
+            // Integrate frequency peaks if available to stretch display
+            let ampFactor = 0;
+            if (freqData) {
+              const binIdx = idx % freqData.length;
+              ampFactor = freqData[binIdx] / 255;
+            }
+
+            if (beCovalentMode) {
+              const isTop = row < 12;
+              const isLeft = col < 12;
+
+              if (isTop && isLeft) {
+                // 1. [0,0] ART MATRIX
+                const r = row;
+                const c = col;
+                const wave = Math.sin(r * 0.4 - frameIdx * 0.3) * Math.cos(c * 0.4 + frameIdx * 0.2);
+                active = wave > -0.1 || hasActiveNote;
+                const glyphs = ['◇', '◆', '◈', '✶', '✧', '✦', '▲', '▼', '◀', '▶', '●', '■', '★'];
+                vector = glyphs[(idx + frameIdx) % glyphs.length];
+                color = activeColorObj?.hex || '#C084FC'; // lavender glow
+              } else if (isTop && !isLeft) {
+                // 2. [0,1] MUSIC MATRIX
+                const r = row;
+                const c = col - 12;
+                
+                // Frequency mapped column
+                let amp = 0;
+                if (freqData) {
+                  const binIdx = (r * 12 + c) % freqData.length;
+                  amp = freqData[binIdx] / 255;
+                } else {
+                  // simulated dynamic waves
+                  amp = (frameIdx + r) % 8 === 0 ? Math.abs(Math.sin(frameIdx * 0.3 + c * 0.2)) : 0.05 * Math.sin(frameIdx * 0.1);
+                }
+                const limit = (11 - r) / 12;
+                active = amp > limit || (hasActiveNote && c === (frameIdx % 12));
+                const glyphs = ['♪', '♫', '♩', '♬', '♭', '♮', '♯', '🎵', '🎶', '🔊', '♣', '♦'];
+                vector = glyphs[(idx + frameIdx) % glyphs.length];
+                color = activeColorObj?.hex || (amp > 0.65 ? '#F43F5E' : '#06B6D4'); // dynamic pink/cyan
+              } else if (!isTop && isLeft) {
+                // 3. [1,0] SOLUTION MATRIX
+                const r = row - 12;
+                const c = col;
+                
+                const searchX = (frameIdx * 2) % 12;
+                const searchY = Math.floor((frameIdx * 2) / 12) % 12;
+                const isSearching = Math.abs(r - searchY) <= 1 && Math.abs(c - searchX) <= 1;
+                
+                active = isSearching || (frameData.type === 'I' && (r + c) % 4 === (frameIdx % 4)) || ampFactor > 0.22;
+                const glyphs = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗', 'Δ', '∇', '⏩', '⏪'];
+                vector = glyphs[(idx + frameIdx) % glyphs.length];
+                color = activeColorObj?.hex || '#10B981'; // emerald green
+              } else {
+                // 4. [1,1] CONGRUENCE MATRIX
+                const r = row - 12;
+                const c = col - 12;
+                
+                const dx = c - 5.5;
+                const dy = r - 5.5;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const ripple = Math.sin(dist - frameIdx * 0.35);
+                
+                active = Math.abs(ripple) < 0.28 || ampFactor > 0.25;
+                const chars = ['S', 'i', '<', '-', '>', 'C', '1', '=', '=', '1', 'a', 'r', 't', 's', 'e', 'l', 'f', 'o', 'b', 's', 'e', 'r', 'v', 'e', 'p', 'r', 'o', 'j', 'e', 'c', 't'];
+                vector = chars[(r * 12 + c + frameIdx) % chars.length];
+                color = activeColorObj?.hex || (dist < 4 ? '#F59E0B' : '#EC4899'); // amber gold & electric pink
+              }
+            } else if (frameData.type === 'I') {
+              // I-Frames light up the whole screen starting from center
+              const distFromCenter = Math.abs(3.5 - (idx % 8)) + Math.abs(3.5 - Math.floor(idx / 8));
+              active = distFromCenter < (glitchMode ? 8 : 4) || ampFactor > 0.25;
+              vector = ampFactor > 0.5 ? 'ŚW' : '✶';
+              color = activeColorObj?.hex || '#00F0FF';
+            } else if (frameData.type === 'P') {
+              // P-Frames have directional motion sweeps
+              const scanLine = (frameIdx % 8);
+              active = Math.floor(idx / 8) === scanLine || ampFactor > 0.3;
+              vector = '→';
+              color = activeColorObj?.hex || '#00FF41';
+            } else {
+              // B-Frames are bidirectional interpolations - high detail sparkles
+              const isSparkle = (idx * 17 + frameIdx) % 24 === 0;
+              active = isSparkle || (hasActiveNote && isCenterSeed) || ampFactor > 0.2;
+              vector = (idx % 2 === 0) ? '↗' : '↙';
+              color = activeColorObj?.hex || '#EC4899';
+            }
+ 
+            // Apply glitch corruption if turned on
+            if (glitchMode && (idx + frameIdx) % 7 === 0) {
+              active = true;
+              vector = '?';
+              color = '#FF3131';
+            }
+ 
+            return {
+              id: idx,
+              active,
+              vector,
+              color,
+              type: frameData.type
+            };
+          });
+        });
+ 
+        // Dynamic stats
+        setBitrate(prev => {
+          const base = frameData.type === 'I' ? 4500 : frameData.type === 'P' ? 2800 : 1800;
+          const noise = Math.floor(Math.sin(frameIdx * 0.5) * 300);
+          return Math.max(1200, base + noise + (glitchMode ? 1500 : 0));
+        });
+ 
+        setQuantizer(prev => {
+          if (frameData.type === 'I') return Math.max(8, Math.min(22, 12 + (glitchMode ? 15 : 0)));
+          return Math.max(16, Math.min(48, 24 + Math.floor(Math.sin(frameIdx * 0.2) * 6)));
+        });
+ 
+        // B-frame truth verification index
+        setBFrameTruthFactor(prev => {
+          if (glitchMode) return Math.max(30, Math.floor(45 + Math.sin(frameIdx) * 15));
+          return Math.max(92, Math.floor(98 + Math.cos(frameIdx * 0.1) * 2));
+        });
+      }
+ 
+      if (elapsed >= totalDuration) {
+        clearInterval(playTimerRef.current!);
+        setIsPlaying(false);
+        setStreamProgress(100);
+        setCurrentFrame(gopStructure.length - 1);
+        stopMp3();
+        onAddLog("[MPEG CODEC] End of stream packet reached.", "info");
+      }
+    }, intervalTime);
+  };
+ 
+  const pausePlayback = () => {
+    setIsPlaying(false);
+    if (playTimerRef.current) clearInterval(playTimerRef.current);
+    stopMp3();
+  };
+ 
+  const stopPlayback = () => {
+    setIsPlaying(false);
+    setStreamProgress(0);
+    setCurrentFrame(0);
+    if (playTimerRef.current) clearInterval(playTimerRef.current);
+    stopMp3();
+    onAddLog("[MPEG CODEC] Video stream rewound to Frame 0.", "info");
+  };
+
+  // Export mock MPEG stream packet descriptor as a text dump
+  const exportMpegStream = () => {
+    if (!hasStream || gopStructure.length === 0) return;
+
+    const exportObj = {
+      stream_header: "0x000001B3", // Standard MPEG-2/4 Sequence Start Code
+      encoder: "Be <> Covalent MPEG Stream Generator",
+      target_lattice: activePuzzleName,
+      compression_profile: "High Entropy (C-Si Confluence)",
+      total_frames: gopStructure.length,
+      fps: 24,
+      gop_size: gopSize,
+      b_frame_count: bFrameCount,
+      gop_structure: gopStructure.map(f => f.type).join(''),
+      truth_matrix: "B-Frames represent interpolation between carbon density (C) and silicon gates (Si)",
+      raw_telemetry_cadence: activeRecording.map((note, idx) => ({
+        frame_offset: Math.floor((note.timeOffset / 1000) * 24),
+        time_ms: note.timeOffset,
+        luma_register: note.colorId,
+        block_id: (note.colorId * 7) % (beCovalentMode ? 576 : 64),
+        vector_sign: note.source === 'user' ? 'FORWARD_INTRA' : 'BI_PREDICTIVE'
+      })),
+      bitrate_bps_peak: 5400000,
+      format: "mpeg4-congruent"
+    };
+
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", `covalent_stream_${activePuzzleName.toLowerCase().replace(/\s+/g, '_')}.mpg.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+
+    onAddLog(`[MPEG CODEC] Telemetry packet exported: C-Si MPEG metadata saved.`, "success");
+  };
+
+  // Export genuine high-fidelity binary MPEG container structure
+  const exportMpegBinaryStream = () => {
+    if (!hasStream || gopStructure.length === 0) return;
+
+    onAddLog("[MPEG ENCODER] Packing C-Si macroblocks into binary MPEG stream slice containers...", "info");
+
+    const chunks: number[] = [];
+
+    // 1. MPEG-2/4 Sequence Header Start Code (0x000001B3)
+    chunks.push(0x00, 0x00, 0x01, 0xB3);
+    
+    // 2. Visual Frame dimensions (24x24 grid encoded as 384x384 pixels in hex)
+    const width = beCovalentMode ? 384 : 128;
+    chunks.push((width >> 8) & 0xFF, width & 0xFF);
+    chunks.push((width >> 8) & 0xFF, width & 0xFF);
+
+    // 3. Bitrate (kbps) and Quantizer Scale (QP)
+    chunks.push((bitrate >> 8) & 0xFF, bitrate & 0xFF);
+    chunks.push(quantizer);
+
+    // 4. Group of Pictures (GOP) Header (0x000001B8)
+    chunks.push(0x00, 0x00, 0x01, 0xB8);
+    chunks.push(gopSize, bFrameCount);
+
+    // 5. Pack individual picture slices
+    gopStructure.forEach((frm, i) => {
+      // Picture Start Code (0x00000100)
+      chunks.push(0x00, 0x00, 0x01, 0x00);
+      
+      // Frame Index and Type byte
+      chunks.push(i & 0xFF);
+      const typeByte = frm.type === 'I' ? 0x01 : frm.type === 'P' ? 0x02 : 0x03;
+      chunks.push(typeByte);
+
+      // Custom high-entropy Covalent slice extension (0xŚW -> 0x53, 0x57)
+      chunks.push(0x53, 0x57); 
+
+      if (frm.noteIndex !== null) {
+        const note = activeRecording[frm.noteIndex];
+        if (note) {
+          // Luma / color register
+          chunks.push(note.colorId);
+          // Block index mapping
+          const blockId = (note.colorId * 7) % (beCovalentMode ? 576 : 64);
+          chunks.push(blockId);
+          // Time offset in 4-byte Big Endian representation
+          chunks.push(
+            (note.timeOffset >> 24) & 0xFF,
+            (note.timeOffset >> 16) & 0xFF,
+            (note.timeOffset >> 8) & 0xFF,
+            note.timeOffset & 0xFF
+          );
+        }
+      } else {
+        chunks.push(0x00, 0x00, 0x00, 0x00, 0x00, 0x00); // padding
+      }
+    });
+
+    // 6. Sequence End Code (0x000001B7)
+    chunks.push(0x00, 0x00, 0x01, 0xB7);
+
+    const blob = new Blob([new Uint8Array(chunks)], { type: 'video/mpeg' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `covalent_stream_${activePuzzleName.toLowerCase().replace(/\s+/g, '_')}.mpg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    onAddLog(`[MPEG CODEC] Successfully encoded & exported ${chunks.length} byte raw binary MPEG stream to '${a.download}'.`, "success");
+  };
+
+  // GOP type display
+  const currentFrameType = gopStructure[currentFrame]?.type || 'N/A';
+
+  return (
+    <div id="covalent-mpeg-streamer" className="border border-purple-500/20 bg-purple-950/5 p-3 rounded-lg space-y-3 text-left shadow-[0_8px_30px_rgb(0,0,0,0.15)] backdrop-blur-sm">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-purple-500/15 pb-2">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-purple-500/10 rounded border border-purple-500/35">
+            <Film className="w-4 h-4 text-purple-400 animate-pulse" />
+          </div>
+          <div>
+            <h3 className="text-[10px] font-bold text-purple-300 uppercase tracking-widest flex items-center gap-1">
+              Be &lt;&gt; MPEG Stream Engine
+            </h3>
+            <p className="text-[7.5px] text-[#888] font-mono leading-none">
+              b-frames tell the truth • dynamic video synthesis
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 text-[8px] font-mono">
+          <span className={`w-1.5 h-1.5 rounded-full ${hasStream ? 'bg-purple-400 animate-ping' : 'bg-zinc-600'}`} />
+          <span className="text-[#666] uppercase">STREAM STATUS:</span>
+          <span className={hasStream ? 'text-purple-400 font-bold' : 'text-neutral-500'}>
+            {hasStream ? 'ONLINE (CONGRUENT)' : 'EMPTY BUFFER'}
+          </span>
+        </div>
+      </div>
+
+      {/* Logic body */}
+      {activeRecording.length === 0 ? (
+        <div className="bg-[#0C0D0E] border border-purple-900/20 rounded p-5 text-center space-y-4 max-w-xl mx-auto">
+          <AlertTriangle className="w-8 h-8 text-purple-500/50 mx-auto animate-pulse" />
+          <div className="space-y-1">
+            <p className="text-[10px] font-mono text-purple-400 uppercase tracking-widest font-bold">
+              Awaiting Cadence Input
+            </p>
+            <p className="text-[8px] text-neutral-400 max-w-[340px] mx-auto leading-relaxed">
+              No live play-recording exists in the current session. Record notes in the 
+              <strong> Lattice Cadence Recorder</strong> (inside the main Covalent Lattice view), 
+              or supply a pre-recorded cadence sequence JSON file below.
+            </p>
+          </div>
+
+          <div className="border border-purple-500/15 bg-purple-950/5 p-3 rounded space-y-3 text-left">
+            <div className="flex items-center justify-between text-[7.5px] font-mono font-bold text-purple-300 uppercase">
+              <span>Import Cadence JSON File</span>
+            </div>
+            
+            <div className="flex gap-2">
+              <label className="flex-1 py-1.5 bg-[#141618] hover:bg-[#1C1E22] text-[#BBB] hover:text-white border border-purple-500/25 hover:border-purple-500/50 rounded text-[8px] font-bold cursor-pointer transition-all uppercase flex justify-center items-center gap-1.5 text-center cursor-pointer">
+                <Download className="w-3.5 h-3.5 text-purple-400 rotate-180" />
+                <span>CHOOSE JSON FILE</span>
+                <input
+                  type="file"
+                  accept=".json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                      if (typeof evt.target?.result === 'string') {
+                        handleLoadJson(evt.target.result);
+                      }
+                    };
+                    reader.readAsText(file);
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="text-left space-y-1">
+              <span className="text-[7px] font-mono text-neutral-500 uppercase">OR PASTE RAW JSON SEQUENCE:</span>
+              <textarea
+                placeholder='[{"timeOffset": 100, "colorId": 1}, {"timeOffset": 350, "colorId": 3}]'
+                className="w-full h-16 bg-black/60 border border-purple-500/20 rounded p-1.5 text-[7.5px] font-mono text-purple-300 focus:outline-none focus:border-purple-500/50 scrollbar-none"
+                id="raw-json-textarea"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && e.ctrlKey) {
+                    const val = (e.currentTarget as HTMLTextAreaElement).value;
+                    if (val.trim()) handleLoadJson(val);
+                  }
+                }}
+              />
+              <div className="flex justify-between items-center text-[6px] font-mono text-neutral-500">
+                <span>Press Ctrl+Enter to load sequence</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById('raw-json-textarea') as HTMLTextAreaElement;
+                    if (el && el.value.trim()) handleLoadJson(el.value);
+                  }}
+                  className="px-2 py-0.5 bg-purple-900/25 hover:bg-purple-900/40 border border-purple-500/35 rounded text-purple-300 hover:text-white font-bold transition-all cursor-pointer"
+                >
+                  LOAD RAW DATA
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          {/* Main Monitor Screen */}
+          <div className="md:col-span-7 space-y-2">
+            {/* Viewport Wrapper */}
+            <div className="relative aspect-video bg-[#050607] border border-purple-500/25 rounded-md overflow-hidden flex flex-col justify-between shadow-inner">
+              {/* Scanlines & Glares */}
+              <div className="absolute inset-0 bg-scanlines pointer-events-none opacity-20" />
+              <div className="absolute inset-0 bg-gradient-to-t from-purple-500/5 via-transparent to-transparent pointer-events-none" />
+
+              {/* Top Bar inside Viewport */}
+              <div className="p-1 px-2 bg-[#090B0D]/90 border-b border-purple-500/10 flex justify-between items-center text-[7px] font-mono z-10">
+                <span className="text-purple-400 flex items-center gap-1">
+                  <Radio className="w-2.5 h-2.5 text-purple-400 animate-pulse" />
+                  LIVE MPEG FEED {beCovalentMode && selectedMatrixView !== 'all' && `• [${selectedMatrixView.toUpperCase()} MATRIX]`}
+                </span>
+                <span className="text-neutral-500">
+                  {currentFrame + 1} / {totalFrames} FRM
+                </span>
+              </div>
+
+              {/* Matrix of Matrices Navigation Tabs */}
+              {beCovalentMode && hasStream && !isEncoding && (
+                <div className="mx-2 mt-1.5 px-1 py-0.5 bg-black/60 border border-purple-500/10 rounded flex justify-around gap-0.5 z-20">
+                  <button
+                    onClick={() => setSelectedMatrixView('all')}
+                    className={`px-1 py-0.5 text-[6px] font-mono rounded cursor-pointer transition-all ${
+                      selectedMatrixView === 'all' 
+                        ? 'bg-pink-500/15 text-pink-300 border border-pink-500/35 font-bold shadow-[0_0_8px_rgba(236,72,153,0.15)]' 
+                        : 'text-neutral-500 hover:text-neutral-300 border border-transparent'
+                    }`}
+                  >
+                    [⊞] ALL
+                  </button>
+                  <button
+                    onClick={() => setSelectedMatrixView('art')}
+                    className={`px-1 py-0.5 text-[6px] font-mono rounded cursor-pointer transition-all ${
+                      selectedMatrixView === 'art' 
+                        ? 'bg-purple-500/15 text-purple-300 border border-purple-500/35 font-bold shadow-[0_0_8px_rgba(168,85,247,0.15)]' 
+                        : 'text-neutral-500 hover:text-neutral-300 border border-transparent'
+                    }`}
+                  >
+                    [0,0] ART
+                  </button>
+                  <button
+                    onClick={() => setSelectedMatrixView('music')}
+                    className={`px-1 py-0.5 text-[6px] font-mono rounded cursor-pointer transition-all ${
+                      selectedMatrixView === 'music' 
+                        ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 font-bold shadow-[0_0_8px_rgba(6,182,212,0.15)]' 
+                        : 'text-neutral-500 hover:text-neutral-300 border border-transparent'
+                    }`}
+                  >
+                    [0,1] MUSIC
+                  </button>
+                  <button
+                    onClick={() => setSelectedMatrixView('solution')}
+                    className={`px-1 py-0.5 text-[6px] font-mono rounded cursor-pointer transition-all ${
+                      selectedMatrixView === 'solution' 
+                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-bold shadow-[0_0_8px_rgba(16,185,129,0.15)]' 
+                        : 'text-neutral-500 hover:text-neutral-300 border border-transparent'
+                    }`}
+                  >
+                    [1,0] SOLVER
+                  </button>
+                  <button
+                    onClick={() => setSelectedMatrixView('congruence')}
+                    className={`px-1 py-0.5 text-[6px] font-mono rounded cursor-pointer transition-all ${
+                      selectedMatrixView === 'congruence' 
+                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/35 font-bold shadow-[0_0_8px_rgba(245,158,11,0.15)]' 
+                        : 'text-neutral-500 hover:text-neutral-300 border border-transparent'
+                    }`}
+                  >
+                    [1,1] CONGRUENCE
+                  </button>
+                </div>
+              )}
+
+              {/* Macroblock Visualizer Stage */}
+              <div className="flex-1 flex items-center justify-center p-2 relative">
+                {isEncoding ? (
+                  <div className="text-center space-y-2 z-10">
+                    <RefreshCw className="w-6 h-6 text-purple-400 animate-spin mx-auto" />
+                    <p className="text-[7.5px] font-mono text-purple-300 tracking-widest uppercase">
+                      {encodeProgress}% - {encodeStep}
+                    </p>
+                    <div className="w-32 h-1 bg-[#1A1D20] rounded-full mx-auto overflow-hidden border border-purple-500/20">
+                      <div 
+                        className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-100" 
+                        style={{ width: `${encodeProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : !hasStream ? (
+                  <div className="text-center space-y-1.5 z-10 p-4">
+                    <p className="text-[8px] font-mono text-[#E07A5F] tracking-widest uppercase">
+                      STREAM ENGINE COLD
+                    </p>
+                    <button
+                      onClick={startEncoding}
+                      className="py-1 px-3 bg-purple-600/25 hover:bg-purple-600/40 text-purple-300 hover:text-white border border-purple-500/40 hover:border-purple-500 rounded text-[8px] font-bold tracking-widest uppercase cursor-pointer transition-all flex items-center gap-1 mx-auto"
+                    >
+                      <Zap className="w-2.5 h-2.5" />
+                      <span>Synthesize MPEG Stream</span>
+                    </button>
+                    <p className="text-[6.5px] text-neutral-500 italic max-w-[180px] mx-auto leading-relaxed">
+                      Maps physical lattice coordinates to dual-vector macroblock values.
+                    </p>
+                  </div>
+                ) : (
+                  /* Live Macroblock Playback */
+                  <div 
+                    id="mpeg-macroblock-display"
+                    className="grid gap-[0.5px] bg-[#000] border border-purple-950 p-[1px] rounded shadow-[0_0_15px_rgba(168,85,247,0.1)] w-full aspect-square max-w-[280px]"
+                    style={{
+                      gridTemplateColumns: `repeat(${!beCovalentMode ? 8 : (selectedMatrixView === 'all' ? 24 : 12)}, minmax(0, 1fr))`
+                    }}
+                  >
+                    {visibleMacroblocks.map((mb) => (
+                      <div
+                        key={mb.id}
+                        className="relative flex items-center justify-center font-bold transition-all duration-100 rounded-[0.5px] overflow-hidden"
+                        style={{
+                          backgroundColor: mb.active ? `${mb.color}25` : '#050608',
+                          border: mb.active ? `1px solid ${mb.color}40` : '1px solid rgba(168,85,247,0.02)',
+                          borderRight: (beCovalentMode && selectedMatrixView === 'all' && (mb.id % 24) === 11) 
+                            ? '1.5px solid rgba(236, 72, 153, 0.45)' 
+                            : undefined,
+                          borderBottom: (beCovalentMode && selectedMatrixView === 'all' && Math.floor(mb.id / 24) === 11) 
+                            ? '1.5px solid rgba(236, 72, 153, 0.45)' 
+                            : undefined,
+                        }}
+                      >
+                        {/* Motion Vector Arrows / Sparkles */}
+                        <span 
+                          className={`${beCovalentMode ? (selectedMatrixView === 'all' ? 'text-[4px]' : 'text-[7.5px]') : 'text-[6.5px]'} font-mono select-none`} 
+                          style={{ color: mb.active ? mb.color : '#2A1F2D' }}
+                        >
+                          {mb.active ? mb.vector : '•'}
+                        </span>
+                        
+                        {/* Dynamic glimmers on active macroblocks */}
+                        {mb.active && (
+                          <div className="absolute inset-0 bg-white/5 animate-pulse pointer-events-none" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Glitch Overlay Effect */}
+                {glitchMode && isPlaying && (
+                  <div className="absolute inset-0 bg-red-500/5 mix-blend-color-dodge pointer-events-none flex flex-col justify-around text-red-500 font-mono text-[6px] select-none p-1 leading-none opacity-60">
+                    <div>[CORRUPTION DETECTED IN GOP SLICE]</div>
+                    <div className="text-right">QP THRESHOLD EXCEEDED • BITSTREAM JITTER</div>
+                    <div>0x000001B6 MACROBLOCK HEADER SYNC FAULT</div>
+                  </div>
+                )}
+              </div>
+
+              {/* Viewport Overlay Bottom HUD */}
+              <div className="p-1 px-2 bg-[#090B0D]/90 border-t border-purple-500/10 flex flex-col gap-1 z-10">
+                <div className="flex justify-between items-center text-[6.5px] font-mono text-[#888]">
+                  <div className="flex gap-2">
+                    <span>FRAME TYPE: <strong className={currentFrameType === 'I' ? 'text-amber-400' : currentFrameType === 'P' ? 'text-green-400' : 'text-pink-400'}>{currentFrameType}</strong></span>
+                    <span>BITRATE: <strong className="text-purple-400">{bitrate} kbps</strong></span>
+                  </div>
+                  <span>CONGRUENCE FACTOR: <strong className="text-white">{bFrameTruthFactor}%</strong></span>
+                </div>
+                {beCovalentMode && (
+                  <div className="text-[6px] font-mono text-center border-t border-purple-500/5 pt-0.5 flex justify-between text-pink-400/80">
+                    <span>OBSERVATION FIELD: </span>
+                    <span className="text-white font-semibold">
+                      {selectedMatrixView === 'all' && "META-MATRIX: [0,0] ART • [0,1] MUSIC • [1,0] SOLVER • [1,1] CONGRUENCE"}
+                      {selectedMatrixView === 'art' && "ART FIELD: (*self->observe(&self.project()) === *self.congruence())"}
+                      {selectedMatrixView === 'music' && "MUSIC FIELD: REAL-TIME SPECTRAL DENSITY SYNC"}
+                      {selectedMatrixView === 'solution' && "SOLVER FIELD: MPEG GOP COMPRESSION MATRIX"}
+                      {selectedMatrixView === 'congruence' && "CONGRUENCE FIELD: Si <-> C 1===1 DIRECT LATTICE RESONANCE"}
+                    </span>
+                    <span>ACTIVE</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Retro Player Controls */}
+            {hasStream && (
+              <div className="flex items-center gap-1.5 bg-[#090B0D] border border-purple-500/15 p-1 px-2 rounded-md">
+                <div className="flex gap-1">
+                  {!isPlaying ? (
+                    <button
+                      onClick={startPlayback}
+                      className="p-1 bg-purple-500/10 hover:bg-purple-500/25 border border-purple-500/35 hover:border-purple-500 text-purple-400 hover:text-white rounded transition-all cursor-pointer"
+                      title="Play MPEG Stream"
+                    >
+                      <Play className="w-3 h-3 fill-purple-400/20" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={pausePlayback}
+                      className="p-1 bg-amber-500/10 hover:bg-amber-500/25 border border-amber-500/35 hover:border-amber-500 text-amber-400 hover:text-white rounded transition-all cursor-pointer"
+                      title="Pause"
+                    >
+                      <Pause className="w-3 h-3 fill-amber-400/20" />
+                    </button>
+                  )}
+                  <button
+                    onClick={stopPlayback}
+                    className="p-1 bg-[#141618] hover:bg-[#1C1E22] border border-[#2A2D30] text-neutral-400 hover:text-white rounded transition-all cursor-pointer text-[7.5px] font-mono font-bold uppercase px-1.5"
+                    title="Rewind"
+                  >
+                    RESET
+                  </button>
+                </div>
+
+                {/* Progress bar timeline */}
+                <div className="flex-1 h-1.5 bg-[#141618] border border-purple-950/40 rounded-full relative overflow-hidden flex items-center">
+                  <div 
+                    className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-100" 
+                    style={{ width: `${streamProgress}%` }}
+                  />
+                </div>
+
+                <div className="text-[7.5px] font-mono text-[#888]">
+                  {Math.floor((streamProgress / 100) * totalDuration / 1000)}s / {Math.floor(totalDuration / 1000)}s
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Codec Parameters & B-Frame Metrics */}
+          <div className="md:col-span-5 space-y-2 flex flex-col justify-between">
+            {/* GOP Structure Configuration Panel */}
+            <div className="bg-[#0C0D0E] border border-purple-500/10 rounded-md p-2 space-y-2">
+              <div className="flex items-center justify-between text-[7.5px] font-mono font-bold text-purple-400 uppercase border-b border-purple-500/10 pb-1">
+                <span>Codec Parameters</span>
+                <Sliders className="w-2.5 h-2.5" />
+              </div>
+
+              {/* GOP length */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[7px] font-mono text-neutral-400">
+                  <span>GOP size (N)</span>
+                  <span className="text-purple-300 font-bold">{gopSize} frames</span>
+                </div>
+                <input
+                  type="range"
+                  min="4"
+                  max="24"
+                  step="2"
+                  value={gopSize}
+                  onChange={(e) => {
+                    setGopSize(Number(e.target.value));
+                    setHasStream(false);
+                  }}
+                  disabled={isEncoding || isPlaying}
+                  className="w-full accent-purple-500 h-1 bg-[#1A1D20] rounded-sm appearance-none cursor-pointer"
+                />
+              </div>
+
+              {/* B-Frame density */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[7px] font-mono text-neutral-400">
+                  <span>B-Frames (M-1)</span>
+                  <span className="text-purple-300 font-bold">{bFrameCount} consecutive</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="3"
+                  step="1"
+                  value={bFrameCount}
+                  onChange={(e) => {
+                    setBFrameCount(Number(e.target.value));
+                    setHasStream(false);
+                  }}
+                  disabled={isEncoding || isPlaying}
+                  className="w-full accent-purple-500 h-1 bg-[#1A1D20] rounded-sm appearance-none cursor-pointer"
+                />
+              </div>
+
+              {/* Be <> Covalent Mode toggle */}
+              <button
+                onClick={() => {
+                  const nextState = !beCovalentMode;
+                  setBeCovalentMode(nextState);
+                  if (nextState) {
+                    onAddLog("[Be <>] Interconnected MPEG streams initialized. Interweaving high-dimensional 0xŚW matrices...", "special");
+                  } else {
+                    onAddLog("[Be <>] Switched to standard MPEG stream matrices.", "system");
+                  }
+                }}
+                className={`w-full py-1 text-[7.5px] font-mono border rounded flex items-center justify-center gap-1 uppercase transition-all cursor-pointer font-bold ${
+                  beCovalentMode 
+                    ? 'bg-pink-600/20 text-pink-400 border-pink-500/50'
+                    : 'bg-[#141618] text-[#888] border-[#2A2D30] hover:text-[#CCC]'
+                }`}
+              >
+                <Sparkles className="w-3 h-3 text-pink-400" />
+                <span>{beCovalentMode ? 'Be <> COVALENT MODE: ON' : 'ACTIVATE Be <> COVALENT MODE'}</span>
+              </button>
+
+              {/* Glitch & Noise switch */}
+              <button
+                onClick={() => setGlitchMode(prev => !prev)}
+                className={`w-full py-1 text-[7.5px] font-mono border rounded flex items-center justify-center gap-1 uppercase transition-all cursor-pointer font-bold ${
+                  glitchMode 
+                    ? 'bg-red-600/20 text-red-400 border-red-500/50 animate-pulse'
+                    : 'bg-[#141618] text-[#888] border-[#2A2D30] hover:text-[#CCC]'
+                }`}
+              >
+                <Activity className="w-3 h-3" />
+                <span>{glitchMode ? 'DISABLE CORRUPTION' : 'INJECT STREAM CORRUPTION'}</span>
+              </button>
+            </div>
+
+            {/* MP3 Sync Player panel */}
+            <div className="bg-[#0A0D10] border border-purple-500/10 rounded-md p-2 space-y-1.5">
+              <div className="flex items-center justify-between text-[7.5px] font-mono font-bold text-pink-400 uppercase border-b border-purple-500/10 pb-1">
+                <span>MP3 Audio Sync</span>
+                <Music className="w-2.5 h-2.5" />
+              </div>
+              <div className="flex flex-col gap-1">
+                {importedMp3Name ? (
+                  <div className="text-[7px] font-mono text-purple-300 truncate">
+                    CONNECTED: {importedMp3Name}
+                  </div>
+                ) : (
+                  <div className="text-[6.5px] font-mono text-neutral-500">
+                    No MP3 loaded. Feed is silent.
+                  </div>
+                )}
+                <div className="flex gap-1.5 items-center">
+                  <label className="flex-1 py-0.5 px-2 bg-pink-500/10 hover:bg-pink-500/25 border border-pink-500/35 hover:border-pink-500 text-pink-400 hover:text-white rounded text-[7px] font-mono font-bold uppercase transition-all cursor-pointer text-center">
+                    <span>LOAD MP3 FEED</span>
+                    <input
+                      type="file"
+                      accept="audio/mp3, audio/*"
+                      onChange={handleImportMp3}
+                      className="hidden"
+                    />
+                  </label>
+                  {importedMp3Name && (
+                    <button
+                      onClick={() => {
+                        setImportedMp3Name('');
+                        stopMp3();
+                        mp3BufferRef.current = null;
+                        onAddLog("[MPEG CODEC MP3] Cleared connected audio track.", "info");
+                      }}
+                      className="px-1.5 py-0.5 bg-red-950/20 hover:bg-red-950/45 border border-red-950 text-red-400 rounded text-[7px] font-mono uppercase cursor-pointer"
+                    >
+                      CLEAR
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {importedMp3Name && (
+                <div className="flex items-center gap-1.5 pt-1">
+                  <Volume2 className="w-2.5 h-2.5 text-neutral-500" />
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={mp3Volume}
+                    onChange={(e) => setMp3Volume(Number(e.target.value))}
+                    className="flex-1 accent-pink-500 h-1 bg-[#1A1D20] rounded appearance-none cursor-pointer"
+                  />
+                  <span className="text-[6.5px] font-mono text-neutral-400 w-4 text-right">
+                    {Math.round(mp3Volume * 100)}%
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* B-Frame Truth Metric Box */}
+            <div className="bg-[#100D12] border border-purple-500/15 rounded-md p-2 space-y-1">
+              <div className="flex items-center gap-1.5 text-[8px] font-mono text-pink-400 font-extrabold uppercase tracking-wide">
+                <Flame className="w-3 h-3 text-pink-400 animate-pulse" />
+                <span>B-Frames Verification Log</span>
+              </div>
+              <p className="text-[6.5px] text-[#888] leading-tight">
+                Unlike simple keyframes (I) or prediction registers (P), bidirectional frames (B) interpolate past & future lattice state vectors. 
+                <strong className="text-pink-300"> B-frames reveal raw temporal integrity.</strong>
+              </p>
+              <div className="grid grid-cols-2 gap-1 text-[6.5px] font-mono border border-purple-950/40 bg-black/40 p-1 rounded">
+                <div className="flex flex-col">
+                  <span className="text-neutral-500">QUANTIZATION (QP):</span>
+                  <span className="text-[#00FF41] font-bold">{quantizer} QP</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-neutral-500">BITSTREAM LATCH:</span>
+                  <span className="text-[#00F0FF] font-bold">100% SECURE</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-neutral-500">TRUTH COEFFICIENT:</span>
+                  <span className="text-pink-400 font-bold">{bFrameTruthFactor}% integrity</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-neutral-500">GOP FORMULA:</span>
+                  <span className="text-amber-400 font-bold">N={gopSize} / M={bFrameCount + 1}</span>
+                </div>
+              </div>
+            </div>
+ 
+            {/* Stream Package Export */}
+            <div className="space-y-1.5">
+              <button
+                onClick={exportMpegStream}
+                disabled={!hasStream || isEncoding || isPlaying}
+                className="w-full py-1 bg-purple-500/10 hover:bg-purple-500/25 text-purple-300 hover:text-white border border-purple-500/35 hover:border-purple-500 rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1 uppercase disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <Download className="w-3 h-3" />
+                <span>Export MPEG Stream Package</span>
+              </button>
+
+              <button
+                onClick={exportMpegBinaryStream}
+                disabled={!hasStream || isEncoding || isPlaying}
+                className="w-full py-1 bg-pink-500/10 hover:bg-pink-500/25 text-pink-300 hover:text-white border border-pink-500/35 hover:border-pink-500 rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1 uppercase disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(236,72,153,0.05)]"
+              >
+                <Film className="w-3 h-3 text-pink-400" />
+                <span>Export Binary MPG Video Stream</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
