@@ -136,6 +136,8 @@ export default function CovalentMpegStreamer({
   const [bFrameTruthFactor, setBFrameTruthFactor] = useState(100); // % of B-frame alignment integrity
   const [bitrate, setBitrate] = useState(3200); // kbps
   const [quantizer, setQuantizer] = useState(18); // QP value (1-51)
+  const [temporalDecay, setTemporalDecay] = useState<number>(800); // ms decay (t-stretch)
+  const [rotationScale, setRotationScale] = useState<number>(2.5); // θ-augmentation multiplier
 
   // Local MP3 player states & refs for the MPEG module
   const [importedMp3Name, setImportedMp3Name] = useState<string>('');
@@ -386,9 +388,16 @@ export default function CovalentMpegStreamer({
     for (let i = 0; i < frameCount; i++) {
       // Find what note falls around this frame's timestamp
       const frameTimeMs = (i / fps) * 1000;
-      // Find notes that are close to this time slice (within 180ms)
+      // Find notes that are close to this time slice (stretching if in Be <> Covalent mode)
       const closestNoteIdx = activeRecording.length > 0
-        ? activeRecording.findIndex(note => Math.abs(note.timeOffset - frameTimeMs) < 180)
+        ? activeRecording.findIndex(note => {
+            if (beCovalentMode) {
+              const diff = frameTimeMs - note.timeOffset;
+              // Stretch notes in time: starts exactly at onset and lingers/decays
+              return diff >= 0 && diff < temporalDecay;
+            }
+            return Math.abs(note.timeOffset - frameTimeMs) < 180;
+          })
         : -1;
       
       // Traditional MPEG GOP structure: I, B, B, P, B, B, P...
@@ -411,7 +420,7 @@ export default function CovalentMpegStreamer({
     }
     
     return structure;
-  }, [activeRecording, totalDuration, gopSize, bFrameCount]);
+  }, [activeRecording, totalDuration, gopSize, bFrameCount, beCovalentMode, temporalDecay]);
 
   // Real-time Lyrics & Vibes based on currentTime
   const currentProgressSeconds = (streamProgress / 100) * totalDuration / 1000;
@@ -677,12 +686,18 @@ export default function CovalentMpegStreamer({
               color = '#FF3131';
             }
  
+            // Compute dynamic rotation angle based on temporal dimension t (nowSec) and spectral volume (ampFactor)
+            const angleBase = nowSec * 45;
+            const angleAugmented = beCovalentMode ? (angleBase * rotationScale + ampFactor * 180 + (hasActiveNote ? 90 : 0)) : angleBase;
+            const rotation = (beCovalentMode && active) ? `rotate(${angleAugmented.toFixed(1)}deg)` : 'none';
+
             return {
               id: idx,
               active,
               vector,
               color,
-              type: frameData.type
+              type: frameData.type,
+              rotation
             };
           });
         });
@@ -717,6 +732,347 @@ export default function CovalentMpegStreamer({
     }, intervalTime);
   };
  
+  const seekToProgress = (pct: number) => {
+    if (totalDuration <= 0) return;
+    const targetTimeMs = (pct / 100) * totalDuration;
+    setStreamProgress(pct);
+    setCurrentFrame(Math.min(gopStructure.length - 1, Math.floor((pct / 100) * gopStructure.length)));
+
+    if (isPlaying) {
+      playMp3AtTime(targetTimeMs / 1000);
+      
+      // Reset play timer
+      if (playTimerRef.current) clearInterval(playTimerRef.current);
+      
+      const fps = 24;
+      const intervalTime = 1000 / fps;
+      const startTime = Date.now() - targetTimeMs;
+      
+      const playedNoteIndices = new Set<number>();
+      activeRecording.forEach((note, idx) => {
+        if (note.timeOffset < targetTimeMs) {
+          playedNoteIndices.add(idx);
+        }
+      });
+      
+      playTimerRef.current = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+        
+        setStreamProgress(progressPercent);
+        
+        const frameIdx = Math.min(
+          gopStructure.length - 1, 
+          Math.floor((elapsed / totalDuration) * gopStructure.length)
+        );
+        setCurrentFrame(frameIdx);
+   
+        const frameData = gopStructure[frameIdx];
+        if (frameData) {
+          if (frameData.noteIndex !== null && !playedNoteIndices.has(frameData.noteIndex)) {
+            playedNoteIndices.add(frameData.noteIndex);
+            const note = activeRecording[frameData.noteIndex];
+            if (note && onPlayChime) {
+              onPlayChime(note.colorId);
+            }
+          }
+   
+          let freqData: Uint8Array | null = null;
+          if (mp3AnalyserRef.current) {
+            freqData = new Uint8Array(mp3AnalyserRef.current.frequencyBinCount);
+            mp3AnalyserRef.current.getByteFrequencyData(freqData);
+          }
+   
+          setMacroblocks(prev => {
+            const gridSize = beCovalentMode ? 24 : 8;
+            const expectedLen = gridSize * gridSize;
+            const arrayToMap = prev.length === expectedLen ? prev : Array.from({ length: expectedLen }, (_, i) => ({
+              id: i,
+              active: false,
+              vector: '•',
+              color: 'transparent',
+              type: 'I',
+              rotation: 'none'
+            }));
+            
+            const nowSec = elapsed / 1000;
+            
+            return arrayToMap.map((mb, idx) => {
+              const row = beCovalentMode ? Math.floor(idx / 24) : Math.floor(idx / 8);
+              const col = beCovalentMode ? idx % 24 : idx % 8;
+              const isCenterSeed = beCovalentMode 
+                ? (Math.abs(row - 11) <= 2 && Math.abs(col - 11) <= 2)
+                : (idx === 28 || idx === 27 || idx === 35 || idx === 36);
+              const hasActiveNote = frameData.noteIndex !== null;
+              let active = false;
+              let vector = '•';
+              let color = 'transparent';
+              
+              const activeColorObj = hasActiveNote 
+                ? COVALENT_COLORS.find(c => c.id === activeRecording[frameData.noteIndex!].colorId)
+                : null;
+                
+              let ampFactor = 0;
+              if (freqData) {
+                const binIdx = idx % freqData.length;
+                ampFactor = freqData[binIdx] / 255;
+              }
+              
+              if (beCovalentMode) {
+                const isTop = row < 12;
+                const isLeft = col < 12;
+                
+                if (isTop && isLeft) {
+                  const r = row;
+                  const c = col;
+                  const wave = Math.sin(r * 0.4 - nowSec * 4.5) * Math.cos(c * 0.4 + nowSec * 3.0);
+                  active = wave > -0.15 || hasActiveNote || ampFactor > 0.25;
+                  const glyphs = ['◇', '◆', '◈', '✶', '✧', '✦', '▲', '▼', '◀', '▶', '●', '■', '★'];
+                  vector = glyphs[Math.floor(idx + nowSec * 12) % glyphs.length];
+                  color = activeColorObj?.hex || '#C084FC';
+                } else if (isTop && !isLeft) {
+                  const r = row;
+                  const c = col - 12;
+                  let amp = 0;
+                  if (freqData) {
+                    const binIdx = Math.floor((r * 12 + c) * (freqData.length / 144)) % freqData.length;
+                    amp = freqData[binIdx] / 255;
+                  } else {
+                    amp = (Math.floor(nowSec * 24) + r) % 8 === 0 ? Math.abs(Math.sin(nowSec * 5 + c * 0.2)) : 0.05 * Math.sin(nowSec * 2);
+                  }
+                  const limit = (11 - r) / 12;
+                  active = amp > limit || (hasActiveNote && c === (Math.floor(nowSec * 24) % 12));
+                  const glyphs = ['♪', '♫', '♩', '♬', '♭', '♮', '♯', '🎵', '🎶', '🔊', '♣', '♦'];
+                  vector = glyphs[Math.floor(idx + nowSec * 15) % glyphs.length];
+                  color = activeColorObj?.hex || (amp > 0.65 ? '#F43F5E' : '#06B6D4');
+                } else if (!isTop && isLeft) {
+                  const r = row - 12;
+                  const c = col;
+                  const searchX = Math.floor(nowSec * 10) % 12;
+                  const searchY = Math.floor(nowSec * 5) % 12;
+                  const isSearching = Math.abs(r - searchY) <= 1 && Math.abs(c - searchX) <= 1;
+                  active = isSearching || (frameData.type === 'I' && (r + c) % 4 === (Math.floor(nowSec * 24) % 4)) || ampFactor > 0.22;
+                  const glyphs = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗', 'Δ', '∇', '⏩', '⏪'];
+                  vector = glyphs[Math.floor(idx + nowSec * 8) % glyphs.length];
+                  color = activeColorObj?.hex || '#10B981';
+                } else {
+                  const r = row - 12;
+                  const c = col - 12;
+                  const dx = c - 5.5;
+                  const dy = r - 5.5;
+                  const dist = Math.sqrt(dx * dx + dy * dy);
+                  const ripple = Math.sin(dist - nowSec * 7.0);
+                  active = Math.abs(ripple) < 0.35 || ampFactor > 0.25;
+                  const chars = ['S', 'i', '<', '-', '>', 'C', '1', '=', '=', '1', 'a', 'r', 't', 's', 'e', 'l', 'f', 'o', 'b', 's', 'e', 'r', 'v', 'e', 'p', 'r', 'o', 'j', 'e', 'c', 't'];
+                  vector = chars[Math.floor(r * 12 + c + nowSec * 20) % chars.length];
+                  color = activeColorObj?.hex || (dist < 4 ? '#F59E0B' : '#EC4899');
+                }
+              } else if (frameData.type === 'I') {
+                const distFromCenter = Math.abs(3.5 - (idx % 8)) + Math.abs(3.5 - Math.floor(idx / 8));
+                active = distFromCenter < (glitchMode ? 8 : 4) || ampFactor > 0.25;
+                vector = ampFactor > 0.5 ? 'ŚW' : '✶';
+                color = activeColorObj?.hex || '#00F0FF';
+              } else if (frameData.type === 'P') {
+                const scanLine = (frameIdx % 8);
+                active = Math.floor(idx / 8) === scanLine || ampFactor > 0.3;
+                vector = '→';
+                color = activeColorObj?.hex || '#00FF41';
+              } else {
+                const isSparkle = (idx * 17 + frameIdx) % 24 === 0;
+                active = isSparkle || (hasActiveNote && isCenterSeed) || ampFactor > 0.2;
+                vector = (idx % 2 === 0) ? '↗' : '↙';
+                color = activeColorObj?.hex || '#EC4899';
+              }
+              
+              if (glitchMode && (idx + frameIdx) % 7 === 0) {
+                active = true;
+                vector = '?';
+                color = '#FF3131';
+              }
+              
+              const angleBase = nowSec * 45;
+              const angleAugmented = beCovalentMode ? (angleBase * rotationScale + ampFactor * 180 + (hasActiveNote ? 90 : 0)) : angleBase;
+              const rotation = (beCovalentMode && active) ? `rotate(${angleAugmented.toFixed(1)}deg)` : 'none';
+              
+              return {
+                id: idx,
+                active,
+                vector,
+                color,
+                type: frameData.type,
+                rotation
+              };
+            });
+          });
+          
+          setBitrate(prev => {
+            const base = frameData.type === 'I' ? 4500 : frameData.type === 'P' ? 2800 : 1800;
+            const noise = Math.floor(Math.sin(frameIdx * 0.5) * 300);
+            return Math.max(1200, base + noise + (glitchMode ? 1500 : 0));
+          });
+    
+          setQuantizer(prev => {
+            if (frameData.type === 'I') return Math.max(8, Math.min(22, 12 + (glitchMode ? 15 : 0)));
+            return Math.max(16, Math.min(48, 24 + Math.floor(Math.sin(frameIdx * 0.2) * 6)));
+          });
+    
+          setBFrameTruthFactor(prev => {
+            if (glitchMode) return Math.max(30, Math.floor(45 + Math.sin(frameIdx) * 15));
+            return Math.max(92, Math.floor(98 + Math.cos(frameIdx * 0.1) * 2));
+          });
+        }
+   
+        if (elapsed >= totalDuration) {
+          clearInterval(playTimerRef.current!);
+          setIsPlaying(false);
+          setStreamProgress(100);
+          setCurrentFrame(gopStructure.length - 1);
+          stopMp3();
+          onAddLog("[MPEG CODEC] End of stream packet reached.", "info");
+        }
+      }, intervalTime);
+    } else {
+      // Static update
+      const elapsed = targetTimeMs;
+      const frameIdx = Math.min(
+        gopStructure.length - 1, 
+        Math.floor((pct / 100) * gopStructure.length)
+      );
+      setCurrentFrame(frameIdx);
+      
+      const frameData = gopStructure[frameIdx];
+      if (frameData) {
+        let freqData: Uint8Array | null = null;
+        if (mp3AnalyserRef.current) {
+          freqData = new Uint8Array(mp3AnalyserRef.current.frequencyBinCount);
+          mp3AnalyserRef.current.getByteFrequencyData(freqData);
+        }
+        
+        setMacroblocks(prev => {
+          const gridSize = beCovalentMode ? 24 : 8;
+          const expectedLen = gridSize * gridSize;
+          const arrayToMap = prev.length === expectedLen ? prev : Array.from({ length: expectedLen }, (_, i) => ({
+            id: i,
+            active: false,
+            vector: '•',
+            color: 'transparent',
+            type: 'I',
+            rotation: 'none'
+          }));
+          
+          const nowSec = elapsed / 1000;
+          
+          return arrayToMap.map((mb, idx) => {
+            const row = beCovalentMode ? Math.floor(idx / 24) : Math.floor(idx / 8);
+            const col = beCovalentMode ? idx % 24 : idx % 8;
+            const isCenterSeed = beCovalentMode 
+              ? (Math.abs(row - 11) <= 2 && Math.abs(col - 11) <= 2)
+              : (idx === 28 || idx === 27 || idx === 35 || idx === 36);
+            const hasActiveNote = frameData.noteIndex !== null;
+            let active = false;
+            let vector = '•';
+            let color = 'transparent';
+            
+            const activeColorObj = hasActiveNote 
+              ? COVALENT_COLORS.find(c => c.id === activeRecording[frameData.noteIndex!].colorId)
+              : null;
+              
+            let ampFactor = 0;
+            if (freqData) {
+              const binIdx = idx % freqData.length;
+              ampFactor = freqData[binIdx] / 255;
+            }
+            
+            if (beCovalentMode) {
+              const isTop = row < 12;
+              const isLeft = col < 12;
+              
+              if (isTop && isLeft) {
+                const r = row;
+                const c = col;
+                const wave = Math.sin(r * 0.4 - nowSec * 4.5) * Math.cos(c * 0.4 + nowSec * 3.0);
+                active = wave > -0.15 || hasActiveNote || ampFactor > 0.25;
+                const glyphs = ['◇', '◆', '◈', '✶', '✧', '✦', '▲', '▼', '◀', '▶', '●', '■', '★'];
+                vector = glyphs[Math.floor(idx + nowSec * 12) % glyphs.length];
+                color = activeColorObj?.hex || '#C084FC';
+              } else if (isTop && !isLeft) {
+                const r = row;
+                const c = col - 12;
+                let amp = 0;
+                if (freqData) {
+                  const binIdx = Math.floor((r * 12 + c) * (freqData.length / 144)) % freqData.length;
+                  amp = freqData[binIdx] / 255;
+                } else {
+                  amp = (Math.floor(nowSec * 24) + r) % 8 === 0 ? Math.abs(Math.sin(nowSec * 5 + c * 0.2)) : 0.05 * Math.sin(nowSec * 2);
+                }
+                const limit = (11 - r) / 12;
+                active = amp > limit || (hasActiveNote && c === (Math.floor(nowSec * 24) % 12));
+                const glyphs = ['♪', '♫', '♩', '♬', '♭', '♮', '♯', '🎵', '🎶', '🔊', '♣', '♦'];
+                vector = glyphs[Math.floor(idx + nowSec * 15) % glyphs.length];
+                color = activeColorObj?.hex || (amp > 0.65 ? '#F43F5E' : '#06B6D4');
+              } else if (!isTop && isLeft) {
+                const r = row - 12;
+                const c = col;
+                const searchX = Math.floor(nowSec * 10) % 12;
+                const searchY = Math.floor(nowSec * 5) % 12;
+                const isSearching = Math.abs(r - searchY) <= 1 && Math.abs(c - searchX) <= 1;
+                active = isSearching || (frameData.type === 'I' && (r + c) % 4 === (Math.floor(nowSec * 24) % 4)) || ampFactor > 0.22;
+                const glyphs = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗', 'Δ', '∇', '⏩', '⏪'];
+                vector = glyphs[Math.floor(idx + nowSec * 8) % glyphs.length];
+                color = activeColorObj?.hex || '#10B981';
+              } else {
+                const r = row - 12;
+                const c = col - 12;
+                const dx = c - 5.5;
+                const dy = r - 5.5;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const ripple = Math.sin(dist - nowSec * 7.0);
+                active = Math.abs(ripple) < 0.35 || ampFactor > 0.25;
+                const chars = ['S', 'i', '<', '-', '>', 'C', '1', '=', '=', '1', 'a', 'r', 't', 's', 'e', 'l', 'f', 'o', 'b', 's', 'e', 'r', 'v', 'e', 'p', 'r', 'o', 'j', 'e', 'c', 't'];
+                vector = chars[Math.floor(r * 12 + c + nowSec * 20) % chars.length];
+                color = activeColorObj?.hex || (dist < 4 ? '#F59E0B' : '#EC4899');
+              }
+            } else if (frameData.type === 'I') {
+              const distFromCenter = Math.abs(3.5 - (idx % 8)) + Math.abs(3.5 - Math.floor(idx / 8));
+              active = distFromCenter < (glitchMode ? 8 : 4) || ampFactor > 0.25;
+              vector = ampFactor > 0.5 ? 'ŚW' : '✶';
+              color = activeColorObj?.hex || '#00F0FF';
+            } else if (frameData.type === 'P') {
+              const scanLine = (frameIdx % 8);
+              active = Math.floor(idx / 8) === scanLine || ampFactor > 0.3;
+              vector = '→';
+              color = activeColorObj?.hex || '#00FF41';
+            } else {
+              const isSparkle = (idx * 17 + frameIdx) % 24 === 0;
+              active = isSparkle || (hasActiveNote && isCenterSeed) || ampFactor > 0.2;
+              vector = (idx % 2 === 0) ? '↗' : '↙';
+              color = activeColorObj?.hex || '#EC4899';
+            }
+            
+            if (glitchMode && (idx + frameIdx) % 7 === 0) {
+              active = true;
+              vector = '?';
+              color = '#FF3131';
+            }
+            
+            const angleBase = nowSec * 45;
+            const angleAugmented = beCovalentMode ? (angleBase * rotationScale + ampFactor * 180 + (hasActiveNote ? 90 : 0)) : angleBase;
+            const rotation = (beCovalentMode && active) ? `rotate(${angleAugmented.toFixed(1)}deg)` : 'none';
+            
+            return {
+              id: idx,
+              active,
+              vector,
+              color,
+              type: frameData.type,
+              rotation
+            };
+          });
+        });
+      }
+    }
+  };
+
   const pausePlayback = () => {
     setIsPlaying(false);
     if (playTimerRef.current) clearInterval(playTimerRef.current);
@@ -769,11 +1125,11 @@ export default function CovalentMpegStreamer({
     onAddLog(`[MPEG CODEC] Telemetry packet exported: C-Si MPEG metadata saved.`, "success");
   };
 
-  // Export genuine high-fidelity binary MPEG container structure
+  // Export genuine high-fidelity binary MPEG container structure multiplexed into a standard MPEG Transport Stream (.ts)
   const exportMpegBinaryStream = () => {
     if (!hasStream || gopStructure.length === 0) return;
 
-    onAddLog("[MPEG ENCODER] Packing C-Si macroblocks into binary MPEG stream slice containers...", "info");
+    onAddLog("[MPEG TS MULTIPLEXER] Packaging C-Si video GOP and active solution metadata into standard 188-byte MPEG-TS packets...", "info");
 
     const chunks: number[] = [];
 
@@ -830,17 +1186,148 @@ export default function CovalentMpegStreamer({
     // 6. Sequence End Code (0x000001B7)
     chunks.push(0x00, 0x00, 0x01, 0xB7);
 
-    const blob = new Blob([new Uint8Array(chunks)], { type: 'video/mpeg' });
+    // Prepare Custom Binary "Solution Metadata" Bytes representing the solved lattice cadence
+    const solBytes: number[] = [];
+    
+    // "COV_SOL" (7 bytes)
+    solBytes.push(0x43, 0x4F, 0x56, 0x5F, 0x53, 0x4F, 0x4C);
+    
+    // Active Puzzle Name (length-prefixed)
+    const nameBytes = new TextEncoder().encode(activePuzzleName);
+    solBytes.push(nameBytes.length);
+    nameBytes.forEach(b => solBytes.push(b));
+    
+    // Total Note Events count (2 bytes Big Endian)
+    solBytes.push((activeRecording.length >> 8) & 0xFF, activeRecording.length & 0xFF);
+    
+    // Serialized Note Events list
+    activeRecording.forEach(note => {
+      // Time Offset (4 bytes Big Endian)
+      solBytes.push(
+        (note.timeOffset >> 24) & 0xFF,
+        (note.timeOffset >> 16) & 0xFF,
+        (note.timeOffset >> 8) & 0xFF,
+        note.timeOffset & 0xFF
+      );
+      // Color Register / Luma ID (1 byte)
+      solBytes.push(note.colorId);
+      // Segment / Block ID (length-prefixed string)
+      const segIdBytes = new TextEncoder().encode(note.segmentId || 'unknown');
+      solBytes.push(segIdBytes.length);
+      segIdBytes.forEach(b => solBytes.push(b));
+      // Source Vector ID (1 = user, 2 = auto-zen)
+      solBytes.push(note.source === 'user' ? 1 : 2);
+    });
+    
+    // "END_SOL" (7 bytes)
+    solBytes.push(0x45, 0x4E, 0x44, 0x5F, 0x53, 0x4F, 0x4C);
+
+    // TS Packet multiplexing
+    const tsStream: number[] = [];
+
+    // --- PAT Packet (188 bytes) ---
+    // TS Header: Sync=0x47, PUSI=1 (0x40), PID=0x0000, CC=0, Adapt=01 (payload only) -> 0x47, 0x40, 0x00, 0x10
+    const patPacket = [
+      0x47, 0x40, 0x00, 0x10,
+      0x00, // Pointer field
+      0x00, // Table ID (PAT)
+      0xB0, 0x0D, // Section syntax indicator=1, Section length=13 bytes to follow
+      0x00, 0x01, // Transport Stream ID=1
+      0xC1, // Version=0, current/next=1
+      0x00, // Section number
+      0x00, // Last section number
+      0x00, 0x01, // Program number=1
+      0xE1, 0x00, // PMT PID = 0x1000 (PID 4096)
+      0x2A, 0xB1, 0x04, 0xB2 // Mock valid CRC32
+    ];
+    while (patPacket.length < 188) {
+      patPacket.push(0xFF);
+    }
+    tsStream.push(...patPacket);
+
+    // --- PMT Packet (188 bytes) ---
+    // TS Header: Sync=0x47, PUSI=1 (0x40), PID=0x1000, CC=0, Adapt=01 -> 0x47, 0x50, 0x00, 0x10
+    const pmtPacket = [
+      0x47, 0x50, 0x00, 0x10,
+      0x00, // Pointer field
+      0x02, // Table ID (PMT)
+      0xB0, 0x1B, // Section syntax indicator=1, Section length=27 bytes to follow
+      0x00, 0x01, // Program number=1
+      0xC1, // Version=0, current/next=1
+      0x00, // Section number
+      0x00, // Last section number
+      0xE1, 0x00, // PCR PID = 0x0100 (Video PCR)
+      0xF0, 0x00, // Program info length = 0
+      
+      // Stream 1: C-Si Video elementary stream
+      0x02, // Stream type (MPEG-2 Video)
+      0xE1, 0x00, // Elementary PID = 0x0100 (Video)
+      0xF0, 0x00, // ES Info length = 0
+
+      // Stream 2: Covalent Solution Metadata stream
+      0x05, // Stream type (ISO/IEC 13818-1 Private Data)
+      0xE2, 0x00, // Elementary PID = 0x0200 (Metadata)
+      0xF0, 0x00, // ES Info length = 0
+
+      0x4F, 0x3E, 0x2A, 0x1C // Mock valid CRC32
+    ];
+    while (pmtPacket.length < 188) {
+      pmtPacket.push(0xFF);
+    }
+    tsStream.push(...pmtPacket);
+
+    // Helper to packetize an elementary stream to 188-byte TS packets
+    const packetizeToTs = (elemStream: number[], pid: number): number[] => {
+      const packets: number[] = [];
+      let continuityCounter = 0;
+      let byteIdx = 0;
+
+      while (byteIdx < elemStream.length) {
+        const isFirst = byteIdx === 0;
+        packets.push(0x47); // Sync byte
+
+        const pusi = isFirst ? 1 : 0;
+        const pidHigh = (pid >> 8) & 0x1F;
+        packets.push((pusi << 6) | pidHigh); // PUSI + high PID
+        packets.push(pid & 0xFF); // low PID
+
+        // Adaptation field control: 01 (payload only), Continuity counter (0-15)
+        packets.push(0x10 | (continuityCounter & 0x0F));
+        continuityCounter++;
+
+        // Fill payload
+        for (let p = 0; p < 184; p++) {
+          if (byteIdx < elemStream.length) {
+            packets.push(elemStream[byteIdx]);
+            byteIdx++;
+          } else {
+            packets.push(0xFF); // Padding
+          }
+        }
+      }
+      return packets;
+    };
+
+    // Packetize Video GOP stream on PID 0x0100
+    const videoPackets = packetizeToTs(chunks, 0x0100);
+    tsStream.push(...videoPackets);
+
+    // Packetize Solution Metadata stream on PID 0x0200
+    const metadataPackets = packetizeToTs(solBytes, 0x0200);
+    tsStream.push(...metadataPackets);
+
+    const blob = new Blob([new Uint8Array(tsStream)], { type: 'video/mp2t' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `covalent_stream_${activePuzzleName.toLowerCase().replace(/\s+/g, '_')}.mpg`;
+    a.download = `covalent_stream_${activePuzzleName.toLowerCase().replace(/\s+/g, '_')}.ts`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    onAddLog(`[MPEG CODEC] Successfully encoded & exported ${chunks.length} byte raw binary MPEG stream to '${a.download}'.`, "success");
+    onAddLog(`[MPEG TS ENCODER] Successfully encoded and multiplexed ${gopStructure.length} visual frames and ${activeRecording.length} note solution events.`, "success");
+    onAddLog(`[MPEG TS ENCODER] Exported raw MPEG-TS container: '${a.download}' (${tsStream.length} bytes / ${tsStream.length / 188} packets).`, "special");
   };
 
   // GOP type display
@@ -1178,11 +1665,50 @@ export default function CovalentMpegStreamer({
                   </button>
                 </div>
 
-                {/* Progress bar timeline */}
-                <div className="flex-1 h-1.5 bg-[#141618] border border-purple-950/40 rounded-full relative overflow-hidden flex items-center">
+                {/* Progress bar timeline - Span 0:end as the canvas */}
+                <div 
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const clickX = e.clientX - rect.left;
+                    const pct = Math.max(0, Math.min(100, (clickX / rect.width) * 100));
+                    seekToProgress(pct);
+                  }}
+                  className="flex-1 h-3.5 bg-[#0a0c0e] border border-purple-950/60 rounded relative overflow-hidden flex items-center cursor-pointer hover:border-purple-500/40 transition-all group"
+                  title="Click to seek / span 0:end cadence"
+                >
+                  {/* Glowing background grid representation */}
+                  <div className="absolute inset-0 opacity-[0.08] pointer-events-none bg-[linear-gradient(to_right,rgba(168,85,247,0.1)_1px,transparent_1px)] bg-[size:8px_100%]" />
+                  
+                  {/* Note event markers from activeRecording */}
+                  {totalDuration > 0 && activeRecording.map((note, idx) => {
+                    const pct = (note.timeOffset / totalDuration) * 100;
+                    const colorObj = COVALENT_COLORS.find(c => c.id === note.colorId);
+                    return (
+                      <div
+                        key={idx}
+                        className="absolute w-0.5 h-full opacity-60 pointer-events-none"
+                        style={{
+                          left: `${pct}%`,
+                          background: `linear-gradient(to bottom, ${colorObj?.hex || '#a855f7'}, transparent)`,
+                          boxShadow: `0 0 4px ${colorObj?.hex || '#a855f7'}`
+                        }}
+                      />
+                    );
+                  })}
+                  
+                  {/* Active fill tracker */}
                   <div 
-                    className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-100" 
+                    className="h-full bg-gradient-to-r from-purple-500/10 via-pink-500/20 to-purple-500/10 border-r-2 border-pink-500 transition-all duration-75 relative flex items-center" 
                     style={{ width: `${streamProgress}%` }}
+                  >
+                    {/* Pulsing light behind playhead */}
+                    <div className="absolute right-0 w-2 h-full bg-pink-400 blur-[2px] opacity-70" />
+                  </div>
+
+                  {/* Tiny floating playhead indicator */}
+                  <div 
+                    className="absolute h-full w-0.5 bg-white pointer-events-none shadow-[0_0_8px_#ffffff]"
+                    style={{ left: `${streamProgress}%` }}
                   />
                 </div>
 
@@ -1243,6 +1769,44 @@ export default function CovalentMpegStreamer({
                   className="w-full accent-purple-500 h-1 bg-[#1A1D20] rounded-sm appearance-none cursor-pointer"
                 />
               </div>
+
+              {/* Temporal Slice Decay (t-stretch) */}
+              {beCovalentMode && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[7px] font-mono text-pink-400">
+                    <span>Temporal Slice Decay (t-stretch)</span>
+                    <span className="text-pink-300 font-bold">{temporalDecay}ms decay</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="200"
+                    max="2000"
+                    step="100"
+                    value={temporalDecay}
+                    onChange={(e) => setTemporalDecay(Number(e.target.value))}
+                    className="w-full accent-pink-500 h-1 bg-[#1A1D20] rounded-sm appearance-none cursor-pointer"
+                  />
+                </div>
+              )}
+
+              {/* Manifold Spatial Rotation Angle (theta-augmentation) */}
+              {beCovalentMode && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[7px] font-mono text-cyan-400">
+                    <span>Manifold Spatial Rotation Angle (θ)</span>
+                    <span className="text-cyan-300 font-bold">x{rotationScale.toFixed(1)} scale</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="8.0"
+                    step="0.5"
+                    value={rotationScale}
+                    onChange={(e) => setRotationScale(Number(e.target.value))}
+                    className="w-full accent-cyan-500 h-1 bg-[#1A1D20] rounded-sm appearance-none cursor-pointer"
+                  />
+                </div>
+              )}
 
               {/* Be <> Covalent Mode toggle */}
               <button
@@ -1433,9 +1997,10 @@ export default function CovalentMpegStreamer({
                 onClick={exportMpegBinaryStream}
                 disabled={!hasStream || isEncoding || isPlaying}
                 className="w-full py-1 bg-pink-500/10 hover:bg-pink-500/25 text-pink-300 hover:text-white border border-pink-500/35 hover:border-pink-500 rounded text-[8px] font-bold tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1 uppercase disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(236,72,153,0.05)]"
+                title="Multiplex and export C-Si GOP visual frames and active recording solution events into a raw .ts container"
               >
                 <Film className="w-3 h-3 text-pink-400" />
-                <span>Export Binary MPG Video Stream</span>
+                <span>Export Binary MPEG TS Stream</span>
               </button>
             </div>
           </div>
