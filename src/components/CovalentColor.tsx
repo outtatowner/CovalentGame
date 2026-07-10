@@ -1244,6 +1244,7 @@ export default function CovalentColor({
   const [beSolveMathMultiplier, setBeSolveMathMultiplier] = useState<number>(1.0);
   
   const beSolveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const beSolveTimeoutsRef = useRef<any[]>([]);
   const [importedMp3Name, setImportedMp3Name] = useState<string>('');
   const [isMp3Playing, setIsMp3Playing] = useState<boolean>(false);
   const [mp3Volume, setMp3Volume] = useState<number>(0.8);
@@ -1468,15 +1469,20 @@ export default function CovalentColor({
       clearInterval(beSolveTimerRef.current);
       beSolveTimerRef.current = null;
     }
+    if (beSolveTimeoutsRef.current) {
+      beSolveTimeoutsRef.current.forEach(clearTimeout);
+      beSolveTimeoutsRef.current = [];
+    }
+    stopMp3();
     setIsRecordingMusic(false);
     onAddLog("[Be <> SOLVE] Mode completed and sequencer telemetry saved.", "success");
   }, [onAddLog]);
 
-  const triggerBeSolveStep = useCallback(() => {
+  const triggerBeSolveStep = useCallback((stepIndexOverride?: number) => {
     const actPuzzle = activePuzzleRef.current || puzzles[0];
     const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
     const segmentsToSolve = beSolveSegmentsRef.current;
-    const step = beSolveStepRef.current;
+    const step = stepIndexOverride !== undefined ? stepIndexOverride : beSolveStepRef.current;
 
     if (step >= segmentsToSolve.length) {
       stopBeSolveMode();
@@ -1530,6 +1536,38 @@ export default function CovalentColor({
       playHapticTickRef.current();
     }
 
+    // Augmentrary instrument orchestration based on the count/attributes of solved facets
+    if (playChimeRef.current && step > 0) {
+      const previousStepsCount = step;
+      // We play a harmonized interval that layers as an augmentrary voice over the MP3 melody
+      const harmonySteps = [1.25, 1.333, 1.5, 1.667, 2.0]; // Major 3rd, Perfect 4th, Perfect 5th, Major 6th, Octave
+      const harmonyMultiplier = harmonySteps[previousStepsCount % harmonySteps.length];
+      const harmonyFreq = freq * harmonyMultiplier;
+
+      setTimeout(() => {
+        if (playChimeRef.current) {
+          playChimeRef.current(
+            ((targetSegment.colorId + 1) % 6) || 1,
+            harmonyFreq,
+            true
+          );
+        }
+      }, 100);
+
+      // Low bass anchor tone for epic resolution density
+      if (previousStepsCount % 3 === 0) {
+        setTimeout(() => {
+          if (playChimeRef.current) {
+            playChimeRef.current(
+              ((targetSegment.colorId + 2) % 6) || 1,
+              freq * 0.5,
+              true
+            );
+          }
+        }, 200);
+      }
+    }
+
     // Record note event in song output buffer
     const timeOffset = Date.now() - (musicRecordStartTimeRef.current || Date.now());
     setMusicRecording(prev => [...prev, { timeOffset, colorId: targetSegment.colorId, segmentId: targetSegment.id, source: 'user' }]);
@@ -1562,10 +1600,40 @@ export default function CovalentColor({
     triggerColorRipple
   ]);
 
-  const startBeSolveMode = () => {
+  const autoLoadSelectedTrackToMp3Buffer = async () => {
+    if (mp3BufferRef.current) return;
+
+    // Use current selected background music track unless it is 'procedural' or none
+    const trackId = bgMusicTrack;
+    const targetTrackId = (trackId && trackId !== 'procedural') ? trackId : 'covalent_truth';
+    const defaultTrack = DEFAULT_COVALENT_SONGS.find(t => t.id === targetTrackId);
+    if (!defaultTrack) return;
+
+    try {
+      onAddLog(`[Be <> SOLVE] Auto-loading selected melody track: "${defaultTrack.title}"...`, "info");
+      const response = await fetch(defaultTrack.src);
+      if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+      const arrayBuffer = await response.arrayBuffer();
+      const { ctx } = getAudioContext();
+      const decodedBuffer = await ctx.decodeAudioData(arrayBuffer);
+      mp3BufferRef.current = decodedBuffer;
+      setImportedMp3Name(defaultTrack.title);
+      onAddLog(`[Be <> SOLVE] Selected track "${defaultTrack.title}" loaded and decoded successfully. Duration: ${decodedBuffer.duration.toFixed(1)}s`, "success");
+    } catch (err: any) {
+      console.error("Failed to auto-load track", err);
+      onAddLog(`[Be <> SOLVE] Could not auto-load pre-selected track: ${err.message}. Please select or import a local MP3.`, "warning");
+    }
+  };
+
+  const startBeSolveMode = async () => {
     if (beSolveActive) {
       stopBeSolveMode();
       return;
+    }
+
+    // Auto-load selected background track if there is no current MP3 imported yet
+    if (!mp3BufferRef.current) {
+      await autoLoadSelectedTrackToMp3Buffer();
     }
 
     const actPuzzle = activePuzzleRef.current || activePuzzle;
@@ -1610,10 +1678,58 @@ export default function CovalentColor({
     beSolveSegmentsRef.current = segmentsToSolve;
     beSolveStepRef.current = 0;
 
-    if (isMp3Playing) {
-      onAddLog("[Be <> SOLVE] MP3 audio detected. Aligning and synchronizing solving cadence to the live MP3 beat signals!", "special");
-      // No interval created! MP3 beats will drive this directly.
+    // Auto-play the selected audio file if available
+    if (mp3BufferRef.current) {
+      playMp3();
+
+      const duration = mp3BufferRef.current.duration;
+      const N = segmentsToSolve.length;
+
+      onAddLog(`[Be <> SOLVE] MP3 file loaded: "${importedMp3Name || 'melody'}" (${duration.toFixed(1)}s duration).`, "success");
+      onAddLog(`[Be <> SOLVE] Synchronizing ${N} board facets. Ensuring final piece aligns exactly 1.0s before track completion.`, "special");
+
+      // Clear any previous scheduled timeouts
+      if (beSolveTimeoutsRef.current) {
+        beSolveTimeoutsRef.current.forEach(clearTimeout);
+      }
+      beSolveTimeoutsRef.current = [];
+
+      // Schedule segment solve ticks
+      for (let i = 0; i < N; i++) {
+        let delayMs = 0;
+        if (i < N - 1) {
+          if (N > 1) {
+            // Distribute N-1 facets evenly from 0 to (duration - 1s)
+            delayMs = Math.round((i * (duration - 1.0) / (N - 1)) * 1000);
+          } else {
+            // If only 1 facet, solve it exactly 1s before end
+            delayMs = Math.round((duration - 1.0) * 1000);
+          }
+        } else {
+          // Final piece index is N-1. Do not touch until exactly 1s to the end of the mp3 file
+          delayMs = Math.round((duration - 1.0) * 1000);
+        }
+
+        // Clip safety bounds
+        delayMs = Math.max(0, Math.min(delayMs, Math.round(duration * 1000)));
+
+        const t = setTimeout(() => {
+          triggerBeSolveStep(i);
+        }, delayMs);
+        beSolveTimeoutsRef.current.push(t);
+      }
+
+      // Ensure solution is as long as the mp3 is (stops at track end)
+      const completionDelayMs = Math.round(duration * 1000);
+      const endT = setTimeout(() => {
+        onAddLog(`[Be <> SOLVE] Finished playing MP3 timeline (${duration.toFixed(1)}s). Finalizing performance container.`, "success");
+        stopBeSolveMode();
+      }, completionDelayMs);
+      beSolveTimeoutsRef.current.push(endT);
+
     } else {
+      // Fallback if no MP3 could be loaded
+      onAddLog("[Be <> SOLVE] Fallback mode: No MP3 loaded. Solving with standard interval cadence...", "info");
       const interval = setInterval(() => {
         triggerBeSolveStep();
       }, beSolveCadenceMs);
@@ -1629,6 +1745,9 @@ export default function CovalentColor({
       }
       if (beSolveTimerRef.current) {
         clearInterval(beSolveTimerRef.current);
+      }
+      if (beSolveTimeoutsRef.current) {
+        beSolveTimeoutsRef.current.forEach(clearTimeout);
       }
       if (mp3SourceRef.current) {
         try { mp3SourceRef.current.stop(); } catch(e){}
