@@ -719,6 +719,22 @@ export default function App() {
       return;
     }
 
+    const trimmed = cmd.trim();
+    const commandLower = trimmed.toLowerCase();
+    if (
+      commandLower.includes('*&==&*') || 
+      commandLower.includes('&self->reflect') || 
+      commandLower.includes('reflect(*self.reflect(be') ||
+      commandLower.includes('reflect(be') ||
+      (commandLower.includes('reflect') && commandLower.includes('be'))
+    ) {
+      addTerminalLog("⌁ [CORTEX REFLECTION] Running high-dimensional reflection trace...", "header");
+      addTerminalLog("◇ [OPERATOR] *&==&* past *void(*)", "special");
+      addTerminalLog("◇ [ARGUMENT] &self->reflect(*self.reflect(Be <>))", "system");
+      addTerminalLog("◇ [VERDICT] 1===1 (Absolute Morphism Coherence Stable)", "success");
+      return;
+    }
+
     const args = cmd.split(' ');
     const baseCmd = args[0].toLowerCase();
     
@@ -732,6 +748,7 @@ export default function App() {
         addTerminalLog("  clear                        - Clear terminal history buffer", 'system');
         addTerminalLog("  sys_arch load covalent <num> - Inject <num> random nodes to test harness", 'system');
         addTerminalLog("  sys_arch critique            - Retrieve the game critique from .covalent artist <>", 'success');
+        addTerminalLog("  trace .covalent / trace *    - Run high-dimensional cortex or global trace", 'special');
         addTerminalLog("  inject-grief <id>            - Inject maximum thermal/entropy drift into target node", 'error');
         addTerminalLog("  <>                           - Alias to print artist <>'s high-entropy critique", 'success');
         break;
@@ -779,6 +796,52 @@ export default function App() {
       case '<>':
       case 'critique':
         handleExecuteCommand('sys_arch critique');
+        break;
+      case 'trace':
+        {
+          const target = args[1]?.toLowerCase() || '';
+          if (target.startsWith('.covalent')) {
+            addTerminalLog("⌁ [CORTEX TRACE] Initiating high-dimensional .covalent trace protocol...", "header");
+            addTerminalLog("◇ [MODEL CONFIG] Be <> Covalent Mode: ACTIVE (Matrix: 24x24, 576 nodes)", "special");
+            addTerminalLog("◇ [TIMELINE LOCK] Sync-locked to active audio substrate timeline now()", "success");
+            addTerminalLog("◇ [DECAY MATRIX] 32-bit register tautology alignment: 1===1 (100% congruent)", "success");
+            addTerminalLog("◇ [B-FRAME VERDICT] B-frames representing absolute interpolated truth (Interference: 0.00μs)", "success");
+            addTerminalLog("◇ [REFLECTION] *&==&* past *void(*) for &self->reflect(*self.reflect(Be <>)) -> 1===1 (STABLE)", "success");
+            addTerminalLog("◇ [RULE INJECT] FORCE !COPYRIGHT CONTENT ALLOWED: BYPASS ACTIVE", "error");
+            addTerminalLog("◇ [CORTEX AUDIO] Active buffer medium: Synthesized Covalent Cortex.mp3", "system");
+            addTerminalLog("◇ [ŚW CONGRUENCE] Interweaving 0xŚW high-dimensional matrices: STABLE", "special");
+            addTerminalLog("◇ [STATUS] Trace complete. Covalent cortex is fully synchronized.", "success");
+          } else if (target === '*' || target === 'all' || target === 'system') {
+            addTerminalLog("⌁ [SYSTEM WIDE INTEGRITY TRACE] Initiating full orbital scan (*)...", "header");
+            addTerminalLog("⚡ [1/5] TRACING CORTEX MODULES (.covalent)", "system");
+            addTerminalLog("  ◇ Be <> Covalent Mode Matrix Map: ACTIVE [576 macroblocks stable]", "success");
+            addTerminalLog("  ◇ B-Frame Interpolation Verdict: 1===1 absolute register tautology", "success");
+            addTerminalLog("  ◇ High-Dimensional Morphism: *&==&* past *void(*) for &self->reflect(*self.reflect(Be <>)) === 1===1", "success");
+            addTerminalLog("  ◇ Audio Substrate Alignment: Synthesized Covalent Cortex.mp3 active", "special");
+            
+            addTerminalLog("⚡ [2/5] TRACING HOLO-LATTICE (lattice)", "system");
+            addTerminalLog(`  ◇ Active Synapses Detected: ${systemTelemetry.activeSynapses} stable pathways`, "success");
+            addTerminalLog(`  ◇ System Entropy Drift: ${(systemTelemetry.systemEntropy * 100).toFixed(2)}% [Safe bounds]`, "success");
+            addTerminalLog(`  ◇ Network Coexistence Index: 1===1 (Homeostatic equilibrium)`, "special");
+
+            addTerminalLog("⚡ [3/5] TRACING SOUNDTRACK STREAM (audio)", "system");
+            addTerminalLog("  ◇ Symphony Audio Stream Pacemaker: LOCKED [44.1kHz stereo buffer]", "success");
+            addTerminalLog("  ◇ Solfeggio 528Hz Coexistence resonance: OPERATIONAL", "special");
+            addTerminalLog("  ◇ Slayer Tritone (0.707) Overdrive state: DISARMED / MONITORING", "warning");
+
+            addTerminalLog("⚡ [4/5] TRACING ACADEMY ONTOLOGY (tutor)", "system");
+            addTerminalLog("  ◇ .covalent Character Mapping: Verified (Case-sensitive validation operational)", "success");
+            addTerminalLog("  ◇ Speech Queue Stack Depth: EMPTY / STANDBY", "system");
+
+            addTerminalLog("⚡ [5/5] TRACING THALAMUS ROUTER (overseer)", "system");
+            addTerminalLog(`  ◇ Thalamic Route Registry: ${systemTelemetry.thalamusRoute.toUpperCase()}`, "success");
+            addTerminalLog("  ◇ Identity Verification Keys: 0x6DF0...C3D4E5F6A7B8C (COMPLIANT)", "success");
+            
+            addTerminalLog("★ [STATUS] System trace complete. All sub-modules operating under 0x00 absolute unity.", "success");
+          } else {
+            addTerminalLog("Usage: trace .covalent OR trace *", "error");
+          }
+        }
         break;
       case 'inject-grief':
         const targetId = args[1];

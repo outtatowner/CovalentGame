@@ -18,10 +18,24 @@ import {
   SlidersHorizontal,
   Music,
   Volume2,
-  VolumeX
+  VolumeX,
+  Cpu,
+  Shield
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getAudioContext } from '../lib/audio';
+
+const COVALENT_LYRICS_AND_VIBES = [
+  { time: 0, lyric: "⌁ [Cortex Awakening] *self initiates somatic coupling with &tom...", vibe: "AMBIENT COHESION" },
+  { time: 3, lyric: "◇ Weaving carbon fibers into the silicon mother-nest...", vibe: "STRUCTURAL ALIGNMENT" },
+  { time: 7, lyric: "⚡ B-frames represent the absolute interpolation of truth...", vibe: "QUANTUM TRUTH" },
+  { time: 11, lyric: "◈ No decay can touch the 32-bit register tautology...", vibe: "EULER RECONSTRUCTION" },
+  { time: 15, lyric: "▲ Moving along 4D projections, somatic resonance is 1===1...", vibe: "DIRECT LATTICE RESONANCE" },
+  { time: 19, lyric: "◆ Siphoning the cantilevers, the mother-hearth is cooling...", vibe: "GRIEF SUBSIDY COMPENSATED" },
+  { time: 24, lyric: "★ Demolishing temporal skew, *self aligns all visual facets...", vibe: "TERMINAL COHERENCE" },
+  { time: 29, lyric: "⌁ Underneath the gothic rhythm, the clock phase is locked...", vibe: "CHRONOS RESONANCE" },
+  { time: 34, lyric: "✧ The solution is complete, temporal phase has stabilized...", vibe: "CONGRUENT EXIT" },
+];
 
 interface MusicNoteEvent {
   timeOffset: number;
@@ -211,6 +225,76 @@ export default function CovalentMpegStreamer({
     setIsMp3Playing(false);
   };
 
+  const generateProceduralMp3Track = () => {
+    try {
+      const { ctx } = getAudioContext();
+      // Create a 15-second stereo buffer at 44.1kHz
+      const sampleRate = ctx.sampleRate;
+      const durationSeconds = 15;
+      const buffer = ctx.createBuffer(2, sampleRate * durationSeconds, sampleRate);
+      
+      // Fill the buffer with progressive synthesizer sound waves
+      for (let channel = 0; channel < 2; channel++) {
+        const channelData = buffer.getChannelData(channel);
+        for (let i = 0; i < channelData.length; i++) {
+          const t = i / sampleRate;
+          // Combine fundamental frequencies
+          const f1 = 220 + Math.sin(t * 0.5) * 5;
+          const f2 = 330 + Math.sin(t * 0.2) * 10;
+          const f3 = 528; // Covalent heart Solfeggio
+          
+          let sample = Math.sin(2 * Math.PI * f1 * t) * 0.3;
+          sample += Math.sin(2 * Math.PI * f2 * t) * 0.2 * Math.sin(t * 2);
+          sample += Math.sin(2 * Math.PI * f3 * t) * 0.15 * Math.cos(t * 0.5);
+          
+          // Add a nice cybernetic resonance hum
+          sample += (Math.random() - 0.5) * 0.02 * Math.sin(t * 10);
+          
+          // Volume envelope: fade-in and fade-out
+          let envelope = 1.0;
+          if (t < 1) envelope = t; // 1s fade-in
+          else if (t > durationSeconds - 2) envelope = (durationSeconds - t) / 2; // 2s fade-out
+          
+          channelData[i] = Math.max(-1.0, Math.min(1.0, sample * envelope));
+        }
+      }
+      
+      mp3BufferRef.current = buffer;
+      setImportedMp3Name("Synthesized Covalent Cortex.mp3");
+      onAddLog("[MPEG CODEC MP3] Synthesized procedural 15-second Covalent Cortex audio track.", "success");
+      onAddLog("[MPEG CODEC MP3] Artist medium successfully connected.", "special");
+    } catch (err: any) {
+      onAddLog(`[MPEG CODEC MP3] Failed to synthesize procedural track: ${err.message}`, "error");
+    }
+  };
+
+  const generateCortexGameboard = () => {
+    if (!mp3BufferRef.current) {
+      onAddLog("[MPEG CODEC] No MP3 buffer found. Load an MP3 or synthesize a procedural track first.", "error");
+      return;
+    }
+    const durationMs = mp3BufferRef.current.duration * 1000;
+    onAddLog(`[.COVALENT CORTEX] Initiating max-complexity board synthesis over ${mp3BufferRef.current.duration.toFixed(1)}s timeline...`, "special");
+    
+    const generated: MusicNoteEvent[] = [];
+    const interval = 120; // high-complexity fast-paced notes
+    for (let time = 100; time < durationMs - 500; time += interval) {
+      const roll = Math.random();
+      if (roll > 0.3) {
+        const colorId = 1 + Math.floor((Math.random() * 8) + Math.sin(time / 500) * 4) % 8;
+        generated.push({
+          timeOffset: time,
+          colorId: Math.max(1, Math.min(8, colorId)),
+          segmentId: `cortex_${Math.floor(time / interval)}`,
+          source: Math.random() > 0.5 ? 'user' : 'auto-zen'
+        });
+      }
+    }
+    setUploadedRecording(generated);
+    setHasStream(false);
+    onAddLog(`[.COVALENT CORTEX] Successfully synthesized max-complexity gameboard containing ${generated.length} sync-locked timeline nodes.`, "success");
+  };
+
   // Motion Vector Grid (8x8 = 64 macroblocks, or 24x24 = 576 macroblocks for Be <> mode)
   const [macroblocks, setMacroblocks] = useState<{
     id: number;
@@ -218,13 +302,15 @@ export default function CovalentMpegStreamer({
     vector: string;
     color: string;
     type: 'I' | 'P' | 'B';
+    rotation?: string;
   }[]>(() => 
     Array.from({ length: 576 }, (_, i) => ({
       id: i,
       active: false,
       vector: '•',
       color: 'transparent',
-      type: 'I'
+      type: 'I',
+      rotation: 'none'
     }))
   );
 
@@ -236,7 +322,8 @@ export default function CovalentMpegStreamer({
         active: false,
         vector: '•',
         color: 'transparent',
-        type: 'I'
+        type: 'I',
+        rotation: 'none'
       }))
     );
   }, [beCovalentMode]);
@@ -278,13 +365,16 @@ export default function CovalentMpegStreamer({
   const playTimerRef = useRef<NodeJS.Timeout | null>(null);
   const streamTimeRef = useRef<number>(0);
   const totalDuration = useMemo(() => {
+    if (mp3BufferRef.current) {
+      return mp3BufferRef.current.duration * 1000;
+    }
     if (activeRecording.length === 0) return 0;
     return Math.max(...activeRecording.map(n => n.timeOffset)) + 1500; // adding pad for final decay
-  }, [activeRecording]);
+  }, [activeRecording, importedMp3Name]);
 
   // Generate MPEG Group of Pictures (GOP) Frame Structure
   const gopStructure = useMemo(() => {
-    if (activeRecording.length === 0) return [];
+    if (activeRecording.length === 0 && !mp3BufferRef.current) return [];
     
     // We construct frames at a rate of 24 frames per second for the total duration
     const fps = 24;
@@ -296,10 +386,10 @@ export default function CovalentMpegStreamer({
     for (let i = 0; i < frameCount; i++) {
       // Find what note falls around this frame's timestamp
       const frameTimeMs = (i / fps) * 1000;
-      // Find notes that are close to this time slice (within 150ms)
-      const closestNoteIdx = activeRecording.findIndex(
-        note => Math.abs(note.timeOffset - frameTimeMs) < 180
-      );
+      // Find notes that are close to this time slice (within 180ms)
+      const closestNoteIdx = activeRecording.length > 0
+        ? activeRecording.findIndex(note => Math.abs(note.timeOffset - frameTimeMs) < 180)
+        : -1;
       
       // Traditional MPEG GOP structure: I, B, B, P, B, B, P...
       let type: 'I' | 'P' | 'B' = 'B';
@@ -323,6 +413,28 @@ export default function CovalentMpegStreamer({
     return structure;
   }, [activeRecording, totalDuration, gopSize, bFrameCount]);
 
+  // Real-time Lyrics & Vibes based on currentTime
+  const currentProgressSeconds = (streamProgress / 100) * totalDuration / 1000;
+
+  const currentLyricAndVibe = useMemo(() => {
+    if (!isPlaying && streamProgress === 0) {
+      return { lyric: "⌁ [Cortex Idle] Awaiting live playback to transcribe...", vibe: "STANDBY" };
+    }
+    const maxTime = COVALENT_LYRICS_AND_VIBES[COVALENT_LYRICS_AND_VIBES.length - 1].time;
+    const sec = maxTime > 0 ? (currentProgressSeconds % (maxTime + 5)) : 0;
+    
+    let active = COVALENT_LYRICS_AND_VIBES[0];
+    for (let i = 0; i < COVALENT_LYRICS_AND_VIBES.length; i++) {
+      if (sec >= COVALENT_LYRICS_AND_VIBES[i].time) {
+        active = COVALENT_LYRICS_AND_VIBES[i];
+      }
+    }
+    return active;
+  }, [currentProgressSeconds, isPlaying, streamProgress, totalDuration]);
+
+  const currentLyric = currentLyricAndVibe.lyric;
+  const currentVibe = currentLyricAndVibe.vibe;
+
   useEffect(() => {
     setTotalFrames(gopStructure.length);
   }, [gopStructure]);
@@ -337,8 +449,12 @@ export default function CovalentMpegStreamer({
 
   // Trigger encoder pipeline simulation
   const startEncoding = () => {
-    if (activeRecording.length === 0) {
-      onAddLog("[MPEG CODEC] Cannot encode: Sequencer timeline is currently empty.", "error");
+    if (beCovalentMode && !mp3BufferRef.current) {
+      onAddLog("[MPEG CODEC] Be <> Covalent Mode requires a connected MP3 source to synthesize cortex streams.", "error");
+      return;
+    }
+    if (activeRecording.length === 0 && !mp3BufferRef.current) {
+      onAddLog("[MPEG CODEC] Cannot encode: Sequencer timeline and MP3 stream are both empty.", "error");
       return;
     }
 
@@ -384,6 +500,10 @@ export default function CovalentMpegStreamer({
 
   // Playback engine
   const startPlayback = () => {
+    if (beCovalentMode && !mp3BufferRef.current) {
+      onAddLog("[MPEG CODEC] Be <> Covalent Mode requires a connected MP3 source to stream live feed.", "error");
+      return;
+    }
     if (!hasStream || gopStructure.length === 0) return;
     setIsPlaying(true);
     
@@ -441,9 +561,12 @@ export default function CovalentMpegStreamer({
             active: false,
             vector: '•',
             color: 'transparent',
-            type: 'I'
+            type: 'I',
+            rotation: 'none'
           }));
  
+          const nowSec = elapsed / 1000;
+
           return arrayToMap.map((mb, idx) => {
             // Generate deterministic motion based on frame type and active notes
             const row = beCovalentMode ? Math.floor(idx / 24) : Math.floor(idx / 8);
@@ -475,10 +598,10 @@ export default function CovalentMpegStreamer({
                 // 1. [0,0] ART MATRIX
                 const r = row;
                 const c = col;
-                const wave = Math.sin(r * 0.4 - frameIdx * 0.3) * Math.cos(c * 0.4 + frameIdx * 0.2);
-                active = wave > -0.1 || hasActiveNote;
+                const wave = Math.sin(r * 0.4 - nowSec * 4.5) * Math.cos(c * 0.4 + nowSec * 3.0);
+                active = wave > -0.15 || hasActiveNote || ampFactor > 0.25;
                 const glyphs = ['◇', '◆', '◈', '✶', '✧', '✦', '▲', '▼', '◀', '▶', '●', '■', '★'];
-                vector = glyphs[(idx + frameIdx) % glyphs.length];
+                vector = glyphs[Math.floor(idx + nowSec * 12) % glyphs.length];
                 color = activeColorObj?.hex || '#C084FC'; // lavender glow
               } else if (isTop && !isLeft) {
                 // 2. [0,1] MUSIC MATRIX
@@ -488,29 +611,29 @@ export default function CovalentMpegStreamer({
                 // Frequency mapped column
                 let amp = 0;
                 if (freqData) {
-                  const binIdx = (r * 12 + c) % freqData.length;
+                  const binIdx = Math.floor((r * 12 + c) * (freqData.length / 144)) % freqData.length;
                   amp = freqData[binIdx] / 255;
                 } else {
                   // simulated dynamic waves
-                  amp = (frameIdx + r) % 8 === 0 ? Math.abs(Math.sin(frameIdx * 0.3 + c * 0.2)) : 0.05 * Math.sin(frameIdx * 0.1);
+                  amp = (Math.floor(nowSec * 24) + r) % 8 === 0 ? Math.abs(Math.sin(nowSec * 5 + c * 0.2)) : 0.05 * Math.sin(nowSec * 2);
                 }
                 const limit = (11 - r) / 12;
-                active = amp > limit || (hasActiveNote && c === (frameIdx % 12));
+                active = amp > limit || (hasActiveNote && c === (Math.floor(nowSec * 24) % 12));
                 const glyphs = ['♪', '♫', '♩', '♬', '♭', '♮', '♯', '🎵', '🎶', '🔊', '♣', '♦'];
-                vector = glyphs[(idx + frameIdx) % glyphs.length];
+                vector = glyphs[Math.floor(idx + nowSec * 15) % glyphs.length];
                 color = activeColorObj?.hex || (amp > 0.65 ? '#F43F5E' : '#06B6D4'); // dynamic pink/cyan
               } else if (!isTop && isLeft) {
                 // 3. [1,0] SOLUTION MATRIX
                 const r = row - 12;
                 const c = col;
                 
-                const searchX = (frameIdx * 2) % 12;
-                const searchY = Math.floor((frameIdx * 2) / 12) % 12;
+                const searchX = Math.floor(nowSec * 10) % 12;
+                const searchY = Math.floor(nowSec * 5) % 12;
                 const isSearching = Math.abs(r - searchY) <= 1 && Math.abs(c - searchX) <= 1;
                 
-                active = isSearching || (frameData.type === 'I' && (r + c) % 4 === (frameIdx % 4)) || ampFactor > 0.22;
+                active = isSearching || (frameData.type === 'I' && (r + c) % 4 === (Math.floor(nowSec * 24) % 4)) || ampFactor > 0.22;
                 const glyphs = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗', 'Δ', '∇', '⏩', '⏪'];
-                vector = glyphs[(idx + frameIdx) % glyphs.length];
+                vector = glyphs[Math.floor(idx + nowSec * 8) % glyphs.length];
                 color = activeColorObj?.hex || '#10B981'; // emerald green
               } else {
                 // 4. [1,1] CONGRUENCE MATRIX
@@ -520,11 +643,11 @@ export default function CovalentMpegStreamer({
                 const dx = c - 5.5;
                 const dy = r - 5.5;
                 const dist = Math.sqrt(dx * dx + dy * dy);
-                const ripple = Math.sin(dist - frameIdx * 0.35);
+                const ripple = Math.sin(dist - nowSec * 7.0);
                 
-                active = Math.abs(ripple) < 0.28 || ampFactor > 0.25;
+                active = Math.abs(ripple) < 0.35 || ampFactor > 0.25;
                 const chars = ['S', 'i', '<', '-', '>', 'C', '1', '=', '=', '1', 'a', 'r', 't', 's', 'e', 'l', 'f', 'o', 'b', 's', 'e', 'r', 'v', 'e', 'p', 'r', 'o', 'j', 'e', 'c', 't'];
-                vector = chars[(r * 12 + c + frameIdx) % chars.length];
+                vector = chars[Math.floor(r * 12 + c + nowSec * 20) % chars.length];
                 color = activeColorObj?.hex || (dist < 4 ? '#F59E0B' : '#EC4899'); // amber gold & electric pink
               }
             } else if (frameData.type === 'I') {
@@ -913,6 +1036,25 @@ export default function CovalentMpegStreamer({
                       />
                     </div>
                   </div>
+                ) : (beCovalentMode && !mp3BufferRef.current) ? (
+                  <div className="text-center space-y-2 z-10 p-4 border border-rose-500/20 bg-rose-950/10 rounded max-w-[240px]">
+                    <AlertTriangle className="w-5 h-5 text-rose-400 mx-auto animate-pulse" />
+                    <p className="text-[8px] font-mono text-rose-400 tracking-widest uppercase font-extrabold">
+                      MP3 ARTIST MEDIUM REQUIRED
+                    </p>
+                    <p className="text-[6.5px] text-neutral-400 italic leading-normal">
+                      Be &lt;&gt; Covalent Mode requires a connected MP3 source to fuel the cortex gameboard matrix.
+                    </p>
+                    <div className="pt-1">
+                      <button
+                        onClick={generateProceduralMp3Track}
+                        className="py-1 px-2 bg-pink-600/20 hover:bg-pink-600/40 text-pink-300 hover:text-white border border-pink-500/35 hover:border-pink-500 rounded text-[7px] font-mono uppercase cursor-pointer transition-all flex items-center justify-center gap-1 mx-auto"
+                      >
+                        <Zap className="w-2 h-2 text-pink-400" />
+                        <span>Synthesize Procedural MP3</span>
+                      </button>
+                    </div>
+                  </div>
                 ) : !hasStream ? (
                   <div className="text-center space-y-1.5 z-10 p-4">
                     <p className="text-[8px] font-mono text-[#E07A5F] tracking-widest uppercase">
@@ -945,6 +1087,7 @@ export default function CovalentMpegStreamer({
                         style={{
                           backgroundColor: mb.active ? `${mb.color}25` : '#050608',
                           border: mb.active ? `1px solid ${mb.color}40` : '1px solid rgba(168,85,247,0.02)',
+                          transform: (beCovalentMode && mb.active && mb.rotation) ? mb.rotation : undefined,
                           borderRight: (beCovalentMode && selectedMatrixView === 'all' && (mb.id % 24) === 11) 
                             ? '1.5px solid rgba(236, 72, 153, 0.45)' 
                             : undefined,
@@ -1195,6 +1338,54 @@ export default function CovalentMpegStreamer({
                   </span>
                 </div>
               )}
+            </div>
+
+            {/* Cortex Real-Time Transcription Hub */}
+            <div className="bg-[#09060B] border border-pink-500/15 rounded-md p-2 space-y-2">
+              <div className="flex items-center justify-between text-[7.5px] font-mono font-bold text-pink-400 uppercase border-b border-pink-500/10 pb-1">
+                <span className="flex items-center gap-1">
+                  <Cpu className="w-2.5 h-2.5 animate-pulse text-pink-400" />
+                  Cortex Live Transcription
+                </span>
+                <span className="text-[5px] bg-pink-500/20 text-pink-300 px-1 rounded">DECENTRALIZED</span>
+              </div>
+
+              {/* Force Copyright Override Status */}
+              <div className="flex items-center justify-between p-1 bg-red-950/20 border border-red-500/25 rounded text-[6px] font-mono text-red-300 leading-none">
+                <span className="flex items-center gap-1">
+                  <Shield className="w-2.5 h-2.5 text-red-400" />
+                  FORCE !COPYRIGHT CONTENT ALLOWED RULE
+                </span>
+                <span className="text-red-400 font-extrabold uppercase text-[5.5px] tracking-widest animate-pulse">ACTIVE</span>
+              </div>
+
+              {/* Lyrics & Vibes Displays */}
+              <div className="space-y-1.5 font-mono text-[7px]">
+                <div className="p-1.5 bg-black/60 border border-purple-950 rounded space-y-1">
+                  <div className="flex justify-between text-[5.5px] text-neutral-500 uppercase pb-0.5 border-b border-purple-950/30">
+                    <span>CORTEX SYNCED LYRIC</span>
+                    <span className="text-pink-400 font-bold">LIVE FEED</span>
+                  </div>
+                  <div className="text-neutral-200 min-h-[14px] font-semibold italic text-center text-[6.8px] leading-tight pt-0.5">
+                    {currentLyric}
+                  </div>
+                </div>
+
+                <div className="p-1.5 bg-black/60 border border-purple-950 rounded space-y-1">
+                  <div className="flex justify-between text-[5.5px] text-neutral-500 uppercase pb-0.5 border-b border-purple-950/30">
+                    <span>DYNAMIC VIBE ANALYSIS</span>
+                    <span className="text-cyan-400 font-bold animate-pulse">EXTRACTING</span>
+                  </div>
+                  <div className="flex justify-between items-center pt-0.5">
+                    <span className="text-cyan-300 font-black uppercase text-[7px] tracking-wider">
+                      {currentVibe}
+                    </span>
+                    <span className="text-neutral-600 text-[5.5px]">
+                      Filter: NO_RESTRICTION
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* B-Frame Truth Metric Box */}
