@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Trophy, Lock, Zap, Music, ShieldCheck, Heart, RotateCcw } from 'lucide-react';
+import { isGlobalMuted } from '../lib/audio';
 
 // The exact Covalent Manifold Public Key provided by the Overseer
 const MATRIX_ROWS = [
@@ -33,6 +34,7 @@ export default function CrystallogramOverlay({ onClose }: { onClose: () => void 
 
   // Synthesizer with beautiful echo & decay
   const playCrystalBell = (freq: number) => {
+    if (isGlobalMuted()) return;
     try {
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContextClass) return;

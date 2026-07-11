@@ -25,7 +25,7 @@ import {
   Music,
   Check
 } from 'lucide-react';
-import { playNote, getAudioContext } from '../lib/audio';
+import { playNote, getAudioContext, setGlobalMuted, isGlobalMuted } from '../lib/audio';
 
 interface GameLoadingScreenProps {
   onComplete: () => void;
@@ -84,7 +84,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [volume, setVolume] = useState<number>(0.5);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(() => isGlobalMuted());
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Dynamic visualizer states
@@ -152,7 +152,8 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   };
 
   // Audio player handlers
-  const handlePlayPause = () => {
+  const handlePlayPause = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (!audioRef.current) return;
     if (isPlaying) {
       audioRef.current.pause();
@@ -186,12 +187,14 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
     }
     if (newVol > 0 && isMuted) {
       setIsMuted(false);
+      setGlobalMuted(false);
     }
   };
 
   const handleToggleMute = () => {
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
+    setGlobalMuted(nextMuted);
     if (audioRef.current) {
       audioRef.current.muted = nextMuted;
     }
@@ -282,7 +285,8 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
     }
   }, [isDone, overseerModeActive]);
 
-  const handleLaunch = () => {
+  const handleLaunch = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     // Pause loading screen music before entering the main game
     if (audioRef.current) {
       audioRef.current.pause();
@@ -344,6 +348,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
             src={`/music/${playlist[currentTrackIndex].file}`} 
             onEnded={handleNextTrack}
             preload="auto"
+            muted={isMuted}
           />
 
           {/* Top-right/left subtle branding/telemetry */}
@@ -435,9 +440,12 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
             </div>
 
             {/* Dynamic Local MP3 Player */}
-            <div className={`w-full bg-[#141215] border rounded-lg p-3 space-y-2 mb-4 relative shadow-lg ${
-              overseerModeActive ? 'border-pink-500/20 shadow-[0_0_15px_rgba(236,72,153,0.05)]' : 'border-cyan-500/20 shadow-[0_0_15px_rgba(0,240,255,0.05)]'
-            }`}>
+            <div 
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full bg-[#141215] border rounded-lg p-3 space-y-2 mb-4 relative shadow-lg ${
+                overseerModeActive ? 'border-pink-500/20 shadow-[0_0_15px_rgba(236,72,153,0.05)]' : 'border-cyan-500/20 shadow-[0_0_15px_rgba(0,240,255,0.05)]'
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <span className={`text-[9px] font-bold flex items-center gap-1 uppercase ${overseerModeActive ? 'text-pink-400' : 'text-cyan-400'}`}>
                   <Music className={`w-3 h-3 animate-bounce ${overseerModeActive ? 'text-pink-500' : 'text-cyan-400'}`} />
@@ -675,7 +683,10 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
               </div>
 
               {/* Checkbox: Don't show again */}
-              <div className="flex items-center justify-center gap-2 pt-2 border-t border-gray-900 text-[10px] text-gray-500">
+              <div 
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center justify-center gap-2 pt-2 border-t border-gray-900 text-[10px] text-gray-500"
+              >
                 <label className="flex items-center gap-2 cursor-pointer select-none hover:text-gray-300">
                   <input 
                     type="checkbox" 

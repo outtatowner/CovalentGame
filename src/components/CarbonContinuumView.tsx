@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { isGlobalMuted } from '../lib/audio';
 import { 
   Heart, 
   Sparkles, 
@@ -153,7 +154,7 @@ export default function CarbonContinuumView({
 
   // play sound chord matching vocal waveform
   const playVocalTones = () => {
-    if (isTonePlaying) return;
+    if (isTonePlaying || isGlobalMuted()) return;
     try {
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContextClass) return;

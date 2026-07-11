@@ -49,7 +49,7 @@ import {
   Unlock
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
-import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue, speakWithBeVoice, triggerBeHarmonicDrone } from '../lib/audio';
+import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue, speakWithBeVoice, triggerBeHarmonicDrone, setGlobalMuted, isGlobalMuted } from '../lib/audio';
 import { getUserSongs, saveUserSong, deleteUserSong, DBStoredSong } from '../lib/dbMusic';
 import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
 import { TAUTOLOGY } from '../data/tautology';
@@ -644,6 +644,8 @@ export default function CovalentColor({
     }
   });
 
+  const [isGlobalMutedState, setIsGlobalMutedState] = useState<boolean>(() => isGlobalMuted());
+
   const [isDualSignalMuxed, setIsDualSignalMuxed] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('covalent_dual_signal_muxed');
@@ -963,6 +965,7 @@ export default function CovalentColor({
     audio.src = trackSrc;
     audio.loop = (bgMusicLoopModeRef.current === 'loop');
     audio.volume = bgMusicVolumeRef.current;
+    audio.muted = isGlobalMuted();
     bgAudioRef.current = audio;
 
     onAddLog(`[MUSIC ENGINE] Initializing stream: "${trackName}"...`, "info");
@@ -4066,6 +4069,23 @@ export default function CovalentColor({
     } else {
       onAddLog("[COLOR_PROJECTION] Muting audio projection engines.", "system");
       stopAmbientSynth();
+    }
+  };
+
+  const handleToggleGlobalMute = () => {
+    const nextVal = !isGlobalMutedState;
+    setIsGlobalMutedState(nextVal);
+    setGlobalMuted(nextVal);
+    if (bgAudioRef.current) {
+      bgAudioRef.current.muted = nextVal;
+    }
+    if (nextVal) {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+      onAddLog("[SYSTEM] Silence Mode activated. All procedural audio and text-to-speech engine outputs have been fully silenced.", "error");
+    } else {
+      onAddLog("[SYSTEM] Silence Mode deactivated. Normal audio operations restored.", "success");
     }
   };
 
@@ -8468,6 +8488,22 @@ export default function CovalentColor({
               }`}
             >
               {isAudioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#2A2D30]/20 pt-2">
+            <span className="text-[8.5px] font-bold text-rose-400">SILENCE MODE (MUTE ALL)</span>
+            <button
+              id="toggle-global-mute-btn"
+              onClick={handleToggleGlobalMute}
+              className={`p-1 rounded border transition-all cursor-pointer ${
+                isGlobalMutedState 
+                  ? 'bg-rose-500/20 text-rose-400 border-rose-500/60 font-black shadow-[0_0_8px_rgba(239,68,68,0.2)]'
+                  : 'bg-transparent text-[#666] border-[#2A2D30] hover:text-[#CCC] hover:border-[#444]'
+              }`}
+              title="Completely mute all soundscapes, music, and voice engines"
+            >
+              {isGlobalMutedState ? <VolumeX className="w-3.5 h-3.5 text-rose-400 animate-pulse" /> : <Volume2 className="w-3.5 h-3.5" />}
             </button>
           </div>
 
