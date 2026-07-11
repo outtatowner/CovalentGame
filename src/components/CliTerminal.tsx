@@ -53,7 +53,11 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, overseerMo
     } else if (e.key === 'Tab') {
       e.preventDefault();
       // Simple autocompletion
-      const commands = ['help', 'eval *self', 'state', 'beta ', 'stream ', 'clear', 'remediate', 'inject-grief ', 'sys_arch ', 'critique', 'sys_arch critique'];
+      const commands = [
+        'help', 'eval *self', 'state', 'beta ', 'stream ', 'clear', 'remediate', 
+        'inject-grief ', 'sys_arch ', 'critique', 'sys_arch critique', 
+        'sys_arch regress 0xŚW', 'sys_arch refactor 0xŚW'
+      ];
       const match = commands.find(c => c.startsWith(input) && c !== input);
       if (match) {
         setInput(match);
@@ -119,7 +123,7 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, overseerMo
         overseerModeActive ? 'bg-[#0F0B0C]/90 border-pink-950/20' : 'bg-[#0F1113]/90 border-[#2A2D30]'
       }`}>
         <span className="text-[8px] uppercase tracking-wider text-[#666]">Quick:</span>
-        {['help', 'eval *self', 'sys_arch critique', 'remediate', 'state'].map((cmd) => (
+        {['help', 'eval *self', 'sys_arch critique', 'sys_arch regress 0xŚW', 'sys_arch refactor 0xŚW', 'remediate', 'state'].map((cmd) => (
           <button
             key={cmd}
             onClick={() => onExecuteCommand(cmd)}

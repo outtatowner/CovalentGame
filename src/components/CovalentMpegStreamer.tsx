@@ -129,7 +129,6 @@ export default function CovalentMpegStreamer({
   const [isPlaying, setIsPlaying] = useState(false);
   const [streamProgress, setStreamProgress] = useState(0); // 0 to 100
   const [currentFrame, setCurrentFrame] = useState(0);
-  const [totalFrames, setTotalFrames] = useState(0);
   const [glitchMode, setGlitchMode] = useState(false);
   const [beCovalentMode, setBeCovalentMode] = useState(true);
   const [selectedMatrixView, setSelectedMatrixView] = useState<'all' | 'art' | 'music' | 'solution' | 'congruence'>('all');
@@ -443,10 +442,7 @@ export default function CovalentMpegStreamer({
 
   const currentLyric = currentLyricAndVibe.lyric;
   const currentVibe = currentLyricAndVibe.vibe;
-
-  useEffect(() => {
-    setTotalFrames(gopStructure.length);
-  }, [gopStructure]);
+  const totalFrames = gopStructure.length;
 
   // Clean up playback on unmount or recording change
   useEffect(() => {

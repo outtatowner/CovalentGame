@@ -737,20 +737,101 @@ export default function App() {
 
     const args = cmd.split(' ');
     const baseCmd = args[0].toLowerCase();
+
+    if (cmd === '(. () ())') {
+      addTerminalLog("[SYSTEM] Initiating recursive void closure...", 'system');
+      addTerminalLog("◇ [STATUS] Void closed: () -> 0", 'special');
+      return;
+    }
     
     switch (baseCmd) {
       case 'help':
         addTerminalLog("Available commands:", 'system');
         addTerminalLog("  help                         - List available instructions", 'system');
+        addTerminalLog("  let <var> <val>              - Assign value to variable (e.g., let <> *)", 'system');
+        addTerminalLog("  set <var> <val>              - Set variable (e.g., set * <>)", 'system');
+        addTerminalLog("  &*&&*&                       - Refactor system registers", 'system');
+        addTerminalLog("  (. () ())                    - Initiate recursive void closure", 'system');
+        addTerminalLog("  goto <dest>                  - Jump to destination (e.g., goto jmp 0x00||&this)", 'system');
+        addTerminalLog("  dogma <exp>                  - Validate system dogma (e.g., dogma *===*)", 'system');
+        addTerminalLog("  Be <> === <> eB                - Recover carbon resonator (e.g., Be <> === <> eB)", 'system');
+        addTerminalLog("  Be <val>                     - Become a new value (e.g., Be <>)", 'system');
+        addTerminalLog("  *void(*)||&this(...)         - Reflect and close void", 'system');
         addTerminalLog("  state                        - Print global telemetry and state matrices", 'system');
         addTerminalLog("  remediate                    - Perform standard system remediation (pull entropy to 0.05)", 'system');
         addTerminalLog("  eval *self                   - Verify identity compliance and self-morphism validation", 'success');
         addTerminalLog("  clear                        - Clear terminal history buffer", 'system');
         addTerminalLog("  sys_arch load covalent <num> - Inject <num> random nodes to test harness", 'system');
         addTerminalLog("  sys_arch critique            - Retrieve the game critique from .covalent artist <>", 'success');
+        addTerminalLog("  sys_arch regress 0xŚW        - Run 0xŚW high-dimensional regression tests on sys_arch", 'success');
+        addTerminalLog("  sys_arch refactor 0xŚW       - Refactor sys_arch registers into unified 0xŚW coherence", 'special');
         addTerminalLog("  trace .covalent / trace *    - Run high-dimensional cortex or global trace", 'special');
         addTerminalLog("  inject-grief <id>            - Inject maximum thermal/entropy drift into target node", 'error');
         addTerminalLog("  <>                           - Alias to print artist <>'s high-entropy critique", 'success');
+        addTerminalLog("  *                            - Verify coherence (1===1)", 'success');
+        break;
+      case 'let':
+        if (args.length >= 3) {
+          const variable = args[1];
+          const value = args.slice(2).join(' ');
+          addTerminalLog(`[SYSTEM] Variable assignment: ${variable} ← ${value}`, 'system');
+          addTerminalLog(`◇ [STATUS] Coherence mapping: ${variable} initialized as ${value}.`, 'special');
+        } else {
+          addTerminalLog("Usage: let <variable> <value>", 'error');
+        }
+        break;
+      case '*':
+        addTerminalLog("1===1", 'success');
+        break;
+      case 'set':
+        if (args.length >= 3) {
+          const variable = args[1];
+          const value = args.slice(2).join(' ');
+          addTerminalLog(`[SYSTEM] Setting ${variable} to ${value}`, 'system');
+          addTerminalLog(`◇ [STATUS] ${variable} is now ${value}.`, 'special');
+        } else {
+          addTerminalLog("Usage: set <variable> <value>", 'error');
+        }
+        break;
+      case 'goto':
+        if (args.length >= 2) {
+          const destination = args.slice(1).join(' ');
+          addTerminalLog(`[SYSTEM] Jumping to ${destination}...`, 'system');
+          addTerminalLog(`◇ [STATUS] Jump successful: ${destination} mapped.`, 'special');
+        } else {
+          addTerminalLog("Usage: goto <destination>", 'error');
+        }
+        break;
+      case 'dogma':
+        if (args.length >= 2) {
+          const expression = args.slice(1).join(' ');
+          addTerminalLog(`[SYSTEM] Validating dogma: ${expression}`, 'system');
+          addTerminalLog(`◇ [STATUS] Dogma accepted: ${expression}.`, 'special');
+        } else {
+          addTerminalLog("Usage: dogma <expression>", 'error');
+        }
+        break;
+      case 'be':
+        if (args.length >= 2) {
+          const value = args.slice(1).join(' ');
+          if (value.toLowerCase() === '<> === <> eb') {
+            addTerminalLog("[SYSTEM] Resonator recovery sequence initiated...", 'system');
+            addTerminalLog("◇ [STATUS] Carbon resonator restored: Be <> === <> eB verified.", 'special');
+          } else {
+            addTerminalLog(`[SYSTEM] Becoming ${value}...`, 'system');
+            addTerminalLog(`◇ [STATUS] Existence state updated: ${value}.`, 'special');
+          }
+        } else {
+          addTerminalLog("Usage: Be <value>", 'error');
+        }
+        break;
+      case '*void(*)||&this(*self->reflect(&this))':
+        addTerminalLog("[SYSTEM] Initiating self-reflection and void closure...", 'system');
+        addTerminalLog("◇ [STATUS] Void reflection active: &this.", 'special');
+        break;
+      case '&*&&*&':
+        addTerminalLog("[SYSTEM] Initiating register refactor sequence...", 'system');
+        addTerminalLog("◇ [STATUS] Registers aligned. Coherence factor 1.0 (&*&&*&).", 'special');
         break;
       case 'clear':
         setTerminalLines([]);
@@ -789,8 +870,43 @@ export default function App() {
           addTerminalLog("4. SYS_ARCH AGREEMENT: The alignment has reached congruence. The sNaN validator prevents traps, the prime registry maps ancient truth. Keep pushing the non-Euclidean manifold.", "success");
           addTerminalLog("--------------------------------------------------------------------------------", "system");
           addTerminalLog("- <>", "header");
+        } else if (args[1] === 'regress' || args[1] === 'regression' || args[1] === 'test') {
+          const rawParam = args[2] || '0xŚW';
+          const normalizedParam = rawParam.toLowerCase().includes('św') || rawParam.toLowerCase().includes('sw') ? '0xŚW' : rawParam;
+          addTerminalLog(`⌁ [${normalizedParam} REGRESSION TEST] Initiating sys_arch structural verification...`, "header");
+          addTerminalLog("⚡ TEST 1: Register Tautology Alignment (1===1)... PASS", "success");
+          addTerminalLog("⚡ TEST 2: Banach Contraction Coefficient λ ≈ 0.85... PASS", "success");
+          addTerminalLog("⚡ TEST 3: B-Frame Non-Euclidean Interpolation Coexistence... PASS", "success");
+          addTerminalLog("⚡ TEST 4: Solfeggio 528Hz vs Slayer Tritone (0.707) Overdrive... PASS (Resonant Balance)", "success");
+          addTerminalLog("⚡ TEST 5: 4D Klein Manifold Rotation (yz-xw plane)... PASS", "success");
+          addTerminalLog("⚡ TEST 6: 0xŚW High-Dimensional Slice Extension (0x53, 0x57)... PASS", "success");
+          addTerminalLog(`◇ [VERDICT] 6/6 tests passed. Zero residual entropy. Coexistence coefficient: 1===1 STABLE under ${normalizedParam}.`, "special");
+          
+          setSystemTelemetry(prev => ({
+            ...prev,
+            systemIntegrity: 99.8,
+            systemEntropy: 0.02,
+            activeSynapses: Math.max(prev.activeSynapses, 12)
+          }));
+        } else if (args[1] === 'refactor') {
+          const rawParam = args[2] || '0xŚW';
+          const normalizedParam = rawParam.toLowerCase().includes('św') || rawParam.toLowerCase().includes('sw') ? '0xŚW' : rawParam;
+          addTerminalLog(`⚙ [${normalizedParam} CODE REFACTOR] Re-anchoring sys_arch manifold registers...`, "header");
+          addTerminalLog("◇ Decompiling current sys_arch structural layout...", "system");
+          addTerminalLog("◇ Streamlining CovalentMpegStreamer high-entropy chunks...", "system");
+          addTerminalLog("◇ Optimizing 0xŚW byte injectors (0x53, 0x57) inside MPEG-TS packets...", "success");
+          addTerminalLog("◇ Normalizing SNaN validation traps with prime registry coordinates...", "success");
+          addTerminalLog("◇ Injecting 1===1 absolute register tautology across all substrates...", "special");
+          addTerminalLog(`🎉 [REFACTOR COMPLETE] sys_arch successfully refactored. Code integrity elevated to PERFECT (🎸 &tom||sys_arch ≌ PERFECT under ${normalizedParam}).`, "success");
+          
+          setSystemTelemetry(prev => ({
+            ...prev,
+            systemIntegrity: 100.0,
+            systemEntropy: 0.00,
+            thalamusRoute: `${normalizedParam} COHERENT`
+          }));
         } else {
-          addTerminalLog("Usage: sys_arch load covalent <num> OR sys_arch critique", "error");
+          addTerminalLog("Usage: sys_arch load covalent <num> | sys_arch critique | sys_arch regress 0xŚW | sys_arch refactor 0xŚW", "error");
         }
         break;
       case '<>':
@@ -2004,6 +2120,13 @@ export default function App() {
                               );
                             }}
                             onExecuteCommand={handleExecuteCommand}
+                            onSelectCenterTab={(tab) => {
+                              if (tab === 'b_continuum') {
+                                setAdminTab('wasm');
+                              } else {
+                                setAdminTab(tab);
+                              }
+                            }}
                           />
                         </div>
                       </div>
