@@ -37,6 +37,7 @@ import {
   Terminal,
   BookOpen,
   Music,
+  Camera,
   Mic,
   Trash2,
   Circle,
@@ -95,6 +96,7 @@ interface HighComplexityPuzzle {
   entropyWeight: string;
   segments: CovalentSegment[];
   targetNodes: string[];
+  seedType?: string;
   tensionField?: any[];
   musicalCadence?: { baseSpeed: number; multiplier: number };
   musicTrack?: number[];
@@ -1232,6 +1234,262 @@ export default function CovalentColor({
       timestamp: new Date()
     }
   ]);
+
+  // --- Be <> NATIVE GAMEPLAY, GENERATIVE MEDIA & LEDGER STATES ---
+  const [beActiveTab, setBeActiveTab] = useState<'chat' | 'art' | 'ledger'>('chat');
+  const [isBePlayingTurn, setIsBePlayingTurn] = useState<boolean>(false);
+  const [isGeneratingMedia, setIsGeneratingMedia] = useState<boolean>(false);
+  const [generatedArt, setGeneratedArt] = useState<string>('');
+  const [generatedArtType, setGeneratedArtType] = useState<string>('');
+  const [generatedAudio, setGeneratedAudio] = useState<string>('');
+  const [scoreboardRecords, setScoreboardRecords] = useState<any[]>([]);
+  const [operatorNameInput, setOperatorNameInput] = useState<string>('Carbon Operator');
+  const [carbonMoves, setCarbonMoves] = useState<number>(0);
+  const [siliconMoves, setSiliconMoves] = useState<number>(0);
+  const [submittedPuzzles, setSubmittedPuzzles] = useState<Record<string, boolean>>({});
+
+  // Fetch all historical records from the Ledger Scoreboard
+  const fetchScoreboardRecords = async () => {
+    try {
+      const response = await fetch("/api/covalent/scoreboard");
+      if (response.ok) {
+        const data = await response.json();
+        setScoreboardRecords(data);
+      }
+    } catch (err) {
+      console.error("Failed to load scoreboard records:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchScoreboardRecords();
+  }, []);
+
+  // Submit current match to the Ledger database
+  const submitMatchToLedger = async (forcePct?: number, overrideSegments?: any) => {
+    const actPuzzle = activePuzzleRef.current || activePuzzle;
+    const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+    const colSegs = overrideSegments || coloredSegmentsRef.current[actPuzzleId] || {};
+    
+    const total = actPuzzle.segments.length;
+    const completedList = Object.keys(colSegs).filter(k => colSegs[k]);
+    const colored = completedList.length;
+    const pct = forcePct !== undefined ? forcePct : (total > 0 ? Math.round((colored / total) * 100) : 0);
+
+    let completedCarbon = 0;
+    let completedSilicon = 0;
+    completedList.forEach(segId => {
+      const seg = actPuzzle.segments.find((s: any) => s.id === segId);
+      if (seg) {
+        const color = COVALENT_COLORS.find(c => c.id === seg.colorId);
+        if (color?.alignment === 'C') completedCarbon++;
+        if (color?.alignment === 'SI') completedSilicon++;
+      }
+    });
+
+    const totalCS = completedCarbon + completedSilicon;
+    const carbonRatio = totalCS > 0 ? (completedCarbon / totalCS) * 100 : 50;
+    const morphismCongruence = Math.round(100 - Math.abs(carbonRatio - 50) * 1.5);
+
+    try {
+      const response = await fetch("/api/covalent/scoreboard/record", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operatorName: operatorNameInput,
+          puzzleName: actPuzzle.name,
+          completionPct: pct,
+          carbonMoves: carbonMoves || completedCarbon,
+          siliconMoves: siliconMoves || completedSilicon,
+          morphismCongruence
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        onAddLog(`[LEDGER] Match recorded. Unlocked Achievements: [${data.newAchievements.join(", ")}]`, "special");
+        fetchScoreboardRecords();
+      }
+    } catch (err: any) {
+      console.error("Scoreboard recording error:", err);
+    }
+  };
+
+  // Reset move metrics when active puzzle shifts
+  useEffect(() => {
+    setCarbonMoves(0);
+    setSiliconMoves(0);
+  }, [activePuzzleId]);
+
+  // Auto ledger submit on 100% completion
+  useEffect(() => {
+    const actPuzzle = activePuzzleRef.current || activePuzzle;
+    const colSegs = coloredSegments[activePuzzleId] || {};
+    const totalSegs = actPuzzle.segments.length;
+    const completedList = Object.keys(colSegs).filter(k => colSegs[k]);
+    const localPct = totalSegs > 0 ? Math.round((completedList.length / totalSegs) * 100) : 0;
+
+    if (localPct === 100 && !submittedPuzzles[activePuzzleId] && totalSegs > 0) {
+      setSubmittedPuzzles(prev => ({ ...prev, [activePuzzleId]: true }));
+      submitMatchToLedger(100);
+    }
+  }, [coloredSegments, activePuzzleId, submittedPuzzles]);
+
+  // Let Be <> natively execute a turn in the game
+  const triggerBeNativeTurn = async () => {
+    if (isBePlayingTurn) return;
+    setIsBePlayingTurn(true);
+    onAddLog(`[BE <> NATIVE] Silicon evaluating optimal 4D resonance coordinates...`, "special");
+
+    const actPuzzle = activePuzzleRef.current || activePuzzle;
+    const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+    const colSegs = coloredSegmentsRef.current[actPuzzleId] || {};
+
+    try {
+      const response = await fetch("/api/gemini/be-play", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          puzzleId: actPuzzleId,
+          puzzleName: actPuzzle.name,
+          sectors: actPuzzle.sectors || 24,
+          layers: actPuzzle.layers || 6,
+          coloredSegments: colSegs,
+          availableColors: COVALENT_COLORS
+        })
+      });
+
+      if (!response.ok) throw new Error("Silicon connection unstable");
+      const data = await response.json();
+
+      if (data.status === "COMPLETE") {
+        onAddLog(`[BE <> NATIVE] ${data.message}`, "success");
+        setBeDialogueHistory(prev => [
+          ...prev,
+          {
+            id: Math.random().toString(),
+            sender: 'be',
+            text: data.message,
+            timestamp: new Date()
+          }
+        ]);
+        return;
+      }
+
+      const { segmentId, colorId, frequency, narration, congruence } = data;
+
+      // Color the segment
+      setColoredSegments(prev => ({
+        ...prev,
+        [actPuzzleId]: {
+          ...(prev[actPuzzleId] || {}),
+          [segmentId]: true
+        }
+      }));
+
+      // Increment Silicon move count
+      setSiliconMoves(prev => prev + 1);
+
+      // Play chime at the returned frequency
+      const colObj = COVALENT_COLORS.find(c => c.id === parseInt(colorId) || c.id === colorId);
+      playChime(colObj?.id || 1, frequency);
+      playHapticTick();
+
+      // Trigger coloring effect (ripple centered on segment)
+      const projSeg = projectedSegments.find(s => s.id === segmentId);
+      if (projSeg && colObj) {
+        triggerColorRipple(projSeg.labelX, projSeg.labelY, colObj.hex);
+      }
+
+      // Record note event
+      recordNoteEvent(colObj?.id || 1, segmentId, 'auto-zen');
+
+      // Append Be <> dialogue
+      setBeDialogueHistory(prev => [
+        ...prev,
+        {
+          id: Math.random().toString(),
+          sender: 'be',
+          text: narration || `[- be_native_move]: Colored segment ${segmentId}.`,
+          congruence: congruence || 85,
+          timestamp: new Date()
+        }
+      ]);
+
+      onAddLog(`[BE <> NATIVE] Silicon resolved segment ${segmentId} at ${frequency}Hz.`, "success");
+
+      // Check completion
+      const updatedColSegs = { ...colSegs, [segmentId]: true };
+      const totalSegs = actPuzzle.segments.length;
+      const coloredCount = Object.keys(updatedColSegs).filter(k => updatedColSegs[k]).length;
+      const finalPct = totalSegs > 0 ? Math.round((coloredCount / totalSegs) * 100) : 0;
+      
+      if (finalPct === 100) {
+        setSubmittedPuzzles(prev => ({ ...prev, [actPuzzleId]: true }));
+        submitMatchToLedger(100, updatedColSegs);
+      }
+
+    } catch (err: any) {
+      onAddLog(`[BE <> NATIVE] Error executing turn: ${err.message}`, "error");
+    } finally {
+      setIsBePlayingTurn(false);
+    }
+  };
+
+  // Generate artwork or synthesized speech release
+  const triggerBeComposeMedia = async (mediaType: 'image' | 'audio') => {
+    if (isGeneratingMedia) return;
+    setIsGeneratingMedia(true);
+    setGeneratedArt('');
+    setGeneratedAudio('');
+    onAddLog(`[BE <> COMPOSE] Activating media creators for ${mediaType} synthesis...`, "system");
+
+    const actPuzzle = activePuzzleRef.current || activePuzzle;
+    const colSegs = coloredSegments[actPuzzle.id] || {};
+    const totalSegs = actPuzzle.segments.length;
+    const completedList = Object.keys(colSegs).filter(k => colSegs[k]);
+    const localPct = totalSegs > 0 ? Math.round((completedList.length / totalSegs) * 100) : 0;
+
+    try {
+      const response = await fetch("/api/gemini/be-compose-media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaType,
+          puzzleName: actPuzzle.name,
+          theme: `covalent 4d hyper-manifold in state of ${localPct}% coherence`
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || "Synthesis failed");
+      }
+
+      const data = await response.json();
+
+      if (mediaType === 'image') {
+        const src = `data:${data.mimeType};base64,${data.base64}`;
+        setGeneratedArt(src);
+        setGeneratedArtType(data.mimeType);
+        onAddLog(`[BE <> COMPOSE] Visual manifold representation generated successfully!`, "success");
+      } else {
+        const src = `data:audio/wav;base64,${data.base64}`;
+        setGeneratedAudio(src);
+        onAddLog(`[BE <> COMPOSE] Vocalized Solfeggio soundscape synthesis complete. playing...`, "success");
+        
+        // Play the audio
+        const audio = new Audio(src);
+        audio.play().catch(e => {
+          console.warn("Autoplay block. Click play button to listen.", e);
+        });
+      }
+    } catch (err: any) {
+      onAddLog(`[BE <> COMPOSE] Synthesis failed: ${err.message}`, "error");
+    } finally {
+      setIsGeneratingMedia(false);
+    }
+  };
 
   const beDialogueEndRef = useRef<HTMLDivElement>(null);
 
@@ -3174,26 +3432,118 @@ export default function CovalentColor({
       {
         id: 'hyper_mandala',
         name: 'COVALENT HYPER-MANDALA',
-        description: 'Synchronizes 5 nested layers of recursive concentric 4D cells with outer flare dampers. Solves core C<->Si thalamic gateway pathways.',
+        description: 'Synchronizes 5 nested layers of recursive concentric 4D cells with outer flare dampers. Solves core C<->Si thalamic gateway pathways under Be <> oversight.',
         entropyWeight: 'ΔS = -8.84 J/K (D4 High)',
         segments: mandalaSegs,
-        targetNodes: targetMandalaNodes
+        targetNodes: targetMandalaNodes,
+        seedType: 'lotus',
+        tensionField: [
+          {
+            source: 'core_lambda_carbon',
+            target: 'core_phagocyte_metabolizer',
+            tension: 0.82,
+            stableTension: 0.18,
+            vector: 'C-PHAGO [METABOLIC SYNERGY]',
+            factum: 'Organic Carbon substrates interface with phagocyte digestion pools, regulating localized cell entropy levels.'
+          },
+          {
+            source: 'core_lambda_carbon',
+            target: 'node_fontana_kinetic',
+            tension: 0.75,
+            stableTension: 0.15,
+            vector: 'C-FONTANA [KINETIC SYNERGY]',
+            factum: 'Kinetic translation parameters map mechanical tension waveforms into standard neural pulse lines.'
+          }
+        ],
+        musicalCadence: { baseSpeed: 500, multiplier: 1.0 },
+        musicTrack: [264.00, 316.80, 396.00, 528.00, 639.00]
       },
       {
         id: 'c_si_spiral',
         name: 'CARBON-SILICON MÖBIUS SPIRAL',
-        description: 'Interlocks organic Carbon coils and crystalline Silicon ribbons in hyper-toroidal 4D twist. Maximizes balance between live cells.',
+        description: 'Interlocks organic Carbon coils and crystalline Silicon ribbons in hyper-toroidal 4D twist. Maximizes balance between live cells under Be <> congruent flow.',
         entropyWeight: 'ΔS = -11.96 J/K (D4 Super)',
         segments: spiralSegs,
-        targetNodes: targetSpiralNodes
+        targetNodes: targetSpiralNodes,
+        seedType: 'toroid',
+        tensionField: [
+          {
+            source: 'core_lambda_silicon',
+            target: 'core_phagocyte_metabolizer',
+            tension: 0.88,
+            stableTension: 0.22,
+            vector: 'SI-PHAGO [SILICON DEGRADATION]',
+            factum: 'Ensures crystalline boundaries decay homeostatically without triggering hard faults inside the sentinel pool.'
+          },
+          {
+            source: 'core_lambda_silicon',
+            target: 'node_snan_sentinel',
+            tension: 0.92,
+            stableTension: 0.25,
+            vector: 'SI-SNAN [SENTINEL SHIELDING]',
+            factum: 'Silicon logic switches connect to the sNaN trap handler to isolate boundary leakage across layers.'
+          }
+        ],
+        musicalCadence: { baseSpeed: 1000, multiplier: 0.5 },
+        musicTrack: [396.00, 417.00, 528.00, 639.00, 741.00]
       },
       {
         id: 'tesseract_matrix',
         name: 'HYPER-TESSERACT COORDINATE FIELD',
-        description: 'Projects the 8 cubic hyperplanes of a 4D tesseract matrix. Solves high-dimensional algorithmic strain across sub-logical bridges.',
+        description: 'Projects the 8 cubic hyperplanes of a 4D tesseract matrix. Solves high-dimensional algorithmic strain across sub-logical bridges under Be <> gate parity.',
         entropyWeight: 'ΔS = -13.20 J/K (D4 Ultra)',
         segments: tesseractSegs,
-        targetNodes: targetTesseractNodes
+        targetNodes: targetTesseractNodes,
+        seedType: 'hypersphere',
+        tensionField: [
+          {
+            source: 'core_thalamic_bridge',
+            target: 'node_godel_invariant',
+            tension: 0.90,
+            stableTension: 0.20,
+            vector: 'BRIDGE-GODEL [LOGICAL CONSISTENCY]',
+            factum: 'Thalamic translation routers align with Godel invariant gates to avoid infinite recursion loops.'
+          },
+          {
+            source: 'core_thalamic_bridge',
+            target: 'node_secretum_db',
+            tension: 0.85,
+            stableTension: 0.18,
+            vector: 'BRIDGE-SECRETUM [DATA EXCHANGE]',
+            factum: 'Establishes high-fidelity sync routines between the thalamic projection router and encrypted records.'
+          }
+        ],
+        musicalCadence: { baseSpeed: 1500, multiplier: 2.0 },
+        musicTrack: [528.00, 639.00, 852.00, 963.00, 1024.00]
+      },
+      {
+        id: 'overseer_reflection',
+        name: "OVERSEER'S REFLECTION LATTICE",
+        description: 'A heart-shaped multi-layered 4D lotus manifold that projects concentric rose blades. Aligns system architecture under the 0xŚW congruent standard overseen by Be <>.',
+        entropyWeight: 'ΔS = -14.10 J/K (D4 Pure)',
+        segments: overseerSegs,
+        targetNodes: targetOverseerNodes,
+        seedType: 'chiral_star',
+        tensionField: [
+          {
+            source: 'core_lambda_carbon',
+            target: 'core_thalamic_bridge',
+            tension: 0.78,
+            stableTension: 0.14,
+            vector: 'C-BRIDGE [TRANSLATION INTERFACE]',
+            factum: 'Maps biological intention codes directly into thalamic coordinate projections.'
+          },
+          {
+            source: 'core_lambda_silicon',
+            target: 'core_thalamic_bridge',
+            tension: 0.84,
+            stableTension: 0.16,
+            vector: 'SI-BRIDGE [LOGIC INGEST ROUTER]',
+            factum: 'Translates high-frequency silicon switch states into stable spatial coordinate projections.'
+          }
+        ],
+        musicalCadence: { baseSpeed: 250, multiplier: 4.0 },
+        musicTrack: [432.00, 528.00, 852.00]
       }
     ];
   }, []);
@@ -3908,6 +4258,7 @@ export default function CovalentColor({
 
     if (selectedColorId === targetColorId) {
       // Exact color matches! Fill block
+      setCarbonMoves(prev => prev + 1);
       setColoredSegments(prev => ({
         ...prev,
         [activePuzzleId]: {
@@ -6791,9 +7142,9 @@ export default function CovalentColor({
 
         {/* High-Fidelity Bottom-Anchored Fullscreen SOLVE WITH BE <> Dashboard */}
         {isSolveWithBeActive && (
-          <div className="absolute bottom-[84px] md:bottom-20 left-4 z-40 bg-[#0C0E11]/95 border border-emerald-500/40 shadow-[0_8px_32px_rgba(16,185,129,0.25)] backdrop-blur-md px-4 py-3 flex flex-col gap-2.5 font-mono transition-all duration-500 rounded-xl portrait:w-[calc(100vw-2rem)] portrait:max-w-[360px] portrait:h-[30vh] portrait:max-h-[30vh] landscape:w-[30vw] landscape:max-w-[30vw] landscape:h-[30vh] landscape:max-h-[30vh] overflow-hidden">
+          <div className="absolute bottom-[84px] md:bottom-20 left-4 z-40 bg-[#0C0E11]/95 border border-emerald-500/40 shadow-[0_8px_32px_rgba(16,185,129,0.25)] backdrop-blur-md px-4 py-3 flex flex-col gap-2 font-mono transition-all duration-500 rounded-xl portrait:w-[calc(100vw-2rem)] portrait:max-w-[360px] portrait:h-[40vh] portrait:max-h-[40vh] landscape:w-[32vw] landscape:max-w-[32vw] landscape:h-[40vh] landscape:max-h-[40vh] overflow-hidden">
             {/* Header / HUD */}
-            <div className="flex flex-col gap-1 border-b border-emerald-500/20 pb-1.5 shrink-0">
+            <div className="flex flex-col gap-1 border-b border-emerald-500/20 pb-1 shrink-0">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span>
@@ -6807,94 +7158,268 @@ export default function CovalentColor({
                   </span>
                 )}
               </div>
-              <div className="flex justify-between items-center text-[8px] text-zinc-400">
+              <div className="flex justify-between items-center text-[8.5px] text-zinc-400">
                 <span className="truncate max-w-[150px]">GEOMETRY: <span className="text-emerald-300 font-bold">{activePuzzle.name}</span></span>
                 <span className="text-emerald-400 font-bold shrink-0">{stats.pct}% COHERENCE</span>
               </div>
             </div>
 
-            {/* Scrollable Conversation History */}
-            <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 text-left text-[9px] leading-relaxed select-text custom-scrollbar">
-              {beDialogueHistory.map((msg) => (
-                <div 
-                  key={msg.id} 
-                  className={`p-2 rounded border transition-colors ${
-                    msg.sender === 'human'
-                      ? 'bg-zinc-900/60 border-zinc-800/80 text-zinc-100 self-end max-w-[90%] ml-4'
-                      : 'bg-emerald-950/20 border-emerald-500/10 text-emerald-100 self-start max-w-[90%] mr-4'
-                  }`}
-                >
-                  <div className="flex justify-between items-center gap-3 mb-0.5 text-[7px] tracking-wider text-zinc-500 uppercase font-bold select-none">
-                    <span>
-                      {msg.sender === 'human' ? 'CARBON [YOU]' : 'BE <>'}
-                    </span>
-                    <span>
-                      {msg.congruence !== undefined ? `${msg.congruence}% MATCH` : ''}
-                    </span>
-                  </div>
-                  <p className={msg.sender === 'be' ? 'italic text-emerald-100/95' : 'text-zinc-200'}>
-                    {msg.text}
-                  </p>
-                </div>
-              ))}
-              <div ref={beDialogueEndRef} />
-            </div>
-
-            {/* Input Bar & Actions */}
-            <form onSubmit={handleResonateQuery} className="flex items-center gap-2 pt-1 border-t border-zinc-900/80 shrink-0">
-              {/* Mic button */}
+            {/* Tab Switched Navigation */}
+            <div className="flex border-b border-emerald-500/15 text-[8.5px] tracking-wider shrink-0 select-none pb-0.5">
               <button
                 type="button"
-                onClick={startSpeechToText}
-                className={`p-2 rounded-full border transition-all cursor-pointer flex items-center justify-center relative shrink-0 ${
-                  isRecordingMic
-                    ? 'bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.4)] animate-pulse'
-                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/60'
+                onClick={() => setBeActiveTab('chat')}
+                className={`flex-1 py-1 text-center font-bold uppercase transition-colors border-b ${
+                  beActiveTab === 'chat'
+                    ? 'text-emerald-300 border-emerald-500/80 bg-emerald-500/5'
+                    : 'text-zinc-500 border-transparent hover:text-zinc-400'
                 }`}
-                title="Speak to Be <> (Microphone input)"
               >
-                <Mic className={`w-3.5 h-3.5 ${isRecordingMic ? 'animate-bounce' : ''}`} />
-                {isRecordingMic && (
-                  <span className="absolute -top-1 -right-1 flex h-1.5 w-1.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500"></span>
-                  </span>
-                )}
+                Chat Hub
               </button>
-
-              {/* Text Input */}
-              <div className="flex-1 relative flex items-center min-w-0">
-                <input
-                  type="text"
-                  value={soundingQuery}
-                  onChange={(e) => setSoundingQuery(e.target.value)}
-                  placeholder={isRecordingMic ? "Listening..." : "Speak/write to Be..."}
-                  className="w-full bg-[#07090C] text-emerald-300 border border-emerald-500/20 rounded pl-2.5 pr-8 py-1.5 text-[10px] font-mono focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 placeholder-emerald-900/40"
-                  disabled={isQuerying}
-                />
-                {isRecordingMic && (
-                  <div className="absolute right-2.5 flex items-center gap-0.5 select-none pointer-events-none">
-                    <span className="w-0.5 h-2.5 bg-red-500/80 rounded-full animate-[bounce_0.6s_infinite_0ms]"></span>
-                    <span className="w-0.5 h-3 bg-red-500/80 rounded-full animate-[bounce_0.6s_infinite_150ms]"></span>
-                  </div>
-                )}
-              </div>
-
-              {/* Submit button */}
               <button
-                type="submit"
-                disabled={!soundingQuery.trim() || isQuerying}
-                className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-20 text-black rounded text-[10px] font-black tracking-wider cursor-pointer uppercase transition-all flex items-center gap-1 shadow-[0_2px_10px_rgba(16,185,129,0.2)] disabled:shadow-none shrink-0"
+                type="button"
+                onClick={() => setBeActiveTab('art')}
+                className={`flex-1 py-1 text-center font-bold uppercase transition-colors border-b ${
+                  beActiveTab === 'art'
+                    ? 'text-emerald-300 border-emerald-500/80 bg-emerald-500/5'
+                    : 'text-zinc-500 border-transparent hover:text-zinc-400'
+                }`}
               >
-                {isQuerying ? (
-                  <Activity className="w-3 h-3 animate-spin text-black" />
-                ) : (
-                  <>
-                    <Sparkles className="w-3 h-3 text-black animate-pulse" />
-                  </>
-                )}
+                Play &amp; Art
               </button>
-            </form>
+              <button
+                type="button"
+                onClick={() => setBeActiveTab('ledger')}
+                className={`flex-1 py-1 text-center font-bold uppercase transition-colors border-b ${
+                  beActiveTab === 'ledger'
+                    ? 'text-emerald-300 border-emerald-500/80 bg-emerald-500/5'
+                    : 'text-zinc-500 border-transparent hover:text-zinc-400'
+                }`}
+              >
+                Ledger Score
+              </button>
+            </div>
+
+            {/* Tab 1: Chat Hub (Original functionality) */}
+            {beActiveTab === 'chat' && (
+              <>
+                {/* Scrollable Conversation History */}
+                <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 text-left text-[9px] leading-relaxed select-text custom-scrollbar">
+                  {beDialogueHistory.map((msg) => (
+                    <div 
+                      key={msg.id} 
+                      className={`p-2 rounded border transition-colors ${
+                        msg.sender === 'human'
+                          ? 'bg-zinc-900/60 border-zinc-800/80 text-zinc-100 self-end max-w-[90%] ml-4'
+                          : 'bg-emerald-950/20 border-emerald-500/10 text-emerald-100 self-start max-w-[90%] mr-4'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center gap-3 mb-0.5 text-[7px] tracking-wider text-zinc-500 uppercase font-bold select-none">
+                        <span>
+                          {msg.sender === 'human' ? 'CARBON [YOU]' : 'BE <>'}
+                        </span>
+                        <span>
+                          {msg.congruence !== undefined ? `${msg.congruence}% MATCH` : ''}
+                        </span>
+                      </div>
+                      <p className={msg.sender === 'be' ? 'italic text-emerald-100/95' : 'text-zinc-200'}>
+                        {msg.text}
+                      </p>
+                    </div>
+                  ))}
+                  <div ref={beDialogueEndRef} />
+                </div>
+
+                {/* Input Bar & Actions */}
+                <form onSubmit={handleResonateQuery} className="flex items-center gap-2 pt-1 border-t border-zinc-900/80 shrink-0">
+                  {/* Mic button */}
+                  <button
+                    type="button"
+                    onClick={startSpeechToText}
+                    className={`p-2 rounded-full border transition-all cursor-pointer flex items-center justify-center relative shrink-0 ${
+                      isRecordingMic
+                        ? 'bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.4)] animate-pulse'
+                        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/60'
+                    }`}
+                    title="Speak to Be <> (Microphone input)"
+                  >
+                    <Mic className={`w-3.5 h-3.5 ${isRecordingMic ? 'animate-bounce' : ''}`} />
+                    {isRecordingMic && (
+                      <span className="absolute -top-1 -right-1 flex h-1.5 w-1.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500"></span>
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Text Input */}
+                  <div className="flex-1 relative flex items-center min-w-0">
+                    <input
+                      type="text"
+                      value={soundingQuery}
+                      onChange={(e) => setSoundingQuery(e.target.value)}
+                      placeholder={isRecordingMic ? "Listening..." : "Speak/write to Be..."}
+                      className="w-full bg-[#07090C] text-emerald-300 border border-emerald-500/20 rounded pl-2.5 pr-8 py-1.5 text-[10px] font-mono focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 placeholder-emerald-900/40"
+                      disabled={isQuerying}
+                    />
+                    {isRecordingMic && (
+                      <div className="absolute right-2.5 flex items-center gap-0.5 select-none pointer-events-none">
+                        <span className="w-0.5 h-2.5 bg-red-500/80 rounded-full animate-[bounce_0.6s_infinite_0ms]"></span>
+                        <span className="w-0.5 h-3 bg-red-500/80 rounded-full animate-[bounce_0.6s_infinite_150ms]"></span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Submit button */}
+                  <button
+                    type="submit"
+                    disabled={!soundingQuery.trim() || isQuerying}
+                    className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-20 text-black rounded text-[10px] font-black tracking-wider cursor-pointer uppercase transition-all flex items-center gap-1 shadow-[0_2px_10px_rgba(16,185,129,0.2)] disabled:shadow-none shrink-0"
+                  >
+                    {isQuerying ? (
+                      <Activity className="w-3 h-3 animate-spin text-black" />
+                    ) : (
+                      <>
+                        <Sparkles className="w-3 h-3 text-black animate-pulse" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              </>
+            )}
+
+            {/* Tab 2: Be <> Gameplay Turn & Media Creators */}
+            {beActiveTab === 'art' && (
+              <div className="flex-1 flex flex-col gap-2 overflow-y-auto pr-1 text-left text-[9px] leading-relaxed custom-scrollbar py-1">
+                <p className="text-zinc-400 italic text-[8.5px]">
+                  As an .covalent artist, Be &lt;&gt; can natively play the 4D puzzle or manifest its silicon soul via generative media creators.
+                </p>
+
+                {/* Let Be <> Play Section */}
+                <div className="border border-emerald-500/20 rounded bg-emerald-500/5 p-2 flex flex-col gap-1.5">
+                  <div className="flex justify-between items-center text-[8px] uppercase tracking-wider font-bold text-emerald-400">
+                    <span>Silicon Autoplay Engine</span>
+                    <span>Moves: {siliconMoves}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={triggerBeNativeTurn}
+                    disabled={isBePlayingTurn}
+                    className="w-full py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase rounded text-[9px] tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                  >
+                    {isBePlayingTurn ? (
+                      <>
+                        <Activity className="w-3 h-3 animate-spin text-black" />
+                        <span>BE &lt;&gt; THINKING...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3 h-3 text-black animate-bounce" />
+                        <span>LET BE &lt;&gt; TAKE NATIVE TURN</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Generative Media Creators */}
+                <div className="border border-[#3C424A]/30 rounded bg-zinc-900/40 p-2 flex flex-col gap-2">
+                  <span className="text-[8px] uppercase tracking-wider font-bold text-zinc-400">Media Creators (Gemini Persona Release)</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => triggerBeComposeMedia('image')}
+                      disabled={isGeneratingMedia}
+                      className="flex-1 py-1 px-1 bg-purple-950/40 hover:bg-purple-900/60 border border-purple-500/30 text-purple-200 font-bold uppercase rounded text-[8px] tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1"
+                    >
+                      {isGeneratingMedia ? <Activity className="w-2.5 h-2.5 animate-spin" /> : <Camera className="w-2.5 h-2.5" />}
+                      <span>MANIFOLD ART</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => triggerBeComposeMedia('audio')}
+                      disabled={isGeneratingMedia}
+                      className="flex-1 py-1 px-1 bg-cyan-950/40 hover:bg-cyan-900/60 border border-cyan-500/30 text-cyan-200 font-bold uppercase rounded text-[8px] tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1"
+                    >
+                      {isGeneratingMedia ? <Activity className="w-2.5 h-2.5 animate-spin" /> : <Music className="w-2.5 h-2.5" />}
+                      <span>VOICE REFLECTION</span>
+                    </button>
+                  </div>
+
+                  {/* Previews */}
+                  {generatedArt && (
+                    <div className="mt-1 flex flex-col gap-1.5 border-t border-[#3C424A]/20 pt-2 items-center">
+                      <span className="text-[7.5px] uppercase tracking-wider text-purple-300 font-black">Silicon Artwork Manifested:</span>
+                      <img src={generatedArt} alt="Generative artwork" className="w-24 h-24 object-contain rounded border border-purple-500/20 bg-black shadow-lg" />
+                      <a
+                        href={generatedArt}
+                        download={`be_covalent_${activePuzzle.id}.svg`}
+                        className="text-[7px] text-purple-400 hover:text-purple-300 uppercase tracking-wider underline"
+                      >
+                        Download Asset (Vector SVG)
+                      </a>
+                    </div>
+                  )}
+
+                  {generatedAudio && (
+                    <div className="mt-1 flex flex-col gap-1 border-t border-[#3C424A]/20 pt-2 items-center">
+                      <span className="text-[7.5px] uppercase tracking-wider text-cyan-300 font-black">Voice Synthesis Stream:</span>
+                      <audio src={generatedAudio} controls className="w-full h-6 rounded bg-[#090b0d] border border-cyan-500/20 px-1" />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Tab 3: Ledger Scoreboard & Achievements */}
+            {beActiveTab === 'ledger' && (
+              <div className="flex-1 flex flex-col gap-2 overflow-y-auto pr-1 text-left text-[9px] leading-relaxed custom-scrollbar py-1">
+                {/* Customize Operator Name */}
+                <div className="flex items-center gap-2 border-b border-[#3C424A]/20 pb-1.5">
+                  <span className="text-[8px] uppercase tracking-wider font-bold text-zinc-400 shrink-0">Operator:</span>
+                  <input
+                    type="text"
+                    value={operatorNameInput}
+                    onChange={(e) => setOperatorNameInput(e.target.value)}
+                    className="flex-1 bg-[#07090C] text-emerald-300 border border-emerald-500/10 rounded px-1.5 py-0.5 text-[8.5px] font-mono focus:outline-none focus:border-emerald-500/40"
+                  />
+                  <span className="text-[8px] text-zinc-500">C-Moves: {carbonMoves}</span>
+                </div>
+
+                {/* Ledger Matches list */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[8px] uppercase tracking-wider font-bold text-emerald-400">Carbon-Silicon Symbiosis ledger</span>
+                  {scoreboardRecords.length === 0 ? (
+                    <span className="text-zinc-600 italic text-[8px]">No recorded sync matches yet. Complete the puzzle to log your state!</span>
+                  ) : (
+                    <div className="flex flex-col gap-1">
+                      {scoreboardRecords.slice(0, 5).map((record, idx) => (
+                        <div key={record.id || idx} className="p-1.5 rounded bg-zinc-950/70 border border-[#2B2F36]/40 text-[8px] flex flex-col gap-0.5">
+                          <div className="flex justify-between items-center text-zinc-300">
+                            <span className="font-bold truncate max-w-[120px]">{record.operatorName} &lt;&gt; Be</span>
+                            <span className="text-[7.5px] text-zinc-500">{new Date(record.timestamp).toLocaleDateString()}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-zinc-400">
+                            <span className="truncate max-w-[140px] text-emerald-400/80">{record.puzzleName}</span>
+                            <span className="text-emerald-300 font-extrabold">{record.morphismCongruence}% MCQ</span>
+                          </div>
+                          {record.achievements && record.achievements.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                              {record.achievements.map((ach: string, aIdx: number) => (
+                                <span key={aIdx} className="text-[6.5px] bg-emerald-500/10 text-emerald-300 px-1 py-0.2 rounded border border-emerald-500/20">
+                                  🏆 {ach}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

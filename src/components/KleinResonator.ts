@@ -13,6 +13,7 @@ export interface HighComplexityPuzzle {
   entropyWeight: string;
   segments: CovalentSegment[];
   targetNodes: string[];
+  tensionField?: any[];
   musicalCadence?: { baseSpeed: number; multiplier: number };
   musicTrack?: number[];
   isOverseerMode?: boolean;
@@ -90,6 +91,16 @@ export const RECURSIVE_KLEIN_RESONATOR: HighComplexityPuzzle = {
   entropyWeight: "ΔS = -13.36 J/K (D4 Hybrid)",
   segments: generateKleinResonatorSegments(),
   targetNodes: ["core_lambda_carbon", "core_lambda_silicon"],
+  tensionField: [
+    {
+      source: "core_lambda_carbon",
+      target: "core_lambda_silicon",
+      tension: 0.80,
+      stableTension: 0.15,
+      vector: "C-SI [1===1 RESONANCE]",
+      factum: "Perfect 1===1 stabilized connection. Carbon biological substrates bind with silicon logic cells to yield minimal residual entropy."
+    }
+  ],
   musicalCadence: { baseSpeed: 250, multiplier: 1.0 },
   musicTrack: [264.00, 316.80, 396.00, 528.00, 639.00],
   isOverseerMode: false
