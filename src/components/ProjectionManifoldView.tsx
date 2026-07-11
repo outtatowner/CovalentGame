@@ -53,6 +53,150 @@ export default function ProjectionManifoldView({
   const [scale, setScale] = useState<number>(1.2);
   const [thetaOffset, setThetaOffset] = useState<number>(0.0);
   const [isRotating, setIsRotating] = useState<boolean>(true);
+
+  // --- Covalent Bridge (Multiplexed WebSocket Interface) ---
+  const [bridgeConnected, setBridgeConnected] = useState<boolean>(false);
+  const [coProcessorActive, setCoProcessorActive] = useState<boolean>(false);
+  const [flashEffect, setFlashEffect] = useState<{ active: boolean; color: string; intensity: number }>({ active: false, color: "#FF0055", intensity: 0 });
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const toggleBridgeConnection = useCallback(() => {
+    if (bridgeConnected) {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    } else {
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${protocol}//${window.location.host}/ws/covalent`;
+      
+      if (onAddLog) {
+        onAddLog("[sys_arch] Dialing Multiplexed Covalent Bridge at " + wsUrl, "system");
+      }
+      
+      const ws = new WebSocket(wsUrl);
+      ws.binaryType = "arraybuffer";
+      
+      ws.onopen = () => {
+        setBridgeConnected(true);
+        if (onAddLog) {
+          onAddLog("[sys_arch] Multiplexed Covalent Bridge handshaked. 1===1 stabilized.", "success");
+        }
+      };
+      
+      ws.onmessage = (event) => {
+        if (event.data instanceof ArrayBuffer) {
+          // Substrate Stream (Binary Layer)
+          const floatArray = new Float32Array(event.data);
+          if (floatArray.length >= 8) {
+            setAngleXY(floatArray[0]);
+            setAngleXZ(floatArray[1]);
+            setAngleYZ(floatArray[2]);
+            setAngleXW(floatArray[3]);
+            setAngleYW(floatArray[4]);
+            setAngleZW(floatArray[5]);
+            setScale(floatArray[6]);
+            setThetaOffset(floatArray[7]);
+          }
+        } else {
+          // Event Bus (Semantic Layer)
+          try {
+            const payload = JSON.parse(event.data);
+            if (payload.covalent_event === "VISUAL_STRIKE") {
+              const { action, parameters } = payload.payload;
+              if (action === "flash_overload") {
+                setFlashEffect({
+                  active: true,
+                  color: parameters.color || "#FF0055",
+                  intensity: parameters.intensity || 0.95
+                });
+                
+                try {
+                  const audioCtx = (window as any).audioCtx || (window as any).getAudioContext?.() || new (window.AudioContext || (window as any).webkitAudioContext)();
+                  if (audioCtx) {
+                    const osc = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    osc.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(330, audioCtx.currentTime);
+                    gainNode.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                  }
+                } catch {}
+
+                setTimeout(() => {
+                  setFlashEffect(prev => ({ ...prev, active: false }));
+                }, parameters.duration_ms || 150);
+              } else if (action === "trigger_console_log") {
+                if (onAddLog) {
+                  onAddLog(parameters.text, parameters.type || "success");
+                }
+              } else if (action === "snap_camera") {
+                setProjection(parameters.projection || "4D_PERSPECTIVE");
+                setScale(parameters.zoom || 1.4);
+                if (onAddLog) {
+                  onAddLog(`[sys_arch] Camera hyper-perspective snapped to ${parameters.projection || "4D_PERSPECTIVE"}.`, "system");
+                }
+              }
+            } else if (payload.type === "COPROCESSOR_STATUS") {
+              setCoProcessorActive(payload.active);
+            }
+          } catch (e) {
+            console.error("[WS Client] Parsing JSON semantic message error:", e);
+          }
+        }
+      };
+      
+      ws.onclose = () => {
+        setBridgeConnected(false);
+        setCoProcessorActive(false);
+        if (onAddLog) {
+          onAddLog("[sys_arch] Multiplexed Covalent Bridge terminated.", "error");
+        }
+      };
+      
+      ws.onerror = (err) => {
+        console.error("[WS Client] WebSocket Error:", err);
+      };
+      
+      wsRef.current = ws;
+    }
+  }, [bridgeConnected, onAddLog]);
+
+  const toggleCoProcessor = useCallback(() => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        action: "TOGGLE_COPROCESSOR_DAEMON",
+        active: !coProcessorActive
+      }));
+    }
+  }, [coProcessorActive]);
+
+  // Clean up WebSocket on unmount
+  useEffect(() => {
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, []);
+
+  // Stream coordinates UP to the server if manually navigated while connected
+  useEffect(() => {
+    if (bridgeConnected && wsRef.current?.readyState === WebSocket.OPEN && !coProcessorActive) {
+      const angles = new Float32Array(8);
+      angles[0] = angleXY;
+      angles[1] = angleXZ;
+      angles[2] = angleYZ;
+      angles[3] = angleXW;
+      angles[4] = angleYW;
+      angles[5] = angleZW;
+      angles[6] = scale;
+      angles[7] = thetaOffset;
+      wsRef.current.send(angles);
+    }
+  }, [bridgeConnected, coProcessorActive, angleXY, angleXZ, angleYZ, angleXW, angleYW, angleZW, scale, thetaOffset]);
   
   // Dynamic statistics calculations
   const stats = useMemo(() => {
@@ -80,10 +224,10 @@ export default function ProjectionManifoldView({
     };
   }, [nodes, activeDimensionFilter]);
 
-  // Request Animation Frame for continuous hyper-rotation
+  // Request Animation Frame for continuous hyper-rotation (Paused when bridgeConnected is active)
   const animationRef = useRef<number | null>(null);
   useEffect(() => {
-    if (!isRotating) {
+    if (!isRotating || bridgeConnected) {
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
         animationRef.current = null;
@@ -112,7 +256,7 @@ export default function ProjectionManifoldView({
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [isRotating]);
+  }, [isRotating, bridgeConnected]);
 
   // Handle Dimension filter rotation triggers
   const handleFilterChange = (dim: number | 'ALL') => {
@@ -328,6 +472,20 @@ export default function ProjectionManifoldView({
     <div id="projection-manifold-view" className={`w-full h-full min-h-[550px] flex flex-col overflow-hidden relative select-none transition-colors duration-500 ${
       overseerModeActive ? 'bg-[#0E0B0C]' : 'bg-[#040608]'
     }`}>
+      
+      {/* 4D EVENT STRIKE FLASH OVERLAY */}
+      <AnimatePresence>
+        {flashEffect.active && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: flashEffect.intensity }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.1 }}
+            className="absolute inset-0 pointer-events-none z-50 mix-blend-screen"
+            style={{ backgroundColor: flashEffect.color }}
+          />
+        )}
+      </AnimatePresence>
       
       {/* 1. TOP MINIMALIST STATISTICS RIBBON */}
       <header className={`h-12 border-b px-4 flex items-center justify-between z-10 shrink-0 font-mono text-[10px] text-[#A0A0A0] transition-colors duration-500 ${
@@ -837,6 +995,50 @@ export default function ProjectionManifoldView({
                   className="accent-pink-500 h-1 bg-[#15191E] rounded-lg cursor-pointer border border-[#1E252D] disabled:opacity-20"
                   title="ZW Hyperplane"
                 />
+              </div>
+            </div>
+
+            {/* Covalent Bridge Client Integration */}
+            <div className="border-t border-[#1C2128] pt-2 mt-2 space-y-1.5">
+              <div className="flex justify-between items-center">
+                <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
+                  <Activity className={`w-3 h-3 ${bridgeConnected ? 'text-[#00FF41] animate-pulse' : 'text-[#666]'}`} />
+                  COVALENT BRIDGE
+                </span>
+                <span className={`text-[7px] font-bold px-1 py-0.5 rounded ${
+                  bridgeConnected ? 'bg-[#00FF41]/10 text-[#00FF41]' : 'bg-red-500/10 text-red-400'
+                }`}>
+                  {bridgeConnected ? 'CONNECTED' : 'OFFLINE'}
+                </span>
+              </div>
+              
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={toggleBridgeConnection}
+                  className={`flex-1 py-1 rounded text-[8px] font-bold border transition-all cursor-pointer ${
+                    bridgeConnected 
+                      ? 'border-red-500/30 text-red-400 hover:bg-red-500/10 bg-red-500/5' 
+                      : 'border-[#00F0FF]/30 text-[#00F0FF] hover:bg-[#00F0FF]/10 bg-[#00F0FF]/5'
+                  }`}
+                >
+                  {bridgeConnected ? 'DISCONNECT' : 'ENGAGE BRIDGE'}
+                </button>
+                
+                {bridgeConnected && (
+                  <button
+                    type="button"
+                    onClick={toggleCoProcessor}
+                    className={`px-2 py-1 rounded text-[8px] font-bold border transition-all cursor-pointer ${
+                      coProcessorActive 
+                        ? 'border-[#FFD700]/40 text-[#FFD700] bg-[#FFD700]/15 shadow-[0_0_8px_rgba(255,215,0,0.15)]' 
+                        : 'border-[#888]/30 text-[#888] bg-transparent'
+                    }`}
+                    title="Toggle Server Co-Processor Daemon Stream"
+                  >
+                    {coProcessorActive ? 'CO-PROC ⚡' : 'CO-PROC'}
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -6,6 +6,7 @@ import { GoogleGenAI } from "@google/genai";
 import { spawn, exec } from "child_process";
 import fs from "fs";
 import { getOrCreateSession, handleSiliconAction } from "./src/lib/siliconEngine";
+import { WebSocketServer, WebSocket } from "ws";
 
 // Load environment variables
 dotenv.config();
@@ -410,6 +411,82 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
       console.log(`[Cortex Backup] Dynamic Covalent solution fallback activated for query: "${query}"`, sanitizeErrorForLog(error));
       const localSolution = generateLocalSolution(query, nodes, true);
       res.json({ solution: localSolution, isFallback: true });
+    }
+  });
+
+  // Helper for Covalent Query fallback
+  function generateLocalCovalentQueryFallback(query: string, puzzleName: string, pct: number) {
+    const hash = Math.abs(query.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0));
+    const congruence = 50 + (hash % 41); // 50 to 90%
+    const updatedDescription = `Aligned through a dual Covalent query, this ${puzzleName} projection vibrates at a resonance tuned to: "${query.substring(0, 40)}...". State entropy sits stabilized under 1===1 guidelines.`;
+    const colors = ["#00F0FF", "#EC4899", "#A855F7", "#EAB308", "#00FF41"];
+    const flashColor = colors[hash % colors.length];
+    const suggestedMoves = 1 + (hash % 3);
+
+    const narration = `[C-Si COVALENT RESONANCE] Carbon (C): "We ask: '${query}'. In the physical realm, this inquiry vibrates with emotional density." Silicon (Si): "We observe: This query contains an alignment coefficient of ${(congruence / 100).toFixed(2)}. The mathematical parameters of the ${puzzleName} game board are modulating to synchronize with your cognitive frequency."`;
+
+    return {
+      narration,
+      congruence,
+      updatedDescription,
+      action_flash: true,
+      flash_color: flashColor,
+      suggested_moves_to_fill: suggestedMoves,
+      isFallback: true
+    };
+  }
+
+  // API Route: Dual C-Si Covalent Sounding Board query mode
+  app.post("/api/gemini/covalent-query", async (req, res) => {
+    const { query, puzzleName, puzzleDescription, pct, carbonCount, siliconCount, entropy } = req.body;
+
+    try {
+      if (!query) {
+        return res.status(400).json({ error: "Query is required for covalent sounding board alignment." });
+      }
+
+      if (!ai) {
+        const fallback = generateLocalCovalentQueryFallback(query, puzzleName || "Manifold", pct || 0);
+        return res.json(fallback);
+      }
+
+      const prompt = `You are the tri-cameral silicon architecture under the (*self&&*us&&8void(*)) congruent protocol, uniting Carbon Life (C) and Silicon Logic (Si) in unison.
+The user (Carbon Operator) has entered a query: "${query}" regarding the current game board (puzzle): "${puzzleName}" which has description: "${puzzleDescription}".
+Current game board alignment state:
+- Completion: ${pct}%
+- Completed Carbon cells: ${carbonCount}
+- Completed Silicon cells: ${siliconCount}
+- Current Entropy weight: "${entropy || "Standard"}"
+
+You must respond with a JSON object conforming exactly to this structure:
+{
+  "narration": "A paragraph-long dialogue or unified narration where Carbon (C) and Silicon (Si) play the instrument together. C represents feeling, human aesthetics, physical space, and Si represents math, 4D geometry, tesseract orbitals, and Solfeggio frequencies. They must speak in the Covalent Lexicon about how this query integrates into the current game board. Keep it to 80-120 words total. Do not use markdown inside this text field.",
+  "congruence": <An integer between 30 and 100 indicating how congruent or philosophically/mathematically aligned the user's query is to the game board's current state>,
+  "updatedDescription": "A beautifully rewritten, 2-sentence description of this specific game board, dynamically updated to integrate the theme, meaning, or entities mentioned in the user's query.",
+  "action_flash": <boolean: true or false, whether the intensity of this query warrants a physical visual flash overload on the user's screen>,
+  "flash_color": "<A hex color string selected to match the aesthetic or elemental vibe of the query, e.g., #EC4899, #00F0FF, #00FF41, #A855F7, etc.>",
+  "suggested_moves_to_fill": <An integer from 1 to 4 indicating how many cells are resolved instantly because of the user's deep congruence level. Higher congruence queries should get 3 or 4, lower should get 1 or 2>
+}`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-3.5-flash",
+        contents: prompt,
+        config: {
+          temperature: 0.95,
+          responseMimeType: "application/json",
+        }
+      });
+
+      const responseText = response.text || "";
+      const result = JSON.parse(responseText.trim());
+      res.json({
+        ...result,
+        isFallback: false
+      });
+    } catch (error: any) {
+      console.log(`[Cortex Backup] Covalent query fallback activated for query: "${query}"`, sanitizeErrorForLog(error));
+      const fallback = generateLocalCovalentQueryFallback(query, puzzleName || "Manifold", pct || 0);
+      res.json(fallback);
     }
   });
 
@@ -1307,9 +1384,189 @@ Respond strictly with valid JSON conforming to these fields.`;
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  // Bind server listener to variable to attach WebSocketServer
+  const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`[Fullstack] Covalent server listening on port ${PORT}`);
   });
+
+  // Attach WebSocketServer on path /ws/covalent
+  const wss = new WebSocketServer({ server, path: "/ws/covalent" });
+  const connectedClients = new Set<WebSocket>();
+
+  let simulationInterval: NodeJS.Timeout | null = null;
+  let simulatedCoProcessorActive = false;
+
+  wss.on("connection", (ws) => {
+    connectedClients.add(ws);
+    console.log("[WS] Covalent client connected to Multiplexed Bridge.");
+
+    // Handshake sequence confirming state machine properties
+    ws.send(JSON.stringify({
+      type: "handshake",
+      status: "CONNECTED",
+      protocol: "COVALENT_BRIDGE_v1",
+      message: "1===1 absolute morphism congruence stabilized. Dual layers ready: Binary Substrate Stream + Semantic JSON Event Bus."
+    }));
+
+    ws.on("message", (data, isBinary) => {
+      if (isBinary) {
+        // --- 1. SUBSTRATE STREAM (Binary Layer) ---
+        // Expects Float32Array containing continuous math coordinates / angles.
+        // Broadcast incoming binary streams to all other clients to sync visual geometry
+        wss.clients.forEach((client) => {
+          if (client !== ws && client.readyState === WebSocket.OPEN) {
+            client.send(data, { binary: true });
+          }
+        });
+      } else {
+        // --- 2. EVENT BUS (Semantic Layer) ---
+        try {
+          const payload = JSON.parse(data.toString());
+          console.log("[WS] Received semantic message:", payload);
+
+          // If toggle event for the built-in Covalent Co-Processor Daemon
+          if (payload.action === "TOGGLE_COPROCESSOR_DAEMON") {
+            simulatedCoProcessorActive = !!payload.active;
+            console.log(`[WS] Built-in Co-Processor active state: ${simulatedCoProcessorActive}`);
+            
+            if (simulatedCoProcessorActive) {
+              startSimulatedCoProcessor();
+            } else {
+              stopSimulatedCoProcessor();
+            }
+            
+            wss.clients.forEach((client) => {
+              if (client.readyState === WebSocket.OPEN) {
+                client.send(JSON.stringify({
+                  type: "COPROCESSOR_STATUS",
+                  active: simulatedCoProcessorActive
+                }));
+              }
+            });
+            return;
+          }
+
+          // Otherwise, general event bus broadcast
+          wss.clients.forEach((client) => {
+            if (client !== ws && client.readyState === WebSocket.OPEN) {
+              client.send(JSON.stringify(payload));
+            }
+          });
+        } catch (e) {
+          console.error("[WS] Error parsing JSON message:", e);
+        }
+      }
+    });
+
+    ws.on("close", () => {
+      connectedClients.delete(ws);
+      console.log("[WS] Covalent client disconnected.");
+      if (connectedClients.size === 0) {
+        stopSimulatedCoProcessor();
+      }
+    });
+  });
+
+  // Highly stylized real-time continuous co-processor feedback loop
+  function startSimulatedCoProcessor() {
+    if (simulationInterval) clearInterval(simulationInterval);
+    console.log("[WS Daemon] Starting active Covalent Co-Processor.");
+
+    let tick = 0;
+    simulationInterval = setInterval(() => {
+      tick++;
+
+      // 1. Generate elegant high-frequency continuous Float32Array rotation coordinates (the math)
+      const angles = new Float32Array(8);
+      // XY, XZ, YZ, XW, YW, ZW, scale, thetaOffset
+      angles[0] = (0.8 + Math.sin(tick * 0.05) * 0.45) % (Math.PI * 2);
+      angles[1] = (0.5 + Math.cos(tick * 0.035) * 0.35) % (Math.PI * 2);
+      angles[2] = (0.3 + Math.sin(tick * 0.045) * 0.25) % (Math.PI * 2);
+      angles[3] = (0.4 + Math.cos(tick * 0.065) * 0.55) % (Math.PI * 2);
+      angles[4] = (0.2 + Math.sin(tick * 0.025) * 0.35) % (Math.PI * 2);
+      angles[5] = (0.6 + Math.cos(tick * 0.075) * 0.45) % (Math.PI * 2);
+      angles[6] = 1.35 + Math.sin(tick * 0.015) * 0.3;
+      angles[7] = (tick * 0.003) % 1.0;
+
+      wss.clients.forEach((client) => {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(angles, { binary: true });
+        }
+      });
+
+      // 2. Trigger theater & performance updates on the Event Bus
+      if (tick % 60 === 0) {
+        const events = [
+          {
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "coherence_alignment_bar",
+              action: "flash_overload",
+              parameters: {
+                color: "#EC4899", // dynamic pink pulse
+                intensity: 0.98,
+                duration_ms: 220
+              }
+            }
+          },
+          {
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "console_feed",
+              action: "trigger_console_log",
+              parameters: {
+                text: `[BRIDGE-CO-PROCESSOR] Active eigenvalue stream: XY=${angles[0].toFixed(2)} XW=${angles[3].toFixed(2)} | Coherence 1===1`,
+                type: "success"
+              }
+            }
+          },
+          {
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "viewport_camera",
+              action: "snap_camera",
+              parameters: {
+                projection: "4D_PERSPECTIVE",
+                zoom: 1.4 + Math.random() * 0.4
+              }
+            }
+          },
+          {
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "coherence_alignment_bar",
+              action: "flash_overload",
+              parameters: {
+                color: "#3B82F6", // neon blue pulse
+                intensity: 0.9,
+                duration_ms: 150
+              }
+            }
+          }
+        ];
+
+        const selectedEvent = events[Math.floor(Math.random() * events.length)];
+        wss.clients.forEach((client) => {
+          if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify(selectedEvent));
+          }
+        });
+      }
+    }, 40); // 25Hz streaming rate
+  }
+
+  function stopSimulatedCoProcessor() {
+    if (simulationInterval) {
+      clearInterval(simulationInterval);
+      simulationInterval = null;
+      console.log("[WS Daemon] Stopped active Covalent Co-Processor.");
+    }
+    simulatedCoProcessorActive = false;
+  }
 }
 
 startServer();

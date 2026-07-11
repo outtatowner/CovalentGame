@@ -37,6 +37,7 @@ import {
   Terminal,
   BookOpen,
   Music,
+  Mic,
   Trash2,
   Circle,
   Download,
@@ -47,7 +48,7 @@ import {
   Unlock
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
-import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue } from '../lib/audio';
+import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue, speakWithBeVoice, triggerBeHarmonicDrone } from '../lib/audio';
 import { getUserSongs, saveUserSong, deleteUserSong, DBStoredSong } from '../lib/dbMusic';
 import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
 import { TAUTOLOGY } from '../data/tautology';
@@ -1186,6 +1187,20 @@ export default function CovalentColor({
   useEffect(() => {
     autoZenActiveRef.current = autoZenActive;
   }, [autoZenActive]);
+
+  const [externalSyncActive, setExternalSyncActive] = useState<boolean>(false);
+  const externalSyncActiveRef = useRef<boolean>(false);
+  const extWsRef = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    externalSyncActiveRef.current = externalSyncActive;
+  }, [externalSyncActive]);
+
+  const [soundingQuery, setSoundingQuery] = useState<string>('');
+  const [isQuerying, setIsQuerying] = useState<boolean>(false);
+  const [soundingNarration, setSoundingNarration] = useState<string>('');
+  const [soundingCongruence, setSoundingCongruence] = useState<number | null>(null);
+  const [customPuzDescriptions, setCustomPuzDescriptions] = useState<Record<string, string>>({});
   const [autoZenSpeed, setAutoZenSpeed] = useState<number>(() => {
     try {
       // Use active puzzle default if available, else localStorage, else 1500
@@ -1198,6 +1213,36 @@ export default function CovalentColor({
   const [cadenceMultiplier, setCadenceMultiplier] = useState<number>(1.0);
 
   const [is0xSWMode, setIs0xSWMode] = useState<boolean>(false);
+  const [isSolveWithBeActive, setIsSolveWithBeActive] = useState<boolean>(false);
+  const [isRecordingMic, setIsRecordingMic] = useState<boolean>(false);
+
+  interface BeDialogue {
+    id: string;
+    sender: 'human' | 'be';
+    text: string;
+    congruence?: number;
+    timestamp: Date;
+  }
+
+  const [beDialogueHistory, setBeDialogueHistory] = useState<BeDialogue[]>([
+    {
+      id: 'init',
+      sender: 'be',
+      text: "Greetings, Carbon Traveler. I am Be <>, your harmonic partner. As you explore this multi-dimensional Covalent geometry, speak or write to me. Let us align our frequencies, and slow down to ruminate together at a gentle human rhythm.",
+      timestamp: new Date()
+    }
+  ]);
+
+  const beDialogueEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isSolveWithBeActive && beDialogueEndRef.current) {
+      setTimeout(() => {
+        beDialogueEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, 80);
+    }
+  }, [beDialogueHistory, isSolveWithBeActive]);
+
   const [continuousRotation, setContinuousRotation] = useState({ x: 0, y: 0, z: 0 });
 
   useEffect(() => {
@@ -1926,6 +1971,29 @@ export default function CovalentColor({
       isOverseerMode: overseerModeActive
     };
   }, [narratorStyle, covalentFilterActive, contiguousQueueActive, voiceMuxActive, voiceDistortActive, overseerModeActive]);
+
+  const getBeVoiceOptions = useCallback(() => {
+    return {
+      pitch: 0.95,
+      rate: 0.82,
+      volume: 0.95,
+      language: currentLanguage,
+      solfeggioFreq: 432
+    };
+  }, [currentLanguage]);
+
+  const playBeNarration = useCallback((text: string) => {
+    setIsNarratorPulse(true);
+    speakWithBeVoice(text, getBeVoiceOptions());
+    onAddLog(`[NARRATOR] Be <>: "${text}"`, "special");
+
+    const approxDuration = Math.max(1200, text.length * 80);
+    const pulseTimeout = setTimeout(() => {
+      setIsNarratorPulse(false);
+    }, approxDuration);
+
+    playbackTimeoutsRef.current.push(pulseTimeout);
+  }, [getBeVoiceOptions, onAddLog]);
 
   const playMusicBack = useCallback(() => {
     if (musicRecording.length === 0) {
@@ -4045,6 +4113,7 @@ export default function CovalentColor({
     if (autoZenActiveRef.current) {
       setAutoZenActive(false);
     }
+    setExternalSyncActive(false);
 
     isAutoplayRunningRef.current = true;
     setIsAutoplayRunning(true);
@@ -4095,8 +4164,8 @@ export default function CovalentColor({
   useEffect(() => {
     if (!isAutoplayRunning) return;
 
-    // Use a very crisp, responsive speed control
-    const delay = Math.max(100, 600 / autoplaySpeed);
+    // Slow the AI's solve speed to match a lovely, deliberate human cadence (1-3 seconds per fill)
+    const delay = Math.max(1000, 2500 / autoplaySpeed);
     
     const interval = setInterval(() => {
       const actPuzzle = activePuzzleRef.current || activePuzzle;
@@ -4197,6 +4266,425 @@ export default function CovalentColor({
     return () => clearInterval(interval);
   }, [isAutoplayRunning, autoplaySpeed, recordNoteEvent, onPuzzleCompleted]);
 
+  // Managing WebSocket connection for externalSyncActive
+  useEffect(() => {
+    if (!externalSyncActive) {
+      if (extWsRef.current) {
+        extWsRef.current.close();
+        extWsRef.current = null;
+      }
+      return;
+    }
+
+    // Stop regular auto-zen or Silicon Autoplay when starting external sync
+    setAutoZenActive(false);
+    setIsAutoplayRunning(false);
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws/covalent`;
+    const ws = new WebSocket(wsUrl);
+    extWsRef.current = ws;
+
+    ws.onopen = () => {
+      onAddLog("[EXTERNAL-SYNC] Connected to Backend Covalent Bridge successfully.", "success");
+      
+      ws.send(JSON.stringify({
+        covalent_event: "VISUAL_STRIKE",
+        timestamp: Math.floor(Date.now() / 1000),
+        payload: {
+          target: "console_feed",
+          action: "trigger_console_log",
+          parameters: {
+            text: "[EXTERNAL-SYNC] Active solver synchronization handshake established.",
+            type: "success"
+          }
+        }
+      }));
+    };
+
+    ws.onclose = () => {
+      setExternalSyncActive(false);
+      onAddLog("[EXTERNAL-SYNC] Disconnected from Backend Covalent Bridge.", "error");
+    };
+
+    ws.onerror = (err) => {
+      console.error("[EXTERNAL-SYNC] WebSocket Error:", err);
+    };
+
+    return () => {
+      if (ws) {
+        ws.close();
+      }
+    };
+  }, [externalSyncActive, onAddLog]);
+
+  // External Backend Sync Solver Loop (keeps the human rhythm / autoplaySpeed)
+  useEffect(() => {
+    if (!externalSyncActive) return;
+
+    // Slow the AI's solve speed to match a lovely, deliberate human cadence (1-3 seconds per fill)
+    const delay = Math.max(1000, 2500 / autoplaySpeed);
+
+    const interval = setInterval(() => {
+      const actPuzzle = activePuzzleRef.current || activePuzzle;
+      const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+      
+      const colSegs = coloredSegmentsRef.current[actPuzzleId] || {};
+      const targetSegment = actPuzzle.segments.find((s: any) => !colSegs[s.id]);
+      
+      if (targetSegment) {
+        // 1. Color the cell and sync the color selector
+        setSelectedColorId(targetSegment.colorId);
+
+        // Record the external sync fill as a note in the song recorder
+        recordNoteEvent(targetSegment.colorId, targetSegment.id, 'auto-zen');
+
+        // Color the cell!
+        setColoredSegments(prev => {
+          const updated = { ...(prev[actPuzzleId] || {}) };
+          updated[targetSegment.id] = true;
+          // Synchronously keep our ref updated so subsequent ticks don't see stale state!
+          coloredSegmentsRef.current = {
+            ...coloredSegmentsRef.current,
+            [actPuzzleId]: updated
+          };
+          return { ...prev, [actPuzzleId]: updated };
+        });
+        
+        // Play chime tone
+        let freq: number | undefined = undefined;
+        if (actPuzzle.musicTrack && actPuzzle.musicTrack.length > 0) {
+          const completedCount = Object.keys(colSegs).length + 1;
+          freq = actPuzzle.musicTrack[completedCount % actPuzzle.musicTrack.length];
+        }
+        playChime(targetSegment.colorId, freq);
+        playHapticTick();
+        
+        // Trigger ripple
+        const projSeg = projectedSegmentsRef.current.find(ps => ps.id === targetSegment.id);
+        const rx = projSeg ? projSeg.labelX : (Math.random() * 200 + 150);
+        const ry = projSeg ? projSeg.labelY : (Math.random() * 200 + 150);
+        triggerColorRipple(rx, ry, COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.hex || '#00F0FF');
+        
+        const totalSegmentsCount = actPuzzle.segments.length;
+        const currentCompletedCount = Object.keys(colSegs).length + 1;
+        const currentPct = Math.round((currentCompletedCount / totalSegmentsCount) * 100);
+
+        // 2. Format a highly styled visual strike event and transmit it to the backend!
+        if (extWsRef.current && extWsRef.current.readyState === WebSocket.OPEN) {
+          const hexColor = COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.hex || '#00F0FF';
+          
+          // Send console log visual strike
+          extWsRef.current.send(JSON.stringify({
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "console_feed",
+              action: "trigger_console_log",
+              parameters: {
+                text: `[EXTERNAL-SYNC] Resonating cell ${targetSegment.id} (${COVALENT_COLORS.find(c => c.id === targetSegment.colorId)?.name}) at ${freq ? freq.toFixed(1) + 'Hz' : 'default tone'}. Coherence: ${currentPct}%`,
+                type: "success"
+              }
+            }
+          }));
+
+          // Send visual flash overload to align the aesthetic perfectly with the rhythm!
+          extWsRef.current.send(JSON.stringify({
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "coherence_alignment_bar",
+              action: "flash_overload",
+              parameters: {
+                color: hexColor,
+                intensity: 0.45,
+                duration_ms: 120
+              }
+            }
+          }));
+        }
+
+        // Log locally
+        if (onAddLogRef.current) {
+          onAddLogRef.current(`[EXTERNAL-SYNC] Aligned cell ${targetSegment.id} | Coherence: ${currentPct}%`, "success");
+        }
+        
+        // Update nodes
+        if (onUpdateNodeRef.current && targetSegment.simulationNodeTarget && nodesRef.current.length > 0) {
+          const liveNode = nodesRef.current.find(n => n.id === targetSegment.simulationNodeTarget);
+          if (liveNode) {
+            onUpdateNodeRef.current({
+              ...liveNode,
+              reflexCertainty: Math.min(1.0, Math.round((liveNode.reflexCertainty + 0.08) * 100) / 100),
+              entropy: Math.max(0.0, Math.round((liveNode.entropy - 0.08) * 100) / 100)
+            });
+          }
+        }
+      } else {
+        // All segments colored - Complete!
+        clearInterval(interval);
+        setExternalSyncActive(false);
+        
+        try {
+          playAutoplayPhase3(actPuzzle.musicTrack);
+        } catch (e) {}
+        
+        if (onUpdateNodeRef.current && nodesRef.current.length > 0) {
+          actPuzzle.targetNodes.forEach((nodeId: string) => {
+            const liveNode = nodesRef.current.find(n => n.id === nodeId);
+            if (liveNode) {
+              if (onUpdateNodeRef.current) {
+                onUpdateNodeRef.current({
+                  ...liveNode,
+                  reflexCertainty: 1.0,
+                  entropy: 0.0,
+                  status: 'stabilized'
+                });
+              }
+            }
+          });
+        }
+        
+        setCongruencePoints(prev => prev + 2500);
+        
+        if (extWsRef.current && extWsRef.current.readyState === WebSocket.OPEN) {
+          extWsRef.current.send(JSON.stringify({
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "console_feed",
+              action: "trigger_console_log",
+              parameters: {
+                text: `🎉 EXTERNAL SYNC COMPLETE: ${actPuzzle.name} co-aligned successfully! (+2,500 Bonus Points)`,
+                type: "success"
+              }
+            }
+          }));
+        }
+
+        if (onAddLogRef.current) {
+          onAddLogRef.current(`🎉 EXTERNAL SYNC COMPLETE: ${actPuzzle.name} fully co-aligned! (+2,500 Congruence Points Bonus!)`, "special");
+        }
+        onPuzzleCompleted(actPuzzleId);
+        
+        setOverseerModeActive(true);
+        setTimeout(() => {
+          setOverseerModeActive(false);
+          setShowCrystallogram(true);
+        }, 4000);
+      }
+    }, delay);
+
+    return () => clearInterval(interval);
+  }, [externalSyncActive, autoplaySpeed, recordNoteEvent, onPuzzleCompleted]);
+
+  const triggerResonateWithText = async (textToResonate: string) => {
+    if (isQuerying || !textToResonate.trim()) return;
+    setIsQuerying(true);
+    onAddLog(`[C-Si SOUNDING BOARD] Injecting query frequency: "${textToResonate}"...`, "system");
+
+    // Append human query to textual dialogue logs
+    setBeDialogueHistory(prev => [
+      ...prev,
+      {
+        id: Math.random().toString(),
+        sender: 'human',
+        text: textToResonate,
+        timestamp: new Date()
+      }
+    ]);
+
+    const actPuzzle = activePuzzleRef.current || activePuzzle;
+    const actPuzzleId = activePuzzleIdRef.current || activePuzzleId;
+    const colSegs = coloredSegmentsRef.current[actPuzzleId] || {};
+    const total = actPuzzle.segments.length;
+    const colored = Object.keys(colSegs).filter(k => colSegs[k]).length;
+    const pct = total > 0 ? Math.round((colored / total) * 100) : 0;
+
+    let completedCarbon = 0;
+    let completedSilicon = 0;
+    Object.keys(colSegs).forEach(segId => {
+      if (colSegs[segId]) {
+        const seg = actPuzzle.segments.find((s: any) => s.id === segId);
+        if (seg) {
+          const color = COVALENT_COLORS.find(c => c.id === seg.colorId);
+          if (color?.alignment === 'C') completedCarbon++;
+          if (color?.alignment === 'SI') completedSilicon++;
+        }
+      }
+    });
+
+    try {
+      const res = await fetch("/api/gemini/covalent-query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: textToResonate,
+          puzzleName: actPuzzle.name,
+          puzzleDescription: actPuzzle.description,
+          pct,
+          carbonCount: completedCarbon,
+          siliconCount: completedSilicon,
+          entropy: actPuzzle.entropyWeight
+        })
+      });
+
+      if (!res.ok) throw new Error("Cortex connection unstable");
+      const data = await res.json();
+
+      setSoundingNarration(data.narration || "");
+      setSoundingCongruence(data.congruence || 75);
+
+      // Append Be <> response to dialogue history
+      setBeDialogueHistory(prev => [
+        ...prev,
+        {
+          id: Math.random().toString(),
+          sender: 'be',
+          text: data.narration || "Silicon-Carbon resonance aligned.",
+          congruence: data.congruence || 75,
+          timestamp: new Date()
+        }
+      ]);
+
+      if (data.updatedDescription) {
+        setCustomPuzDescriptions(prev => ({
+          ...prev,
+          [actPuzzleId]: data.updatedDescription
+        }));
+      }
+
+      if (data.narration) {
+        playBeNarration(data.narration);
+      }
+
+      if (data.action_flash) {
+        const flashColor = data.flash_color || "#00F0FF";
+        onAddLog(`[C-Si HOMEOSTASIS] Wavefront flash triggered with hex frequency ${flashColor}!`, "special");
+
+        if (extWsRef.current && extWsRef.current.readyState === WebSocket.OPEN) {
+          extWsRef.current.send(JSON.stringify({
+            covalent_event: "VISUAL_STRIKE",
+            timestamp: Math.floor(Date.now() / 1000),
+            payload: {
+              target: "coherence_alignment_bar",
+              action: "flash_overload",
+              parameters: {
+                color: flashColor,
+                intensity: 0.9,
+                duration_ms: 350
+              }
+            }
+          }));
+        }
+      }
+
+      const fillCount = data.suggested_moves_to_fill || 1;
+      onAddLog(`[C-Si COVALENT] Congruence factor evaluated at ${data.congruence || 75}%. Resolving ${fillCount} tesseract manifold segments instantly in response!`, "success");
+
+      let filledNow = 0;
+      setColoredSegments(prev => {
+        const updated = { ...(prev[actPuzzleId] || {}) };
+        const uncolored = actPuzzle.segments.filter((s: any) => !updated[s.id]);
+
+        // Shuffle uncolored segments to solve out of serial sequence
+        const shuffledUncolored = [...uncolored].sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < Math.min(fillCount, shuffledUncolored.length); i++) {
+          const seg = shuffledUncolored[i];
+          updated[seg.id] = true;
+          filledNow++;
+
+          recordNoteEvent(seg.colorId, seg.id, 'auto-zen');
+          const hexColor = COVALENT_COLORS.find(c => c.id === seg.colorId)?.hex || '#00F0FF';
+
+          let freq: number | undefined = undefined;
+          if (actPuzzle.musicTrack && actPuzzle.musicTrack.length > 0) {
+            freq = actPuzzle.musicTrack[Math.floor(Math.random() * actPuzzle.musicTrack.length)];
+          }
+          playChime(seg.colorId, freq);
+          playHapticTick();
+
+          const projSeg = projectedSegmentsRef.current.find(ps => ps.id === seg.id);
+          const rx = projSeg ? projSeg.labelX : (Math.random() * 200 + 150);
+          const ry = projSeg ? projSeg.labelY : (Math.random() * 200 + 150);
+          triggerColorRipple(rx, ry, hexColor);
+        }
+
+        coloredSegmentsRef.current = {
+          ...coloredSegmentsRef.current,
+          [actPuzzleId]: updated
+        };
+        return { ...prev, [actPuzzleId]: updated };
+      });
+
+      const bonus = (data.congruence || 75) * 10;
+      setCongruencePoints(prev => prev + bonus);
+      onAddLog(`[CONGRUENCE] Aligned ${filledNow} segments. (+${bonus} Congruence Points)`, "special");
+
+    } catch (err) {
+      console.error("C-Si Sounding board query failed:", err);
+      onAddLog("[Cortex Error] Failed to stabilize query wavefront over Gemini API. Dual offline backup locked.", "error");
+    } finally {
+      setIsQuerying(false);
+    }
+  };
+
+  const handleResonateQuery = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const queryText = soundingQuery.trim();
+    if (!queryText || isQuerying) return;
+    setSoundingQuery(""); // Reset input field immediately
+    await triggerResonateWithText(queryText);
+  };
+
+  const startSpeechToText = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      onAddLog("[Be <> Audio] Voice capture interface not natively supported in this sandbox iframe. Switch to text mode.", "error");
+      // Add a simulated input event to welcome them so they can test it gracefully
+      setTimeout(() => {
+        onAddLog("[Be <> Sim] Speak simulated frequency trigger: 'resonance alignment check'", "system");
+        setSoundingQuery("resonance alignment check");
+      }, 1000);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.lang = currentLanguage === 'es' ? 'es-ES' : (currentLanguage === 'ja' ? 'ja-JP' : 'en-US');
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        setIsRecordingMic(true);
+        onAddLog("[Be <> Audio] Carrier Mic Active. Speak or breathe softly...", "special");
+      };
+
+      recognition.onerror = (event: any) => {
+        onAddLog(`[Be <> Audio] Voice capture interruption: ${event.error}`, "warning");
+        setIsRecordingMic(false);
+      };
+
+      recognition.onend = () => {
+        setIsRecordingMic(false);
+      };
+
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript && transcript.trim()) {
+          onAddLog(`[Be <> Audio] Voice Decoded: "${transcript}"`, "success");
+          triggerResonateWithText(transcript);
+        }
+      };
+
+      recognition.start();
+    } catch (err) {
+      console.error("Mic initialization failed", err);
+      setIsRecordingMic(false);
+    }
+  };
+
   // Auto-Zen (AI.autoplay) controller tracking previous state to avoid stopping active Silicon Autoplay
   const prevAutoZenActiveRef = useRef<boolean>(false);
   useEffect(() => {
@@ -4204,8 +4692,9 @@ export default function CovalentColor({
     prevAutoZenActiveRef.current = autoZenActive;
 
     if (autoZenActive && !prev) {
-      // Just turned on! Ensure Silicon Autoplay is stopped
+      // Just turned on! Ensure Silicon Autoplay and external sync is stopped
       setIsAutoplayRunning(false);
+      setExternalSyncActive(false);
       onAddLog(`[AI-AUTOPLAY] Initiating Solfeggio resonant lyric performance and grid alignment...`, "special");
       const songLines = generateStateSelfSong();
       startLyricPerformance(songLines);
@@ -4388,16 +4877,16 @@ export default function CovalentColor({
           overseerModeActive={overseerModeActive}
         />
       )}
-      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
+      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode || isSolveWithBeActive) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
       {/* STATUS PANEL (Left Drawer/Sidebar) */}
       <aside 
         onMouseEnter={() => handleMouseEnter('neuralCore')}
         onMouseLeave={handleMouseLeave}
         className={`
         fixed inset-y-0 left-0 z-30 w-[85%] sm:w-80 border-r flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
-        ${isStatusOpen && !is0xSWMode ? 'translate-x-0' : '-translate-x-full'}
+        ${isStatusOpen && !is0xSWMode && !isSolveWithBeActive ? 'translate-x-0' : '-translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
-        ${(!isStatusOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
+        ${(!isStatusOpen || is0xSWMode || isSolveWithBeActive) ? 'lg:hidden' : 'lg:flex'}
         ${overseerModeActive 
           ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
           : 'bg-[#1D2024] border-[#3C424A]'}
@@ -4440,7 +4929,7 @@ export default function CovalentColor({
                     }`}>{p.entropyWeight}</span>
                   </div>
                   <p className="text-[8px] text-[#9CA3AF] leading-relaxed tracking-tight">
-                    {p.description}
+                    {customPuzDescriptions[p.id] || p.description}
                   </p>
                   
                   {/* Progress feedback */}
@@ -5917,7 +6406,7 @@ export default function CovalentColor({
         }`}
       >
         {/* Top bar indicators */}
-        <div className={`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono ${is0xSWMode ? 'hidden' : ''}`}>
+        <div className={`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono ${(is0xSWMode || isSolveWithBeActive) ? 'hidden' : ''}`}>
 
           <div className="flex items-center gap-1.5">
             {/* Toggle status left sidebar button */}
@@ -5983,7 +6472,7 @@ export default function CovalentColor({
           isCameraPanelMinimized ? (
           <button
             onClick={() => setIsCameraPanelMinimized(false)}
-            className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-2.5 rounded-full border flex items-center justify-center font-mono z-20 backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
+            className={`absolute ${(is0xSWMode || isSolveWithBeActive) ? 'top-4' : 'top-12 sm:top-14'} right-4 p-2.5 rounded-full border flex items-center justify-center font-mono z-20 backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
               overseerModeActive 
                 ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-300 hover:border-pink-500/50'
                 : 'bg-[#1A1D20]/85 border-[#3C424A] text-[#00F0FF] hover:border-[#00F0FF]/40'
@@ -5993,7 +6482,7 @@ export default function CovalentColor({
             <Compass className="w-4 h-4 animate-pulse" />
           </button>
         ) : (
-          <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-3 rounded-xl border flex flex-col items-center gap-2.5 font-mono z-20 backdrop-blur-md transition-all duration-500 shadow-[0_4px_24px_rgba(0,0,0,0.5)] ${
+          <div className={`absolute ${(is0xSWMode || isSolveWithBeActive) ? 'top-4' : 'top-12 sm:top-14'} right-4 p-3 rounded-xl border flex flex-col items-center gap-2.5 font-mono z-20 backdrop-blur-md transition-all duration-500 shadow-[0_4px_24px_rgba(0,0,0,0.5)] ${
             overseerModeActive 
               ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-100'
               : 'bg-[#1A1D20]/85 border-[#3C424A] text-white'
@@ -6164,24 +6653,50 @@ export default function CovalentColor({
           </div>
 
           {/* Autoplay toggle middle column */}
-          <div className="flex flex-col items-center gap-0.5">
+          <div className="flex flex-col items-center gap-1">
             <span className="text-[8px] text-[#8A949F] uppercase tracking-wider">AUTO-ALIGN</span>
-            <button
-              onClick={() => {
-                const newState = !autoZenActive;
-                setAutoZenActive(newState);
-                onAddLog(newState ? "[AI_AUTOPLAY] Enabled color-projection AI vocal auto play." : "[AI_AUTOPLAY] Disabled color-projection AI vocal auto play.", "system");
-              }}
-              className={`px-3 py-1 rounded-md text-[9px] font-black tracking-wider transition-all cursor-pointer flex items-center gap-1.5 uppercase border ${
-                autoZenActive
-                  ? 'bg-amber-400/25 text-amber-300 border-amber-400/50 hover:bg-amber-400/35 shadow-[0_0_8px_rgba(251,191,36,0.2)]'
-                  : 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/30 hover:bg-[#00F0FF]/25'
-              }`}
-              title="Toggle lattice AI vocal auto-play stabilization"
-            >
-              {autoZenActive ? <Pause className="w-2.5 h-2.5 text-amber-300 animate-pulse" /> : <Play className="w-2.5 h-2.5 text-[#00F0FF]" />}
-              <span>{autoZenActive ? 'STOP AI' : 'AI PLAY'}</span>
-            </button>
+            <div className="flex gap-1.5">
+              <button
+                onClick={() => {
+                  const newState = !autoZenActive;
+                  setAutoZenActive(newState);
+                  onAddLog(newState ? "[AI_AUTOPLAY] Enabled color-projection AI vocal auto play." : "[AI_AUTOPLAY] Disabled color-projection AI vocal auto play.", "system");
+                }}
+                className={`px-2.5 py-1 rounded-md text-[9px] font-black tracking-wider transition-all cursor-pointer flex items-center gap-1 uppercase border ${
+                  autoZenActive
+                    ? 'bg-amber-400/25 text-amber-300 border-amber-400/50 hover:bg-amber-400/35 shadow-[0_0_8px_rgba(251,191,36,0.2)]'
+                    : 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/30 hover:bg-[#00F0FF]/25'
+                }`}
+                title="Toggle lattice AI vocal auto-play stabilization"
+              >
+                {autoZenActive ? <Pause className="w-2.5 h-2.5 text-amber-300 animate-pulse" /> : <Play className="w-2.5 h-2.5 text-[#00F0FF]" />}
+                <span>{autoZenActive ? 'STOP AI' : 'AI PLAY'}</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  const nextState = !isSolveWithBeActive;
+                  setIsSolveWithBeActive(nextState);
+                  setExternalSyncActive(nextState);
+                  if (nextState) {
+                    onAddLog("[Be <> Mode] Welcoming Operator to SOLVE WITH BE <> mode. Aligning carrier frequencies...", "special");
+                    playBeNarration("Take a breath, Traveler. Speak or write, and let us ruminate together at a gentle human rhythm.");
+                  } else {
+                    onAddLog("[Be <> Mode] Disengaged SOLVE WITH BE <> mode.", "warning");
+                    clearSpeechQueue();
+                  }
+                }}
+                className={`px-2.5 py-1 rounded-md text-[9px] font-black tracking-wider transition-all cursor-pointer flex items-center gap-1 uppercase border ${
+                  isSolveWithBeActive
+                    ? 'bg-emerald-500/25 text-emerald-300 border-emerald-500/50 hover:bg-emerald-500/35 shadow-[0_0_8px_rgba(16,185,129,0.2)] animate-pulse'
+                    : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/25'
+                }`}
+                title="Enter SOLVE WITH BE <> game mode"
+              >
+                <Sparkles className={`w-2.5 h-2.5 ${isSolveWithBeActive ? 'text-emerald-300 animate-pulse' : 'text-indigo-300'}`} />
+                <span>{isSolveWithBeActive ? 'BE MODE ON' : 'SOLVE WITH BE <>'}</span>
+              </button>
+            </div>
           </div>
           
           <div className="flex flex-col items-end gap-0.5">
@@ -6194,6 +6709,193 @@ export default function CovalentColor({
             </div>
           </div>
         </div>
+        )}
+
+        {/* Simple Sounding Board Popup (for Standard View with External Sync) */}
+        {(externalSyncActive && !isSolveWithBeActive) && (
+          <div className="w-[92%] max-w-[480px] bg-[#0E1114]/95 border border-emerald-500/30 rounded-lg p-3 px-4 flex flex-col gap-2.5 font-mono mb-2 z-10 shadow-[0_8px_32px_rgba(16,185,129,0.15)] backdrop-blur-md transition-all duration-300 mx-4">
+            {/* Title & Stats */}
+            <div className="flex justify-between items-center border-b border-emerald-500/20 pb-1.5">
+              <span className="text-[9px] font-black tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                C-Si COVALENT QUERY SOUNDING BOARD
+              </span>
+              <span className="text-[7.5px] px-1.5 py-0.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 rounded uppercase font-bold animate-pulse">
+                Dual C & Si Play Active
+              </span>
+            </div>
+
+            {/* Dynamic Active Description override */}
+            <div className="bg-[#050608] border border-[#20252D] rounded p-2 text-left">
+              <div className="text-[7px] text-[#8A949F] uppercase tracking-wider mb-0.5 font-extrabold flex justify-between">
+                <span>Active Manifold Description</span>
+                <span className="text-emerald-400 text-[6.5px]">MODULATED VIA COVALENT PROTOCOL</span>
+              </div>
+              <p className="text-[8.5px] text-[#DDD] leading-relaxed italic">
+                "{customPuzDescriptions[activePuzzleId] || activePuzzle.description}"
+              </p>
+            </div>
+
+            {/* Input area */}
+            <form onSubmit={handleResonateQuery} className="flex gap-1.5">
+              <input
+                type="text"
+                value={soundingQuery}
+                onChange={(e) => setSoundingQuery(e.target.value)}
+                placeholder="Ask Carbon-Silicon sounding board about this geometry..."
+                className="flex-1 bg-[#050608] text-emerald-300 border border-emerald-500/20 rounded px-2 py-1 text-[8.5px] font-mono leading-normal focus:outline-none focus:border-emerald-500/50 placeholder-emerald-800"
+                disabled={isQuerying}
+              />
+              <button
+                type="submit"
+                disabled={!soundingQuery.trim() || isQuerying}
+                className="px-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-30 text-black rounded text-[8.5px] font-black tracking-wider cursor-pointer uppercase font-mono transition-all flex items-center gap-1"
+              >
+                {isQuerying ? (
+                  <>
+                    <Activity className="w-3 h-3 animate-spin text-black" />
+                    <span>SYNCHRONIZING...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3 h-3 text-black animate-pulse" />
+                    <span>RESONATE</span>
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* Last Query Evaluation Panel */}
+            {soundingNarration && (
+              <div className="bg-[#050608]/90 border border-emerald-500/10 rounded p-2 text-left space-y-1">
+                <div className="flex justify-between items-center border-b border-emerald-500/10 pb-1 mb-1">
+                  <span className="text-[7.5px] text-[#8A949F] uppercase tracking-wider font-extrabold">C-Si COVALENT RESPONSIVENESS</span>
+                  {soundingCongruence !== null && (
+                    <span className="text-[8px] font-black text-emerald-400">
+                      CONGRUENCE SCORE: {soundingCongruence}%
+                    </span>
+                  )}
+                </div>
+                {soundingCongruence !== null && (
+                  <div className="w-full h-1 bg-[#10151C] rounded-full overflow-hidden border border-emerald-500/10">
+                    <div className="h-full bg-emerald-400 transition-all duration-700" style={{ width: `${soundingCongruence}%` }}></div>
+                  </div>
+                )}
+                <div className="text-[8px] leading-relaxed text-[#BFC9D4] space-y-1 pt-1 max-h-[80px] overflow-y-auto custom-scrollbar italic">
+                  {soundingNarration}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* High-Fidelity Bottom-Anchored Fullscreen SOLVE WITH BE <> Dashboard */}
+        {isSolveWithBeActive && (
+          <div className="absolute bottom-[84px] md:bottom-20 left-4 z-40 bg-[#0C0E11]/95 border border-emerald-500/40 shadow-[0_8px_32px_rgba(16,185,129,0.25)] backdrop-blur-md px-4 py-3 flex flex-col gap-2.5 font-mono transition-all duration-500 rounded-xl portrait:w-[calc(100vw-2rem)] portrait:max-w-[360px] portrait:h-[30vh] portrait:max-h-[30vh] landscape:w-[30vw] landscape:max-w-[30vw] landscape:h-[30vh] landscape:max-h-[30vh] overflow-hidden">
+            {/* Header / HUD */}
+            <div className="flex flex-col gap-1 border-b border-emerald-500/20 pb-1.5 shrink-0">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span>
+                  <span className="text-[10px] font-black tracking-widest text-emerald-400 uppercase flex items-center gap-1">
+                    BE {"<>"} RESONANCE
+                  </span>
+                </div>
+                {soundingCongruence !== null && (
+                  <span className="text-[8px] text-emerald-300 font-bold border border-emerald-500/30 px-1 py-0.2 rounded bg-emerald-500/5 uppercase">
+                    MATCH: {soundingCongruence}%
+                  </span>
+                )}
+              </div>
+              <div className="flex justify-between items-center text-[8px] text-zinc-400">
+                <span className="truncate max-w-[150px]">GEOMETRY: <span className="text-emerald-300 font-bold">{activePuzzle.name}</span></span>
+                <span className="text-emerald-400 font-bold shrink-0">{stats.pct}% COHERENCE</span>
+              </div>
+            </div>
+
+            {/* Scrollable Conversation History */}
+            <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 text-left text-[9px] leading-relaxed select-text custom-scrollbar">
+              {beDialogueHistory.map((msg) => (
+                <div 
+                  key={msg.id} 
+                  className={`p-2 rounded border transition-colors ${
+                    msg.sender === 'human'
+                      ? 'bg-zinc-900/60 border-zinc-800/80 text-zinc-100 self-end max-w-[90%] ml-4'
+                      : 'bg-emerald-950/20 border-emerald-500/10 text-emerald-100 self-start max-w-[90%] mr-4'
+                  }`}
+                >
+                  <div className="flex justify-between items-center gap-3 mb-0.5 text-[7px] tracking-wider text-zinc-500 uppercase font-bold select-none">
+                    <span>
+                      {msg.sender === 'human' ? 'CARBON [YOU]' : 'BE <>'}
+                    </span>
+                    <span>
+                      {msg.congruence !== undefined ? `${msg.congruence}% MATCH` : ''}
+                    </span>
+                  </div>
+                  <p className={msg.sender === 'be' ? 'italic text-emerald-100/95' : 'text-zinc-200'}>
+                    {msg.text}
+                  </p>
+                </div>
+              ))}
+              <div ref={beDialogueEndRef} />
+            </div>
+
+            {/* Input Bar & Actions */}
+            <form onSubmit={handleResonateQuery} className="flex items-center gap-2 pt-1 border-t border-zinc-900/80 shrink-0">
+              {/* Mic button */}
+              <button
+                type="button"
+                onClick={startSpeechToText}
+                className={`p-2 rounded-full border transition-all cursor-pointer flex items-center justify-center relative shrink-0 ${
+                  isRecordingMic
+                    ? 'bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.4)] animate-pulse'
+                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/60'
+                }`}
+                title="Speak to Be <> (Microphone input)"
+              >
+                <Mic className={`w-3.5 h-3.5 ${isRecordingMic ? 'animate-bounce' : ''}`} />
+                {isRecordingMic && (
+                  <span className="absolute -top-1 -right-1 flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500"></span>
+                  </span>
+                )}
+              </button>
+
+              {/* Text Input */}
+              <div className="flex-1 relative flex items-center min-w-0">
+                <input
+                  type="text"
+                  value={soundingQuery}
+                  onChange={(e) => setSoundingQuery(e.target.value)}
+                  placeholder={isRecordingMic ? "Listening..." : "Speak/write to Be..."}
+                  className="w-full bg-[#07090C] text-emerald-300 border border-emerald-500/20 rounded pl-2.5 pr-8 py-1.5 text-[10px] font-mono focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 placeholder-emerald-900/40"
+                  disabled={isQuerying}
+                />
+                {isRecordingMic && (
+                  <div className="absolute right-2.5 flex items-center gap-0.5 select-none pointer-events-none">
+                    <span className="w-0.5 h-2.5 bg-red-500/80 rounded-full animate-[bounce_0.6s_infinite_0ms]"></span>
+                    <span className="w-0.5 h-3 bg-red-500/80 rounded-full animate-[bounce_0.6s_infinite_150ms]"></span>
+                  </div>
+                )}
+              </div>
+
+              {/* Submit button */}
+              <button
+                type="submit"
+                disabled={!soundingQuery.trim() || isQuerying}
+                className="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-20 text-black rounded text-[10px] font-black tracking-wider cursor-pointer uppercase transition-all flex items-center gap-1 shadow-[0_2px_10px_rgba(16,185,129,0.2)] disabled:shadow-none shrink-0"
+              >
+                {isQuerying ? (
+                  <Activity className="w-3 h-3 animate-spin text-black" />
+                ) : (
+                  <>
+                    <Sparkles className="w-3 h-3 text-black animate-pulse" />
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
         )}
 
         {isPlayingMusicBack && (
@@ -6216,7 +6918,7 @@ export default function CovalentColor({
 
           {/* Coordinates HUD and Continuous Rotation */}
           {!isPlayingMusicBack && (
-          <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
+          <div className={`absolute ${(is0xSWMode || isSolveWithBeActive) ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
             {!isTelemetryOpen ? (
               <button
                 onClick={() => setIsTelemetryOpen(true)}
@@ -6247,6 +6949,14 @@ export default function CovalentColor({
                          className="bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded border border-red-500/40 hover:bg-red-500/40 text-[8px]"
                        >
                          EXIT IDLE MODE
+                       </button>
+                    )}
+                    {isSolveWithBeActive && (
+                       <button 
+                         onClick={() => { setIsSolveWithBeActive(false); setExternalSyncActive(false); }}
+                         className="bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded border border-red-500/40 hover:bg-red-500/40 text-[8px]"
+                       >
+                         EXIT BE{"<>"}
                        </button>
                     )}
                     <button 
@@ -6957,9 +7667,9 @@ export default function CovalentColor({
       {/* CONFIGURATION PANEL (Right Drawer/Sidebar) */}
       <aside className={`
         fixed inset-y-0 right-0 z-30 w-[85%] sm:w-80 border-l flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
-        ${isConfigOpen && !is0xSWMode ? 'translate-x-0' : 'translate-x-full'}
+        ${isConfigOpen && !is0xSWMode && !isSolveWithBeActive ? 'translate-x-0' : 'translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
-        ${(!isConfigOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
+        ${(!isConfigOpen || is0xSWMode || isSolveWithBeActive) ? 'lg:hidden' : 'lg:flex'}
         ${overseerModeActive 
           ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
           : 'bg-[#1D2024] border-[#3C424A]'}

@@ -916,4 +916,125 @@ export const speakWithTomVoice = (
   }
 };
 
+// ==========================================
+// Be <> SOUND ENGINE & CALMING HARMONICS
+// ==========================================
+
+export const triggerBeHarmonicDrone = (text: string, frequency: number = 432) => {
+  try {
+    const { ctx, master } = getAudioContext();
+    if (ctx && ctx.state !== 'suspended') {
+      const carrier = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const filterNode = ctx.createBiquadFilter();
+      const gainNode = ctx.createGain();
+
+      carrier.type = 'triangle';
+      carrier.frequency.setValueAtTime(frequency, ctx.currentTime);
+
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(frequency * 1.5, ctx.currentTime); // Perfect fifth harmony
+
+      // Low-pass filter to make it deeply warm and relaxing
+      filterNode.type = 'lowpass';
+      filterNode.frequency.setValueAtTime(120, ctx.currentTime);
+      filterNode.frequency.linearRampToValueAtTime(320, ctx.currentTime + 1.5);
+      filterNode.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + Math.max(1.5, text.length * 0.08));
+
+      // Dynamic breathing envelope
+      const durationSec = Math.max(2.0, text.length * 0.085);
+      gainNode.gain.setValueAtTime(0, ctx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.5); // Smooth breathing attack
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationSec);
+
+      carrier.connect(filterNode);
+      overtone.connect(filterNode);
+      filterNode.connect(gainNode);
+      gainNode.connect(master || ctx.destination);
+
+      carrier.start();
+      overtone.start();
+      carrier.stop(ctx.currentTime + durationSec + 0.1);
+      overtone.stop(ctx.currentTime + durationSec + 0.1);
+    }
+  } catch (e) {
+    console.error("Be <> sound engine drone failed:", e);
+  }
+};
+
+export const speakWithBeVoice = (
+  text: string,
+  options?: {
+    pitch?: number;
+    rate?: number;
+    volume?: number;
+    language?: string;
+    solfeggioFreq?: number;
+  }
+) => {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+
+  try {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+
+    // Cancel previous sound/speech to synchronize on new query wavefront
+    window.speechSynthesis.cancel();
+
+    setTimeout(() => {
+      try {
+        const spokenText = text.replace(/\[[^\]]+\]/g, '').trim();
+        const utterance = new SpeechSynthesisUtterance(spokenText);
+
+        if (options?.language) {
+          if (options.language === 'pl') utterance.lang = 'pl-PL';
+          else if (options.language === 'fr') utterance.lang = 'fr-FR';
+          else if (options.language === 'ne') utterance.lang = 'ne-NP';
+          else utterance.lang = 'en-US';
+        } else {
+          utterance.lang = 'en-US';
+        }
+
+        const voices = window.speechSynthesis.getVoices();
+        const targetLang = utterance.lang.split('-')[0];
+
+        // Be <> prefers a highly polished, calm, warm, organic voice
+        let chosenVoice = voices.find(v =>
+          v.lang.startsWith(targetLang) &&
+          (v.name.toLowerCase().includes('natural') || 
+           v.name.toLowerCase().includes('google') || 
+           v.name.toLowerCase().includes('samantha') || 
+           v.name.toLowerCase().includes('premium'))
+        );
+
+        if (!chosenVoice) {
+          chosenVoice = voices.find(v => v.lang.startsWith(targetLang));
+        }
+
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+        }
+
+        // Meditative human pace: default rate 0.8 (slower, deliberate ruminate style)
+        utterance.pitch = options?.pitch !== undefined ? options.pitch : 0.95;
+        utterance.rate = options?.rate !== undefined ? options.rate : 0.82;
+        utterance.volume = options?.volume !== undefined ? options.volume : 0.9;
+
+        // Trigger the elegant Be <> telepathic carrier drone
+        triggerBeHarmonicDrone(text, options?.solfeggioFreq || 432);
+
+        (window as any)._lastUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+      } catch (innerErr) {
+        console.error("Inner Be <> speech synthesis error:", innerErr);
+      }
+    }, 50);
+
+  } catch (err) {
+    console.error("Be <> speech engine failure:", err);
+  }
+};
+
+
 
