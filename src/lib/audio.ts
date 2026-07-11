@@ -5,6 +5,7 @@
 
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
+let analyserNode: AnalyserNode | null = null;
 let currentSongInterval: NodeJS.Timeout | null = null;
 let metalInterval: NodeJS.Timeout | null = null;
 
@@ -39,15 +40,21 @@ export const getAudioContext = () => {
   if (audioCtx && audioCtx.state === 'closed') {
     audioCtx = null;
     masterGain = null;
+    analyserNode = null;
   }
   
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
     masterGain = audioCtx.createGain();
     masterGain.gain.value = globalMuted ? 0 : 0.15; // Soft master volume or silent if muted
-    masterGain.connect(audioCtx.destination);
+    
+    analyserNode = audioCtx.createAnalyser();
+    analyserNode.fftSize = 128; // compact size for fast synchronization
+    
+    masterGain.connect(analyserNode);
+    analyserNode.connect(audioCtx.destination);
   }
-  return { ctx: audioCtx, master: masterGain };
+  return { ctx: audioCtx, master: masterGain, analyser: analyserNode };
 };
 
 export const playNote = (

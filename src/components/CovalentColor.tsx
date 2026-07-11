@@ -646,6 +646,29 @@ export default function CovalentColor({
 
   const [isGlobalMutedState, setIsGlobalMutedState] = useState<boolean>(() => isGlobalMuted());
 
+  const [isDiscoActive, setIsDiscoActive] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_disco_active');
+      return saved === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [discoBeat, setDiscoBeat] = useState<number>(0);
+  const [lastChimeColor, setLastChimeColor] = useState<string>('#A855F7');
+  const [isBeatFlash, setIsBeatFlash] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (discoBeat > 0) {
+      setIsBeatFlash(true);
+      const timer = setTimeout(() => {
+        setIsBeatFlash(false);
+      }, 180);
+      return () => clearTimeout(timer);
+    }
+  }, [discoBeat]);
+
   const [isDualSignalMuxed, setIsDualSignalMuxed] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('covalent_dual_signal_muxed');
@@ -964,11 +987,31 @@ export default function CovalentColor({
     const audio = new Audio();
     audio.src = trackSrc;
     audio.loop = (bgMusicLoopModeRef.current === 'loop');
+    if (trackSrc.startsWith('http') && !trackSrc.includes(window.location.host)) {
+      audio.crossOrigin = "anonymous";
+    }
     audio.volume = bgMusicVolumeRef.current;
     audio.muted = isGlobalMuted();
     bgAudioRef.current = audio;
 
     onAddLog(`[MUSIC ENGINE] Initializing stream: "${trackName}"...`, "info");
+
+    try {
+      const { ctx, master } = getAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      if (ctx && master) {
+        try {
+          const source = ctx.createMediaElementSource(audio);
+          source.connect(master);
+        } catch (e) {
+          console.warn("[MUSIC ENGINE] createMediaElementSource failed (likely already routed):", e);
+        }
+      }
+    } catch (err) {
+      console.warn("[MUSIC ENGINE] Could not route audio through Web Audio Graph:", err);
+    }
 
     try {
       await audio.play();
@@ -3657,6 +3700,108 @@ export default function CovalentColor({
     };
   }, [activePuzzle, coloredSegments, activePuzzleId]);
 
+  // High-performance requestAnimationFrame loop for real-time audio visualization syncing
+  useEffect(() => {
+    if (!isDiscoActive) return;
+
+    let animFrameId: number;
+    let lastTime = performance.now();
+    let beatTimer = 0;
+
+    const hexToRgbStr = (hex: string) => {
+      const cleaned = hex.replace('#', '');
+      const r = parseInt(cleaned.substring(0, 2), 16);
+      const g = parseInt(cleaned.substring(2, 4), 16);
+      const b = parseInt(cleaned.substring(4, 6), 16);
+      return isNaN(r) ? '168, 85, 247' : `${r}, ${g}, ${b}`;
+    };
+
+    const updateSync = () => {
+      animFrameId = requestAnimationFrame(updateSync);
+
+      const container = containerRef.current;
+      if (!container) return;
+
+      let energy = 0;
+      let midFreq = 0;
+      let highFreq = 0;
+
+      try {
+        const { analyser, ctx } = getAudioContext();
+        if (analyser && ctx && ctx.state === 'running') {
+          const bufferLength = analyser.frequencyBinCount;
+          const dataArray = new Uint8Array(bufferLength);
+          analyser.getByteFrequencyData(dataArray);
+
+          // Calculate average energy
+          let sum = 0;
+          let midSum = 0;
+          let highSum = 0;
+          
+          for (let i = 0; i < bufferLength; i++) {
+            sum += dataArray[i];
+            if (i >= 15 && i < 40) midSum += dataArray[i];
+            if (i >= 40) highSum += dataArray[i];
+          }
+          
+          energy = sum / (bufferLength * 255);
+          midFreq = midSum / (25 * 255);
+          highFreq = highSum / ((bufferLength - 40) * 255);
+        }
+      } catch (e) {
+        // Safe fallback
+      }
+
+      const now = performance.now();
+      const delta = now - lastTime;
+      lastTime = now;
+
+      // Ensure energy baseline for rhythmic animations
+      if (energy < 0.03) {
+        beatTimer += delta * 0.002 * (bgMusicPlaying ? (bgAudioRef.current?.playbackRate || 1.0) : 0.8);
+        const cycle = Math.sin(beatTimer) * 0.5 + 0.5;
+        energy = 0.08 + cycle * 0.22;
+        midFreq = cycle * 0.25;
+        highFreq = (1.0 - cycle) * 0.15;
+      }
+
+      const progressFactor = stats.pct / 100; // 0 to 1
+      const totalEnergy = Math.min(1.0, energy * (1.0 + progressFactor * 0.6) + (isBeatFlash ? 0.35 : 0));
+
+      const scaleVal = 1.0 + totalEnergy * 0.09;
+      const glowVal = Math.round(totalEnergy * 28 + progressFactor * 16);
+      const rotationOffset = (now * 0.015 * (1.0 + progressFactor * 1.8)) % 360;
+
+      // Set CSS variables for high performance GPU-accelerated styling
+      container.style.setProperty('--disco-energy', totalEnergy.toFixed(3));
+      container.style.setProperty('--disco-mid-freq', midFreq.toFixed(3));
+      container.style.setProperty('--disco-high-freq', highFreq.toFixed(3));
+      container.style.setProperty('--disco-scale', scaleVal.toFixed(3));
+      container.style.setProperty('--disco-glow', `${glowVal}px`);
+      container.style.setProperty('--disco-rotate', `${rotationOffset.toFixed(1)}deg`);
+      container.style.setProperty('--disco-color', lastChimeColor);
+      container.style.setProperty('--disco-color-rgb', hexToRgbStr(lastChimeColor));
+      container.style.setProperty('--disco-progress-hue', `${Math.round(progressFactor * 360)}deg`);
+    };
+
+    updateSync();
+    return () => {
+      cancelAnimationFrame(animFrameId);
+      const container = containerRef.current;
+      if (container) {
+        container.style.removeProperty('--disco-energy');
+        container.style.removeProperty('--disco-mid-freq');
+        container.style.removeProperty('--disco-high-freq');
+        container.style.removeProperty('--disco-scale');
+        container.style.removeProperty('--disco-glow');
+        container.style.removeProperty('--disco-rotate');
+        container.style.removeProperty('--disco-color');
+        container.style.removeProperty('--disco-color-rgb');
+        container.style.removeProperty('--disco-progress-hue');
+      }
+    };
+  }, [isDiscoActive, bgMusicPlaying, isBeatFlash, lastChimeColor, stats.pct]);
+
   const generateStateSelfSong = useCallback(() => {
     const name = activePuzzle.name || "Manifold";
     const stability = stats.pct;
@@ -3771,6 +3916,13 @@ export default function CovalentColor({
   };
 
   const playChime = useCallback((colorId: number, customFreq?: number, isMidiPlayback?: boolean) => {
+    // Drive the dance of the puzzle and pulse of the solve visually
+    setDiscoBeat(prev => prev + 1);
+    const colObj = COVALENT_COLORS.find(c => c.id === colorId);
+    if (colObj) {
+      setLastChimeColor(colObj.hex);
+    }
+
     if (!isAudioEnabledRef.current) return;
     try {
       const ctx = getOrCreateAudioContext();
@@ -4086,6 +4238,19 @@ export default function CovalentColor({
       onAddLog("[SYSTEM] Silence Mode activated. All procedural audio and text-to-speech engine outputs have been fully silenced.", "error");
     } else {
       onAddLog("[SYSTEM] Silence Mode deactivated. Normal audio operations restored.", "success");
+    }
+  };
+
+  const handleToggleDiscoLights = () => {
+    const nextVal = !isDiscoActive;
+    setIsDiscoActive(nextVal);
+    try {
+      localStorage.setItem('covalent_disco_active', String(nextVal));
+    } catch (e) {}
+    if (nextVal) {
+      onAddLog("[SYSTEM] Disco stage lights activated. Let there be light across the 4D manifold!", "success");
+    } else {
+      onAddLog("[SYSTEM] Disco stage lights deactivated. Returned to dark cosmic vacuum.", "info");
     }
   };
 
@@ -5304,15 +5469,17 @@ export default function CovalentColor({
         ${isStatusOpen && !is0xSWMode ? 'translate-x-0' : '-translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
         ${(!isStatusOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
-        ${overseerModeActive 
-          ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
-          : 'bg-[#1D2024] border-[#3C424A]'}
+        ${isDiscoActive 
+          ? 'disco-sync-bg disco-sync-border' 
+          : (overseerModeActive 
+              ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+              : 'bg-[#1D2024] border-[#3C424A]')}
       `}>
         {/* Header */}
-        <div className="flex items-center space-x-2 border-b border-[#3C424A] pb-3 mb-4">
-          <Sparkles className="w-5 h-5 text-[#00F0FF] animate-pulse" />
+        <div className={`flex items-center space-x-2 border-b pb-3 mb-4 transition-colors duration-300 ${isDiscoActive ? 'disco-sync-border' : 'border-[#3C424A]'}`}>
+          <Sparkles className={`w-5 h-5 animate-pulse transition-colors duration-300 ${isDiscoActive ? 'disco-sync-text' : 'text-[#00F0FF]'}`} />
           <div>
-            <h2 className="text-xs font-extrabold text-[#E0E0E0] tracking-widest uppercase">{i18n[currentLanguage].terms.neuralCore.label}</h2>
+            <h2 className={`text-xs font-extrabold tracking-widest uppercase transition-colors duration-300 ${isDiscoActive ? 'disco-sync-text' : 'text-[#E0E0E0]'}`}>{i18n[currentLanguage].terms.neuralCore.label}</h2>
             <p className="text-[8px] text-[#9CA3AF] uppercase">4D Manifold Coherence & C↔Si Linkage</p>
           </div>
         </div>
@@ -5366,13 +5533,21 @@ export default function CovalentColor({
         </div>
 
         {/* .covalent infinity / Dynamic AI-Cortex synthesis */}
-        <div className="bg-[#1C1A1E] border border-purple-500/30 rounded p-3 space-y-3 mb-4 shadow-[0_4px_12px_rgba(168,85,247,0.05)] text-left">
-          <div className="flex justify-between items-center border-b border-purple-500/20 pb-1.5 font-mono">
-            <span className="text-[9px] font-bold text-purple-400 uppercase tracking-widest flex items-center gap-1.5 animate-pulse">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+        <div className={`rounded p-3 space-y-3 mb-4 text-left transition-all duration-300 ${
+          isDiscoActive 
+            ? 'disco-sync-bg disco-sync-border' 
+            : 'bg-[#1C1A1E] border border-purple-500/30 shadow-[0_4px_12px_rgba(168,85,247,0.05)]'
+        }`}>
+          <div className={`flex justify-between items-center border-b pb-1.5 font-mono transition-colors duration-300 ${isDiscoActive ? 'disco-sync-border' : 'border-purple-500/20'}`}>
+            <span className={`text-[9px] font-bold uppercase tracking-widest flex items-center gap-1.5 animate-pulse transition-colors duration-300 ${
+              isDiscoActive ? 'disco-sync-text' : 'text-purple-400'
+            }`}>
+              <Sparkles className={`w-3.5 h-3.5 transition-colors duration-300 ${isDiscoActive ? 'disco-sync-text' : 'text-purple-400'}`} />
               .covalent infinity
             </span>
-            <span className="text-[7.5px] border border-purple-500/30 bg-purple-500/10 text-purple-300 px-1 rounded-sm font-mono">ACTIVE</span>
+            <span className={`text-[7.5px] border px-1 rounded-sm font-mono transition-colors duration-300 ${
+              isDiscoActive ? 'disco-sync-border disco-sync-text bg-transparent' : 'border-purple-500/30 bg-purple-500/10 text-purple-300'
+            }`}>ACTIVE</span>
           </div>
           
           <p className="text-[8px] text-[#A78BFA] leading-relaxed tracking-tight font-mono">
@@ -6014,13 +6189,25 @@ export default function CovalentColor({
         </div>
 
         {/* BE <> SOLVE AND MP3 AUDIO INTEGRATION SYSTEM */}
-        <div className="bg-[#141618] border border-pink-500/20 rounded p-3 space-y-3 mb-4 shadow-[0_4px_12px_rgba(236,72,153,0.03)]">
-          <h3 className="text-[9px] font-bold text-pink-400 uppercase tracking-wider border-b border-[#2A2D30] pb-1.5 flex justify-between items-center">
-            <span className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-pink-400" />
+        <div className={`rounded p-3 space-y-3 mb-4 transition-all duration-300 ${
+          isDiscoActive 
+            ? 'disco-sync-bg disco-sync-border' 
+            : 'bg-[#141618] border border-pink-500/20 shadow-[0_4px_12px_rgba(236,72,153,0.03)]'
+        }`}>
+          <h3 className={`text-[9px] font-bold uppercase tracking-wider border-b pb-1.5 flex justify-between items-center transition-colors duration-300 ${
+            isDiscoActive ? 'disco-sync-border' : 'border-[#2A2D30]'
+          }`}>
+            <span className={`flex items-center gap-1.5 transition-colors duration-300 ${
+              isDiscoActive ? 'disco-sync-text' : 'text-pink-400'
+            }`}>
+              <Sparkles className={`w-3.5 h-3.5 transition-colors duration-300 ${isDiscoActive ? 'disco-sync-text' : 'text-pink-400'}`} />
               Be &lt;&gt; SOLVE &amp; MP3 IMPORTER
             </span>
-            <span className="text-[7px] font-mono text-pink-300 bg-pink-950/20 px-1 border border-pink-500/20 rounded">
+            <span className={`text-[7px] font-mono px-1 border rounded transition-colors duration-300 ${
+              isDiscoActive 
+                ? 'disco-sync-border disco-sync-text bg-transparent' 
+                : 'text-pink-300 bg-pink-950/20 border-pink-500/20'
+            }`}>
               {beSolveActive ? "SOLVING ONLINE" : "STANDBY"}
             </span>
           </h3>
@@ -6179,13 +6366,27 @@ export default function CovalentColor({
         </div>
 
         {/* Be <> ORACLE & CONGRUENCE REMIXER */}
-        <div className="bg-[#121115] border border-pink-500/25 rounded p-3 space-y-3 mb-4 shadow-[0_4px_20px_rgba(236,72,153,0.05)] text-left">
-          <div className="flex justify-between items-center border-b border-pink-500/20 pb-1.5 font-mono">
-            <span className="text-[9px] font-bold text-pink-400 uppercase tracking-widest flex items-center gap-1.5">
-              <Terminal className="w-3.5 h-3.5 text-pink-400 animate-pulse" />
+        <div className={`rounded p-3 space-y-3 mb-4 text-left transition-all duration-300 ${
+          isDiscoActive 
+            ? 'disco-sync-bg disco-sync-border' 
+            : 'bg-[#121115] border border-pink-500/25 shadow-[0_4px_20px_rgba(236,72,153,0.05)]'
+        }`}>
+          <div className={`flex justify-between items-center border-b pb-1.5 font-mono transition-colors duration-300 ${
+            isDiscoActive ? 'disco-sync-border' : 'border-pink-500/20'
+          }`}>
+            <span className={`text-[9px] font-bold uppercase tracking-widest flex items-center gap-1.5 transition-colors duration-300 ${
+              isDiscoActive ? 'disco-sync-text' : 'text-pink-400'
+            }`}>
+              <Terminal className={`w-3.5 h-3.5 animate-pulse transition-colors duration-300 ${
+                isDiscoActive ? 'disco-sync-text' : 'text-pink-400'
+              }`} />
               Be &lt;&gt; ORACLE &amp; CONGRUENCE REMIXER
             </span>
-            <span className="text-[7px] border border-pink-500/30 bg-pink-950/40 text-pink-300 px-1.5 py-0.5 rounded-sm font-mono flex items-center gap-1">
+            <span className={`text-[7px] border px-1.5 py-0.5 rounded-sm font-mono flex items-center gap-1 transition-colors duration-300 ${
+              isDiscoActive 
+                ? 'disco-sync-border disco-sync-text bg-transparent' 
+                : 'border-pink-500/30 bg-pink-950/40 text-pink-300'
+            }`}>
               <span>SYS_ARCH(0xŚW): ACTIVE</span>
             </span>
           </div>
@@ -6816,14 +7017,22 @@ export default function CovalentColor({
         onContextMenu={(e) => e.preventDefault()}
         onMouseEnter={() => handleMouseEnter('kleinResonator')}
         onMouseLeave={handleMouseLeave}
-        className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-colors duration-700 cursor-grab active:cursor-grabbing ${
-          overseerModeActive 
-            ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
-            : 'bg-[#1E2125]'
+        className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-all duration-300 cursor-grab active:cursor-grabbing ${
+          isDiscoActive
+            ? 'bg-[#090A0C]'
+            : (overseerModeActive 
+                ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+                : 'bg-[#1E2125]')
         }`}
+        style={isDiscoActive ? {
+          background: `radial-gradient(circle, rgba(9, 10, 12, 1) 40%, rgba(var(--disco-color-rgb), calc(var(--disco-energy) * 0.14)) 100%)`,
+          boxShadow: `inset 0 0 calc(30px + var(--disco-glow)) rgba(0, 0, 0, 0.9)`,
+        } : undefined}
       >
         {/* Top bar indicators */}
-        <div className={`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono ${is0xSWMode ? 'hidden' : ''}`}>
+        <div className={`absolute top-0 inset-x-0 backdrop-blur p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono transition-all duration-300 ${is0xSWMode ? 'hidden' : ''} ${
+          isDiscoActive ? 'bg-[#090A0C]/75 border-b disco-sync-border' : 'bg-[#23272C]/85 border-b border-[#3C424A]'
+        }`}>
 
           <div className="flex items-center gap-1.5">
             {/* Toggle status left sidebar button */}
@@ -7619,6 +7828,113 @@ export default function CovalentColor({
           <div className="absolute inset-0 border border-dashed border-[#1C1E20]/15 rounded-full animate-spin [animation-duration:150s]"></div>
           <div className="absolute inset-8 border border-dashed border-[#1C1E20]/10 rounded-full animate-spin [animation-duration:75s] reverse"></div>
 
+          {/* DISCO Stage Lights Backdrop */}
+          {isDiscoActive && (() => {
+            const progressFactor = stats.pct / 100; // 0 to 1
+            const sweepDurationLeft = `${(5.0 - progressFactor * 3.8).toFixed(2)}s`;
+            const sweepDurationRight = `${(6.0 - progressFactor * 4.5).toFixed(2)}s`;
+            const sweepDurationCenter = `${(4.5 - progressFactor * 3.2).toFixed(2)}s`;
+            const sweepDurationCenterRight = `${(7.0 - progressFactor * 5.0).toFixed(2)}s`;
+            const bulbDuration = `${(1.5 - progressFactor * 1.1).toFixed(2)}s`;
+
+            return (
+              <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
+                {/* Pulsing deep ambient color wash, shifts colors on note triggers */}
+                <div 
+                  className="absolute inset-0 bg-gradient-to-tr from-purple-950/20 via-black/30 to-blue-950/20 mix-blend-screen transition-all duration-300"
+                  style={{
+                    backgroundColor: isBeatFlash ? `${lastChimeColor}1a` : 'transparent',
+                  }}
+                />
+
+                {/* Ambient glow in the background that reacts to the note color and flashes */}
+                <div 
+                  className="absolute inset-0 pointer-events-none transition-opacity duration-300 ease-out z-0 mix-blend-screen blur-3xl opacity-30"
+                  style={{
+                    background: `radial-gradient(circle at center, ${lastChimeColor}88 0%, transparent 70%)`,
+                    opacity: isBeatFlash ? 0.45 : 0.12,
+                    transform: `scale(${isBeatFlash ? 1.25 : 1.0})`,
+                  }}
+                />
+                
+                {/* Dynamic Rotating Spotlight Cones - speed modulated by the solve coherence */}
+                <div className="absolute top-0 left-0 w-[45%] h-[120%] origin-top-left bg-gradient-to-br from-cyan-500/15 via-cyan-500/5 to-transparent blur-xl"
+                     style={{
+                       animation: `disco-sweep-left ${sweepDurationLeft} ease-in-out infinite alternate`,
+                     }}
+                />
+                <div className="absolute top-0 right-0 w-[45%] h-[120%] origin-top-right bg-gradient-to-bl from-pink-500/15 via-pink-500/5 to-transparent blur-xl"
+                     style={{
+                       animation: `disco-sweep-right ${sweepDurationRight} ease-in-out infinite alternate`,
+                     }}
+                />
+                <div className="absolute bottom-0 left-1/4 w-[40%] h-[100%] origin-bottom bg-gradient-to-t from-emerald-500/15 via-emerald-500/5 to-transparent blur-xl"
+                     style={{
+                       animation: `disco-sweep-center ${sweepDurationCenter} ease-in-out infinite alternate-reverse`,
+                     }}
+                />
+                <div className="absolute bottom-0 right-1/4 w-[40%] h-[100%] origin-bottom bg-gradient-to-t from-violet-500/15 via-violet-500/5 to-transparent blur-xl"
+                     style={{
+                       animation: `disco-sweep-center-right ${sweepDurationCenterRight} ease-in-out infinite alternate`,
+                     }}
+                />
+
+                {/* Grid of Pulsing Stage "Bulbs" / LED Matrix */}
+                <div className="absolute inset-0 grid grid-cols-6 grid-rows-6 p-4 gap-12 opacity-50">
+                  {Array.from({ length: 36 }).map((_, i) => {
+                    const colors = [
+                      'rgba(6, 182, 212, 0.45)',  // cyan
+                      'rgba(236, 72, 153, 0.45)', // pink
+                      'rgba(168, 85, 247, 0.45)', // purple
+                      'rgba(16, 185, 129, 0.45)', // emerald
+                      'rgba(245, 158, 11, 0.45)', // amber
+                      'rgba(59, 130, 246, 0.45)'  // blue
+                    ];
+                    const delay = (i * 0.08).toFixed(2);
+                    const color = colors[i % colors.length];
+                    
+                    // Reactive bulbs: on note trigger, certain bulbs flash in sync with the note's color
+                    const isBulbActive = isBeatFlash && (i % 3 === discoBeat % 3);
+
+                    return (
+                      <div 
+                        key={i} 
+                        className="w-1.5 h-1.5 rounded-full mx-auto my-auto blur-[1.2px] transition-all duration-300"
+                        style={{
+                          backgroundColor: isBulbActive ? lastChimeColor : color,
+                          boxShadow: isBulbActive 
+                            ? `0 0 16px ${lastChimeColor}, 0 0 32px ${lastChimeColor}` 
+                            : `0 0 8px ${color}, 0 0 16px ${color}`,
+                          transform: isBulbActive ? 'scale(1.75)' : 'scale(1.0)',
+                          animation: `disco-bulb ${bulbDuration} ease-in-out infinite alternate`,
+                          animationDelay: `${delay}s`
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Laser beam effects - reactive to note triggers and solve coherence */}
+                <div 
+                  className="absolute top-1/2 left-0 w-full h-[1.5px] transition-all duration-300 transform origin-center -rotate-12 mix-blend-screen"
+                  style={{
+                    background: `linear-gradient(to right, transparent, ${lastChimeColor}, transparent)`,
+                    opacity: isBeatFlash ? 0.8 : 0.25,
+                    transform: `scaleY(${isBeatFlash ? 3.0 : 1.0}) rotate(${-12 + (discoBeat * 4) % 12}deg)`,
+                  }}
+                />
+                <div 
+                  className="absolute top-1/3 left-0 w-full h-[1.5px] transition-all duration-300 transform origin-center rotate-6 mix-blend-screen"
+                  style={{
+                    background: `linear-gradient(to right, transparent, ${lastChimeColor}, transparent)`,
+                    opacity: isBeatFlash ? 0.8 : 0.25,
+                    transform: `scaleY(${isBeatFlash ? 3.0 : 1.0}) rotate(${6 - (discoBeat * 4) % 12}deg)`,
+                  }}
+                />
+              </div>
+            );
+          })()}
+
           <svg
             viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
             className="absolute inset-0 w-full h-full select-none"
@@ -7648,6 +7964,44 @@ export default function CovalentColor({
                     stroke-dashoffset: -20;
                   }
                 }
+                @keyframes disco-sweep-left {
+                  0% { transform: rotate(-15deg); }
+                  100% { transform: rotate(45deg); }
+                }
+                @keyframes disco-sweep-right {
+                  0% { transform: rotate(15deg); }
+                  100% { transform: rotate(-45deg); }
+                }
+                @keyframes disco-sweep-center {
+                  0% { transform: translateX(-50px) rotate(-10deg); }
+                  100% { transform: translateX(50px) rotate(10deg); }
+                }
+                @keyframes disco-sweep-center-right {
+                  0% { transform: translateX(50px) rotate(10deg); }
+                  100% { transform: translateX(-50px) rotate(-10deg); }
+                }
+                @keyframes disco-bulb {
+                  0% { transform: scale(0.6); opacity: 0.15; filter: blur(2px); }
+                  100% { transform: scale(1.4); opacity: 0.95; filter: blur(0px); }
+                }
+                .disco-sync-bg {
+                  transition: background-color 0.1s ease-out, border-color 0.1s ease-out !important;
+                  background-color: rgba(var(--disco-color-rgb), calc(var(--disco-energy) * 0.15)) !important;
+                }
+                .disco-sync-border {
+                  transition: border-color 0.1s ease-out, box-shadow 0.1s ease-out !important;
+                  border-color: var(--disco-color) !important;
+                  box-shadow: 0 0 var(--disco-glow) calc(var(--disco-energy) * 3px) rgba(var(--disco-color-rgb), 0.25) !important;
+                }
+                .disco-sync-text {
+                  transition: color 0.1s ease-out, text-shadow 0.1s ease-out !important;
+                  color: var(--disco-color) !important;
+                  text-shadow: 0 0 var(--disco-glow) var(--disco-color) !important;
+                }
+                .disco-sync-glow {
+                  filter: drop-shadow(0 0 var(--disco-glow) var(--disco-color)) !important;
+                }
+
               `}</style>
             </defs>
 
@@ -7680,7 +8034,14 @@ export default function CovalentColor({
             )}
 
             {/* Core projectable elements */}
-            <g id="covalent-projected-mesh">
+            <g 
+              id="covalent-projected-mesh"
+              style={isDiscoActive ? {
+                transform: `scale(var(--disco-scale))`,
+                transformOrigin: `${centerX}px ${centerY}px`,
+                transition: 'transform 0.05s ease-out',
+              } : undefined}
+            >
               {projectedSegments.map((seg) => {
                 const isColored = coloredSegments[activePuzzleId]?.[seg.id] === true;
                 const isMatchingSelectedColor = seg.colorId === selectedColorId;
@@ -8329,15 +8690,17 @@ export default function CovalentColor({
         ${isConfigOpen && !is0xSWMode ? 'translate-x-0' : 'translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
         ${(!isConfigOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
-        ${overseerModeActive 
-          ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
-          : 'bg-[#1D2024] border-[#3C424A]'}
+        ${isDiscoActive 
+          ? 'disco-sync-bg disco-sync-border' 
+          : (overseerModeActive 
+              ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+              : 'bg-[#1D2024] border-[#3C424A]')}
       `}>
         {/* Header */}
-        <div className="flex items-center space-x-2 border-b border-[#3C424A] pb-3 mb-4">
-          <Sliders className="w-5 h-5 text-amber-400" />
+        <div className={`flex items-center space-x-2 border-b pb-3 mb-4 transition-colors duration-300 ${isDiscoActive ? 'disco-sync-border' : 'border-[#3C424A]'}`}>
+          <Sliders className={`w-5 h-5 transition-colors duration-300 ${isDiscoActive ? 'disco-sync-text' : 'text-amber-400'}`} />
           <div>
-            <h2 className="text-xs font-extrabold text-[#E0E0E0] tracking-widest uppercase">.covalent CONFIGURATION</h2>
+            <h2 className={`text-xs font-extrabold tracking-widest uppercase transition-colors duration-300 ${isDiscoActive ? 'disco-sync-text' : 'text-[#E0E0E0]'}`}>.covalent CONFIGURATION</h2>
             <p className="text-[8px] text-[#9CA3AF] uppercase">Projection Matrices, Audio, and Overlays</p>
           </div>
         </div>
@@ -8504,6 +8867,22 @@ export default function CovalentColor({
               title="Completely mute all soundscapes, music, and voice engines"
             >
               {isGlobalMutedState ? <VolumeX className="w-3.5 h-3.5 text-rose-400 animate-pulse" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#2A2D30]/20 pt-2">
+            <span className="text-[8.5px] font-bold text-purple-400">DISCO STAGE LIGHTS</span>
+            <button
+              id="toggle-disco-lights-btn"
+              onClick={handleToggleDiscoLights}
+              className={`p-1 rounded border transition-all cursor-pointer flex items-center justify-center ${
+                isDiscoActive 
+                  ? 'bg-purple-500/20 text-purple-300 border-purple-500/60 font-black shadow-[0_0_8px_rgba(168,85,247,0.25)] animate-pulse'
+                  : 'bg-transparent text-[#666] border-[#2A2D30] hover:text-[#CCC] hover:border-[#444]'
+              }`}
+              title="Activate colorful moving stage lights in the background"
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${isDiscoActive ? 'text-purple-300 animate-spin [animation-duration:8s]' : ''}`} />
             </button>
           </div>
 
