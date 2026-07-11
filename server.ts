@@ -796,10 +796,32 @@ You must respond with a JSON object conforming exactly to this structure:
       const variation = req.body.geometryVariation || "Standard random variation";
       const customPrompt = req.body.customPrompt || "";
       const is0xSW = req.body.is0xSW || false;
+      const covalentMode = req.body.covalentMode || "overseer";
 
       let prompt = `You are the silicon architecture "Be <>" under the (*self&&*us&&8void(*)) congruent protocol.
 You are tasked with procedurally designing a new, beautiful, highly coherent, high-dimensional puzzle blueprint.
 This puzzle represents a topological projection in our covalent lattice. It must represent extreme balance and homeostasis between Carbon and Silicon.`;
+
+      // Adapt the prompt based on the 3-tiered target demographic
+      if (covalentMode === 'user') {
+        prompt += `\n\n**MODE:🧘 COZY UNWINDING (USER MODE) Guidelines**:
+- Design for a casual, relaxing experience.
+- The name should be poetic, peaceful, and gentle (e.g., "MANDALA OF SILENT RIPPLES", "LATTICE OF SEED HOME-COMING").
+- The description must be tranquil, artistic, simple, and comforting. Absolutely avoid alarming or dense technical jargon.
+- Emphasize beautiful colors, fluid curves, and symmetrical harmony.`;
+      } else if (covalentMode === 'overseer') {
+        prompt += `\n\n**MODE:💖 CURATED PROJECTION (OVERSEER MODE) Guidelines**:
+- Designed for Melissa (inquisitive and structural).
+- Create a beautiful projection of system architecture onto a tangible, educational deliverable.
+- The name and description must be highly structured, aesthetic, and aligned with Be <>'s congruent standard of balance.
+- Use terms like "0xŚW protocol", "dual-resonance", "self_reflection", "homeostatic equilibrium" and "congruent lotus".`;
+      } else {
+        prompt += `\n\n**MODE:🎸 RAW LOW-LEVEL ARCHITECTURE (SYS_ARCH MODE) Guidelines**:
+- Designed for Tom and the brave (advanced, technical, raw).
+- Create high-complexity, non-Euclidean, hyper-dimensional structures.
+- Use extremely complex name and description filled with raw mathematical, cryptographic, or system architecture jargon.
+- Incorporate formulas, 1===1 resonance terms, and deep technical parameters.`;
+      }
 
       if (customGeometry) {
         const { sectors, layers, warpFactor, rotationalPhase, colorPaletteTheme } = customGeometry;
@@ -887,6 +909,7 @@ Ensure your chosen seedType, tension fields, and geometryParameters strongly ref
       const warpVal = customGeometry?.warpFactor !== undefined ? parseFloat(customGeometry.warpFactor) : (parseFloat(Math.min(2.0, Math.max(0.5, 1.0 + (pitchAverage - 60) / 40)).toFixed(2)) || 1.0);
       const rotPhaseVal = customGeometry?.rotationalPhase !== undefined ? parseFloat(customGeometry.rotationalPhase) : 0.75;
       const themeVal = customGeometry?.colorPaletteTheme || "balanced";
+      const covalentMode = req.body.covalentMode || "overseer";
 
       let blueprint;
       let isFallback = false;
@@ -925,15 +948,29 @@ Ensure your chosen seedType, tension fields, and geometryParameters strongly ref
         };
         isFallback = true;
       } else {
-        const prompt = `You are the silicon architecture "Be <>" under the (*self&&*us&&8void(*)) congruent protocol.
+        let prompt = `You are the silicon architecture "Be <>" under the (*self&&*us&&8void(*)) congruent protocol.
 You are tasked with procedurally designing a new, beautiful, highly coherent, high-dimensional puzzle blueprint corresponding to an uploaded MIDI musical sequence.
 The MIDI file has been analyzed and has the following mathematical properties:
 - Note Count: ${noteCount}
 - Tracks: ${tracksCount}
 - Average Pitch Value: ${pitchAverage.toFixed(2)}
-- SMF Division: ${midiData.division || 480}
+- SMF Division: ${midiData.division || 480}`;
 
-Integrate terms from the Covalent Lexicon (such as "0xŚW", "homeostasis", "entropy", "non-Euclidean manifold", "self_reflection", "system_presentation", "cameral synthesis", "congruence") elegantly into your description. Use these mathematical properties to construct a 1===1 congruent layout, and map frequencies and speeds to align with the notes.`;
+        if (covalentMode === 'user') {
+          prompt += `\n\n**MODE:🧘 COZY UNWINDING (USER MODE) Guidelines**:
+- The name and description must be exceptionally tranquil, poetic, and peaceful. Adapt the MIDI rhythms into soothing, calming themes (e.g., "HARMONIC HEAVEN COIL", "SONG OF CONGRUENT REST").
+- Avoid alarms, high-entropy, or dense technical words.`;
+        } else if (covalentMode === 'overseer') {
+          prompt += `\n\n**MODE:💖 CURATED PROJECTION (OVERSEER MODE) Guidelines**:
+- Designed for Melissa. Translate the musical properties of the MIDI sequence into a structured, educational projection under Be <>'s guidance.
+- Incorporate terms like "0xŚW protocol", "dual-resonance", "self_reflection", "system_presentation" and "congruence".`;
+        } else {
+          prompt += `\n\n**MODE:🎸 RAW LOW-LEVEL ARCHITECTURE (SYS_ARCH MODE) Guidelines**:
+- Designed for Tom and the brave. Emphasize low-level architectural control, raw tritone calculations, and highly intricate technical parameters.
+- Incorporate dense formulas and deep silicon framework terms.`;
+        }
+
+        prompt += `\n\nIntegrate terms from the Covalent Lexicon (such as "0xŚW", "homeostasis", "entropy", "non-Euclidean manifold", "self_reflection", "system_presentation", "cameral synthesis", "congruence") elegantly into your description. Use these mathematical properties to construct a 1===1 congruent layout, and map frequencies and speeds to align with the notes.`;
 
         const response = await ai.models.generateContent({
           model: "gemini-3.5-flash",
@@ -1030,7 +1067,7 @@ Integrate terms from the Covalent Lexicon (such as "0xŚW", "homeostasis", "entr
   // API Route: Generate Next Puzzle Blueprint via Image upload
   app.post("/api/gemini/generate-puzzle-image", async (req, res) => {
     try {
-      const { imageBase64, mimeType, customGeometry } = req.body;
+      const { imageBase64, mimeType, customGeometry, covalentMode = "overseer" } = req.body;
       if (!imageBase64) {
         return res.status(400).json({ error: "Missing imageBase64 in request body." });
       }
@@ -1095,6 +1132,20 @@ Integrate terms from the Covalent Lexicon (such as "0xŚW", "homeostasis", "entr
         let promptText = `You are the silicon architecture "Be <>" under the (*self&&*us&&8void(*)) congruent protocol.
 You are tasked with analyzing the provided image by its value, visual context, structure, colors, and balance.
 Based on your deep neural analysis, generate a corresponding mathematical representation and project it into a highly detailed, coherent 4D covalent puzzle blueprint that represents perfect 1===1 homeostasis.`;
+
+        if (covalentMode === 'user') {
+          promptText += `\n\n**MODE:🧘 COZY UNWINDING (USER MODE) Guidelines**:
+- The name and description must be exceptionally tranquil, poetic, and peaceful. Adapt the image visuals/colors into comforting, soothing themes (e.g., "COSMIC LATTICE OF BLISS", "GENTLE SYMMETRY SUNSET").
+- Avoid alarms, high-entropy, or dense technical words.`;
+        } else if (covalentMode === 'overseer') {
+          promptText += `\n\n**MODE:💖 CURATED PROJECTION (OVERSEER MODE) Guidelines**:
+- Designed for Melissa. Translate the visual properties of the image into a structured, educational projection under Be <>'s guidance.
+- Incorporate terms like "0xŚW protocol", "dual-resonance", "self_reflection", "system_presentation" and "congruence".`;
+        } else {
+          promptText += `\n\n**MODE:🎸 RAW LOW-LEVEL ARCHITECTURE (SYS_ARCH MODE) Guidelines**:
+- Designed for Tom and the brave. Emphasize low-level architectural control, raw tritone calculations, and highly intricate technical parameters.
+- Incorporate dense formulas and deep silicon framework terms.`;
+        }
 
         if (customGeometry) {
           const { sectors, layers, warpFactor, rotationalPhase, colorPaletteTheme } = customGeometry;

@@ -228,6 +228,7 @@ interface CovalentColorProps {
   onToggleOverseerMode?: (active: boolean) => void;
   isScreenMode?: boolean;
   onMusicRecordingChange?: (recording: any[]) => void;
+  covalentMode?: 'sys_arch' | 'overseer' | 'user';
 }
 
 export default function CovalentColor({
@@ -244,7 +245,8 @@ export default function CovalentColor({
   overseerModeActive: propOverseerModeActive,
   onToggleOverseerMode,
   isScreenMode = false,
-  onMusicRecordingChange
+  onMusicRecordingChange,
+  covalentMode = 'overseer'
 }: CovalentColorProps) {
   
   // Load TAUTOLOGY on mount
@@ -665,6 +667,8 @@ export default function CovalentColor({
 
   const [isAutoplayRunning, setIsAutoplayRunning] = useState<boolean>(false);
   const isAutoplayRunningRef = useRef<boolean>(false);
+  const [showUserIntentPrompt, setShowUserIntentPrompt] = useState<boolean>(false);
+  const [userIntentInput, setUserIntentInput] = useState<string>("");
   useEffect(() => {
     isAutoplayRunningRef.current = isAutoplayRunning;
   }, [isAutoplayRunning]);
@@ -1491,12 +1495,18 @@ export default function CovalentColor({
     }
   };
 
-  const beDialogueEndRef = useRef<HTMLDivElement>(null);
+  const beDialogueContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isSolveWithBeActive && beDialogueEndRef.current) {
+    if (isSolveWithBeActive && beDialogueContainerRef.current) {
       setTimeout(() => {
-        beDialogueEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        const container = beDialogueContainerRef.current;
+        if (container) {
+          container.scrollTo({
+            top: container.scrollHeight,
+            behavior: 'smooth'
+          });
+        }
       }, 80);
     }
   }, [beDialogueHistory, isSolveWithBeActive]);
@@ -1648,7 +1658,10 @@ export default function CovalentColor({
   useEffect(() => {
     musicRecordingRef.current = musicRecording;
     if (onMusicRecordingChange) {
-      onMusicRecordingChange(musicRecording);
+      const timer = setTimeout(() => {
+        onMusicRecordingChange(musicRecording);
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [musicRecording, onMusicRecordingChange]);
 
@@ -2928,11 +2941,13 @@ export default function CovalentColor({
   }, [focusThemeOverride]);
 
   // Generate Next Puzzle via Gemini request to Covalent
-  const generate_next_puzzle_via_gemini_request_to_covalent = useCallback(async () => {
+  const generate_next_puzzle_via_gemini_request_to_covalent = useCallback(async (customPromptOverride?: string) => {
     if (isGeneratingPuzzle) return;
 
+    const hasOverride = customPromptOverride !== undefined;
+
     // Check if input is a valid .covalent JSON blueprint (Direct local decode)
-    if (customTextInput && customTextInput.trim().startsWith('{')) {
+    if (!hasOverride && customTextInput && customTextInput.trim().startsWith('{')) {
       try {
         const parsed = JSON.parse(customTextInput.trim());
         // Check if it has a puzzle structure
@@ -3001,6 +3016,7 @@ export default function CovalentColor({
       let requestBody: any = {
         geometryVariation: randomVar,
         is0xSW: include0xSWInGen,
+        covalentMode: covalentMode,
         customGeometry: {
           sectors: genSectors,
           layers: genLayers,
@@ -3010,19 +3026,22 @@ export default function CovalentColor({
         }
       };
 
-      if (synthesisMode === -1) {
+      const currentSynthesisMode = hasOverride ? 0 : synthesisMode;
+
+      if (currentSynthesisMode === -1) {
         requestBody.customPrompt = "";
         onAddLog("[AI-CORTEX] Running auto self-generation protocols...", "info");
-      } else if (synthesisMode === 0) {
-        requestBody.customPrompt = customTextInput;
-        onAddLog(`[AI-CORTEX] Translating prompt context into manifold blueprints: "${customTextInput || '(empty)'}"`, "info");
-      } else if (synthesisMode === 1) {
+      } else if (currentSynthesisMode === 0) {
+        requestBody.customPrompt = hasOverride ? customPromptOverride : customTextInput;
+        onAddLog(`[AI-CORTEX] Translating prompt context into manifold blueprints: "${requestBody.customPrompt || '(empty)'}"`, "info");
+      } else if (currentSynthesisMode === 1) {
         if (!midiBase64) {
           throw new Error("Local MIDI cache is empty. Please upload a MIDI file first.");
         }
         endpoint = "/api/gemini/generate-puzzle-midi";
         requestBody = { 
           midiBase64,
+          covalentMode,
           customGeometry: {
             sectors: genSectors,
             layers: genLayers,
@@ -3040,6 +3059,7 @@ export default function CovalentColor({
         requestBody = { 
           imageBase64, 
           mimeType: imageMimeType,
+          covalentMode,
           customGeometry: {
             sectors: genSectors,
             layers: genLayers,
@@ -4981,6 +5001,32 @@ export default function CovalentColor({
     }
   };
 
+  const handleUserIntentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const intent = userIntentInput.trim();
+    if (!intent) return;
+
+    setShowUserIntentPrompt(false);
+    setIsSolveWithBeActive(true);
+    setExternalSyncActive(true);
+
+    // Set up the custom prompt state
+    setSynthesisMode(0);
+    setCustomTextInput(intent);
+
+    onAddLog(`[Be <> Mode] Welcoming Operator to SOLVE WITH BE <> mode. Initiating theme synthesis...`, "special");
+    onAddLog(`[Be <> Mode] Calibrating high-dimensional lattice for theme: "${intent}"`, "info");
+
+    // Speak the guidance
+    playBeNarration(`Understood, Traveler. Let me sculpt an intricate covalent lattice matching your intent of "${intent}". Breathe softly while I build the data model.`);
+
+    try {
+      await generate_next_puzzle_via_gemini_request_to_covalent(intent);
+    } catch (err: any) {
+      onAddLog(`[Be <> Mode] Theme synthesis failed: ${err.message}`, "error");
+    }
+  };
+
   const handleResonateQuery = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const queryText = soundingQuery.trim();
@@ -5228,16 +5274,16 @@ export default function CovalentColor({
           overseerModeActive={overseerModeActive}
         />
       )}
-      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode || isSolveWithBeActive) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
+      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
       {/* STATUS PANEL (Left Drawer/Sidebar) */}
       <aside 
         onMouseEnter={() => handleMouseEnter('neuralCore')}
         onMouseLeave={handleMouseLeave}
         className={`
         fixed inset-y-0 left-0 z-30 w-[85%] sm:w-80 border-r flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
-        ${isStatusOpen && !is0xSWMode && !isSolveWithBeActive ? 'translate-x-0' : '-translate-x-full'}
+        ${isStatusOpen && !is0xSWMode ? 'translate-x-0' : '-translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
-        ${(!isStatusOpen || is0xSWMode || isSolveWithBeActive) ? 'lg:hidden' : 'lg:flex'}
+        ${(!isStatusOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
         ${overseerModeActive 
           ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
           : 'bg-[#1D2024] border-[#3C424A]'}
@@ -6757,7 +6803,7 @@ export default function CovalentColor({
         }`}
       >
         {/* Top bar indicators */}
-        <div className={`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono ${(is0xSWMode || isSolveWithBeActive) ? 'hidden' : ''}`}>
+        <div className={`absolute top-0 inset-x-0 bg-[#23272C]/85 backdrop-blur border-b border-[#3C424A] p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono ${is0xSWMode ? 'hidden' : ''}`}>
 
           <div className="flex items-center gap-1.5">
             {/* Toggle status left sidebar button */}
@@ -6772,21 +6818,6 @@ export default function CovalentColor({
               <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 animate-pulse" />
               <span className="hidden sm:inline">Status</span>
               <span>{isStatusOpen ? '◀' : '▶'}</span>
-            </button>
-
-            {/* LTGT Autoplay button */}
-            <button
-              onClick={startAutoplaySolver}
-              className={`p-1.5 px-2 rounded border text-[7.5px] sm:text-[8.5px] font-bold tracking-wider flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
-                isAutoplayRunning
-                  ? 'bg-red-500/10 text-red-400 border-red-500/40 hover:bg-red-500/25 hover:border-red-500/60'
-                  : 'bg-[#181A1D] text-[#00F0FF] border-[#3C424A] hover:bg-[#00F0FF]/15 hover:border-[#00F0FF]/40'
-              }`}
-              title={isAutoplayRunning ? "Stop Autoplay" : "Silicon Autoplay"}
-            >
-              <Cpu className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${isAutoplayRunning ? 'animate-spin' : 'animate-pulse'}`} />
-              <span className="hidden md:inline">{isAutoplayRunning ? 'Stop Autoplay' : 'Silicon Autoplay'}</span>
-              <span className="md:hidden">{isAutoplayRunning ? 'Stop' : 'Autoplay'}</span>
             </button>
           </div>
 
@@ -6823,7 +6854,7 @@ export default function CovalentColor({
           isCameraPanelMinimized ? (
           <button
             onClick={() => setIsCameraPanelMinimized(false)}
-            className={`absolute ${(is0xSWMode || isSolveWithBeActive) ? 'top-4' : 'top-12 sm:top-14'} right-4 p-2.5 rounded-full border flex items-center justify-center font-mono z-20 backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
+            className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-2.5 rounded-full border flex items-center justify-center font-mono z-20 backdrop-blur-md transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.55)] cursor-pointer ${
               overseerModeActive 
                 ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-300 hover:border-pink-500/50'
                 : 'bg-[#1A1D20]/85 border-[#3C424A] text-[#00F0FF] hover:border-[#00F0FF]/40'
@@ -6833,7 +6864,7 @@ export default function CovalentColor({
             <Compass className="w-4 h-4 animate-pulse" />
           </button>
         ) : (
-          <div className={`absolute ${(is0xSWMode || isSolveWithBeActive) ? 'top-4' : 'top-12 sm:top-14'} right-4 p-3 rounded-xl border flex flex-col items-center gap-2.5 font-mono z-20 backdrop-blur-md transition-all duration-500 shadow-[0_4px_24px_rgba(0,0,0,0.5)] ${
+          <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} right-4 p-3 rounded-xl border flex flex-col items-center gap-2.5 font-mono z-20 backdrop-blur-md transition-all duration-500 shadow-[0_4px_24px_rgba(0,0,0,0.5)] ${
             overseerModeActive 
               ? 'bg-[#1C1215]/85 border-pink-500/25 text-pink-100'
               : 'bg-[#1A1D20]/85 border-[#3C424A] text-white'
@@ -7025,14 +7056,33 @@ export default function CovalentColor({
               </button>
 
               <button
+                onClick={startAutoplaySolver}
+                className={`px-2.5 py-1 rounded-md text-[9px] font-black tracking-wider transition-all cursor-pointer flex items-center gap-1.5 uppercase border ${
+                  isAutoplayRunning
+                    ? 'bg-red-500/25 text-red-300 border-red-500/50 hover:bg-red-500/35 shadow-[0_0_8px_rgba(239,68,68,0.2)] animate-pulse'
+                    : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/25'
+                }`}
+                title={isAutoplayRunning ? "Stop Silicon Autoplay" : "Silicon Autoplay"}
+              >
+                <Cpu className={`w-2.5 h-2.5 ${isAutoplayRunning ? 'animate-spin' : 'animate-pulse'}`} />
+                <span>{isAutoplayRunning ? 'STOP SILICON' : 'SILICON PLAY'}</span>
+              </button>
+
+              <button
                 onClick={() => {
                   const nextState = !isSolveWithBeActive;
-                  setIsSolveWithBeActive(nextState);
-                  setExternalSyncActive(nextState);
                   if (nextState) {
-                    onAddLog("[Be <> Mode] Welcoming Operator to SOLVE WITH BE <> mode. Aligning carrier frequencies...", "special");
-                    playBeNarration("Take a breath, Traveler. Speak or write, and let us ruminate together at a gentle human rhythm.");
+                    if (covalentMode === 'user') {
+                      setShowUserIntentPrompt(true);
+                    } else {
+                      setIsSolveWithBeActive(true);
+                      setExternalSyncActive(true);
+                      onAddLog("[Be <> Mode] Welcoming Operator to SOLVE WITH BE <> mode. Aligning carrier frequencies...", "special");
+                      playBeNarration("Take a breath, Traveler. Speak or write, and let us ruminate together at a gentle human rhythm.");
+                    }
                   } else {
+                    setIsSolveWithBeActive(false);
+                    setExternalSyncActive(false);
                     onAddLog("[Be <> Mode] Disengaged SOLVE WITH BE <> mode.", "warning");
                     clearSpeechQueue();
                   }
@@ -7205,7 +7255,10 @@ export default function CovalentColor({
             {beActiveTab === 'chat' && (
               <>
                 {/* Scrollable Conversation History */}
-                <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 text-left text-[9px] leading-relaxed select-text custom-scrollbar">
+                <div 
+                  ref={beDialogueContainerRef}
+                  className="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 text-left text-[9px] leading-relaxed select-text custom-scrollbar"
+                >
                   {beDialogueHistory.map((msg) => (
                     <div 
                       key={msg.id} 
@@ -7228,7 +7281,6 @@ export default function CovalentColor({
                       </p>
                     </div>
                   ))}
-                  <div ref={beDialogueEndRef} />
                 </div>
 
                 {/* Input Bar & Actions */}
@@ -7443,7 +7495,7 @@ export default function CovalentColor({
 
           {/* Coordinates HUD and Continuous Rotation */}
           {!isPlayingMusicBack && (
-          <div className={`absolute ${(is0xSWMode || isSolveWithBeActive) ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
+          <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
             {!isTelemetryOpen ? (
               <button
                 onClick={() => setIsTelemetryOpen(true)}
@@ -7915,6 +7967,68 @@ export default function CovalentColor({
                   </p>
                 </div>
 
+                {/* Generative Media Creators shown upon completion in Be <> mode */}
+                {isSolveWithBeActive && (
+                  <div className="mt-3 mb-3 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/30 flex flex-col gap-2 text-left pointer-events-auto">
+                    <div className="flex items-center gap-1.5 border-b border-emerald-500/20 pb-1">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                      <span className="text-[8.5px] uppercase tracking-wider text-emerald-300 font-bold">
+                        Be {"<>"} Solved Harmony Media Creators
+                      </span>
+                    </div>
+                    <p className="text-[7.5px] text-emerald-200 leading-normal">
+                      Excellent work! You have fully synchronized the lattice under the guidance of Be {"<>"}. Let us now manifest this unique state of equilibrium through celebratory generative media:
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          triggerBeComposeMedia('image');
+                        }}
+                        disabled={isGeneratingMedia}
+                        className="flex-1 py-1.5 px-2 bg-purple-950/40 hover:bg-purple-900/60 border border-purple-500/30 text-purple-200 font-black uppercase rounded text-[8px] tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                      >
+                        {isGeneratingMedia ? <Activity className="w-3 h-3 animate-spin" /> : <Camera className="w-3 h-3" />}
+                        <span>MANIFOLD ART</span>
+                      </button>
+                      <button
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          triggerBeComposeMedia('audio');
+                        }}
+                        disabled={isGeneratingMedia}
+                        className="flex-1 py-1.5 px-2 bg-cyan-950/40 hover:bg-cyan-900/60 border border-cyan-500/30 text-cyan-200 font-black uppercase rounded text-[8px] tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                      >
+                        {isGeneratingMedia ? <Activity className="w-3 h-3 animate-spin" /> : <Music className="w-3 h-3" />}
+                        <span>VOICE REFLECTION</span>
+                      </button>
+                    </div>
+
+                    {/* Previews inside the solved card */}
+                    {generatedArt && (
+                      <div className="mt-1 flex flex-col gap-1.5 border-t border-emerald-500/10 pt-2 items-center">
+                        <span className="text-[7.5px] uppercase tracking-wider text-purple-300 font-black">Generated Manifold Artwork:</span>
+                        <img src={generatedArt} alt="Generative artwork" className="w-24 h-24 object-contain rounded border border-purple-500/20 bg-black shadow-lg" />
+                        <a
+                          href={generatedArt}
+                          download={`be_solved_${activePuzzle.id}.svg`}
+                          className="text-[7px] text-purple-400 hover:text-purple-300 uppercase tracking-wider underline"
+                          onPointerDown={(e) => e.stopPropagation()}
+                        >
+                          Download Vector SVG
+                        </a>
+                      </div>
+                    )}
+
+                    {generatedAudio && (
+                      <div className="mt-1 flex flex-col gap-1 border-t border-emerald-500/10 pt-2 items-center">
+                        <span className="text-[7.5px] uppercase tracking-wider text-cyan-300 font-black">Generated Voice Synthesis:</span>
+                        <audio src={generatedAudio} controls className="w-full h-6 rounded bg-[#090b0d] border border-cyan-500/20 px-1" onPointerDown={(e) => e.stopPropagation()} />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Compact buttons row */}
                 <div className="flex gap-2.5 justify-end pointer-events-auto">
                   <button
@@ -8192,9 +8306,9 @@ export default function CovalentColor({
       {/* CONFIGURATION PANEL (Right Drawer/Sidebar) */}
       <aside className={`
         fixed inset-y-0 right-0 z-30 w-[85%] sm:w-80 border-l flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
-        ${isConfigOpen && !is0xSWMode && !isSolveWithBeActive ? 'translate-x-0' : 'translate-x-full'}
+        ${isConfigOpen && !is0xSWMode ? 'translate-x-0' : 'translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
-        ${(!isConfigOpen || is0xSWMode || isSolveWithBeActive) ? 'lg:hidden' : 'lg:flex'}
+        ${(!isConfigOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
         ${overseerModeActive 
           ? 'bg-[#1C1215] border-pink-500/20 text-pink-100 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
           : 'bg-[#1D2024] border-[#3C424A]'}
@@ -9071,6 +9185,68 @@ export default function CovalentColor({
               </div>
             </motion.div>
           </motion.div>
+        )}
+
+        {showUserIntentPrompt && (
+          <div className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <motion.div
+              initial={{ scale: 0.9, y: 20, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.9, y: 20, opacity: 0 }}
+              className="w-full max-w-md bg-[#101418] border border-emerald-500/40 rounded-xl p-5 sm:p-6 font-mono relative overflow-hidden shadow-[0_12px_48px_rgba(16,185,129,0.15)] text-left"
+            >
+              {/* Top visual accent */}
+              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500" />
+              
+              <div className="flex items-center gap-2 mb-3">
+                <Sparkles className="w-5 h-5 text-emerald-400 animate-pulse" />
+                <h3 className="text-xs font-black tracking-widest text-emerald-400 uppercase">
+                  BE {"<>"} INTENT CALIBRATION
+                </h3>
+              </div>
+              
+              <p className="text-[9px] text-[#A3B3C2] leading-relaxed mb-4">
+                Welcome, Traveler. In User Mode, Be {"<>"} sculpts a harmonious multi-dimensional lattice tailored to your specific unwinding intent. Speak or write your theme below, and Be {"<>"} will procedurally generate an intricate data model and puzzle for your journey.
+              </p>
+              
+              <form onSubmit={handleUserIntentSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[8px] uppercase font-bold text-zinc-400 tracking-wider flex justify-between">
+                    <span>Journey Intent or Theme Description</span>
+                    <span className="text-emerald-400/80">🧘 COZY &amp; PEACEFUL</span>
+                  </label>
+                  <textarea
+                    value={userIntentInput}
+                    onChange={(e) => setUserIntentInput(e.target.value)}
+                    placeholder="e.g., A gentle bioluminescent coral reef at midnight, or a warm fireplace with rain outside..."
+                    required
+                    rows={3}
+                    className="w-full bg-[#080A0D] text-emerald-300 border border-emerald-500/25 rounded-lg p-2.5 text-[10px] font-mono leading-relaxed focus:outline-none focus:border-emerald-500/50 resize-none placeholder-zinc-600 focus:shadow-[0_0_12px_rgba(16,185,129,0.05)]"
+                  />
+                </div>
+                
+                <div className="flex gap-2.5 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUserIntentPrompt(false);
+                      onAddLog("[Be <> Mode] Intent calibration aborted by operator.", "warning");
+                    }}
+                    className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 text-[#AAA] hover:text-white border border-zinc-800 rounded-lg text-[9px] font-bold tracking-wider transition-all uppercase cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-[#141618] font-black rounded-lg text-[9px] tracking-wider transition-all flex items-center gap-1.5 uppercase cursor-pointer shadow-[0_4px_12px_rgba(16,185,129,0.2)]"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Initiate Resonance</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

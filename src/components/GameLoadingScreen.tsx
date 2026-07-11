@@ -70,11 +70,70 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   const [showDemoModal, setShowDemoModal] = useState<boolean>(false);
 
   // Audio Player State
+  const [playlist, setPlaylist] = useState<{ name: string; file: string }[]>(() => {
+    // Select song at start from randomized list and keep playing next
+    const shuffled = [...LOCAL_TRACKS];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = shuffled[i];
+      shuffled[i] = shuffled[j];
+      shuffled[j] = temp;
+    }
+    return shuffled;
+  });
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [volume, setVolume] = useState<number>(0.5);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Dynamic visualizer states
+  const [barHeights, setBarHeights] = useState<number[]>(new Array(24).fill(8));
+  const [pulseScale, setPulseScale] = useState<number>(1);
+
+  // Equalizer visualizer effect
+  useEffect(() => {
+    if (!isPlaying) {
+      // Settle down to standby
+      const timer = setInterval(() => {
+        setBarHeights(prev => prev.map(h => Math.max(3, h - (h - 3) * 0.15)));
+      }, 50);
+      return () => clearInterval(timer);
+    }
+
+    let frameId: number;
+    let tick = 0;
+    const update = () => {
+      tick++;
+      setBarHeights(prev => prev.map((h, i) => {
+        const base = Math.sin(tick * 0.12 + i * 0.35) * 14 + Math.cos(tick * 0.07 - i * 0.18) * 10;
+        const randomJitter = (Math.random() - 0.5) * 12;
+        const targetHeight = Math.max(4, 26 + base + randomJitter);
+        return h + (targetHeight - h) * 0.3; // smooth lerp
+      }));
+      frameId = requestAnimationFrame(update);
+    };
+    frameId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(frameId);
+  }, [isPlaying]);
+
+  // Orbit pulsation effect
+  useEffect(() => {
+    if (!isPlaying) {
+      setPulseScale(1);
+      return;
+    }
+    let frameId: number;
+    let tick = 0;
+    const updatePulse = () => {
+      tick++;
+      const pulse = 1 + Math.sin(tick * 0.1) * 0.06 + (Math.random() - 0.5) * 0.015;
+      setPulseScale(pulse);
+      frameId = requestAnimationFrame(updatePulse);
+    };
+    frameId = requestAnimationFrame(updatePulse);
+    return () => cancelAnimationFrame(frameId);
+  }, [isPlaying]);
 
   const [tasks, setTasks] = useState<LoadingTask[]>([
     { id: 1, label: 'Connecting to covalent_core_daemon.py...', minProgress: 0, status: 'loading' },
@@ -108,15 +167,15 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   };
 
   const handleNextTrack = () => {
-    const nextIndex = (currentTrackIndex + 1) % LOCAL_TRACKS.length;
+    const nextIndex = (currentTrackIndex + 1) % playlist.length;
     setCurrentTrackIndex(nextIndex);
-    setIsPlaying(false);
+    setIsPlaying(true);
   };
 
   const handlePrevTrack = () => {
-    const prevIndex = (currentTrackIndex - 1 + LOCAL_TRACKS.length) % LOCAL_TRACKS.length;
+    const prevIndex = (currentTrackIndex - 1 + playlist.length) % playlist.length;
     setCurrentTrackIndex(prevIndex);
-    setIsPlaying(false);
+    setIsPlaying(true);
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -282,7 +341,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
           {/* Audio reference element */}
           <audio 
             ref={audioRef} 
-            src={`/music/${LOCAL_TRACKS[currentTrackIndex].file}`} 
+            src={`/music/${playlist[currentTrackIndex].file}`} 
             onEnded={handleNextTrack}
             preload="auto"
           />
@@ -303,7 +362,10 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
 
           <div className="max-w-xl w-full flex flex-col items-center mt-6">
             {/* Spinning futuristic central element */}
-            <div className="relative w-36 h-36 flex items-center justify-center mb-6">
+            <motion.div 
+              style={{ scale: pulseScale }}
+              className="relative w-36 h-36 flex items-center justify-center mb-6"
+            >
               {/* Outer rotating ring */}
               <motion.div 
                 animate={{ rotate: 360 }}
@@ -360,7 +422,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
                   transition={{ duration: 0.1 }}
                 />
               </svg>
-            </div>
+            </motion.div>
 
             {/* Core Header */}
             <div className="text-center mb-5">
@@ -373,25 +435,49 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
             </div>
 
             {/* Dynamic Local MP3 Player */}
-            <div className="w-full bg-[#141215] border border-pink-500/20 rounded-lg p-3 space-y-2 mb-4 relative shadow-[0_0_15px_rgba(236,72,153,0.05)]">
+            <div className={`w-full bg-[#141215] border rounded-lg p-3 space-y-2 mb-4 relative shadow-lg ${
+              overseerModeActive ? 'border-pink-500/20 shadow-[0_0_15px_rgba(236,72,153,0.05)]' : 'border-cyan-500/20 shadow-[0_0_15px_rgba(0,240,255,0.05)]'
+            }`}>
               <div className="flex items-center justify-between">
-                <span className="text-[9px] text-pink-400 font-bold flex items-center gap-1 uppercase">
-                  <Music className="w-3 h-3 text-pink-500 animate-bounce" />
+                <span className={`text-[9px] font-bold flex items-center gap-1 uppercase ${overseerModeActive ? 'text-pink-400' : 'text-cyan-400'}`}>
+                  <Music className={`w-3 h-3 animate-bounce ${overseerModeActive ? 'text-pink-500' : 'text-cyan-400'}`} />
                   Covalent Soundtrack Stream
                 </span>
                 <span className="text-[8px] text-gray-500">
-                  {currentTrackIndex + 1} / {LOCAL_TRACKS.length}
+                  {currentTrackIndex + 1} / {playlist.length}
                 </span>
               </div>
 
               {/* Track Title */}
               <div className="bg-[#090708] px-3 py-1.5 rounded border border-gray-900 flex items-center justify-between">
                 <span className="text-[9.5px] font-black tracking-wide text-white truncate max-w-[280px]">
-                  {LOCAL_TRACKS[currentTrackIndex].name}
+                  {playlist[currentTrackIndex].name}
                 </span>
                 <span className={`text-[8px] px-1.5 py-0.5 rounded uppercase ${isPlaying ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 animate-pulse' : 'bg-gray-800/50 text-gray-500'}`}>
                   {isPlaying ? 'Streaming' : 'Paused'}
                 </span>
+              </div>
+
+              {/* Visualization Pulse View */}
+              <div className="h-10 bg-[#090708]/80 rounded border border-gray-900/65 flex items-end justify-center gap-[2.5px] px-3 py-1 overflow-hidden relative">
+                {/* Background ambient glow pulse */}
+                <div 
+                  className={`absolute inset-0 transition-opacity duration-1000 pointer-events-none opacity-[0.03] ${
+                    overseerModeActive ? 'bg-pink-500 animate-pulse' : 'bg-cyan-500 animate-pulse'
+                  }`}
+                />
+                
+                {barHeights.map((h, i) => (
+                  <div 
+                    key={`vis-bar-${i}`}
+                    style={{ height: `${h}px` }}
+                    className={`w-1.5 rounded-t-xs transition-all duration-75 ${
+                      overseerModeActive 
+                        ? 'bg-gradient-to-t from-pink-600 via-pink-400 to-amber-300 shadow-[0_0_4px_rgba(236,72,153,0.2)]' 
+                        : 'bg-gradient-to-t from-cyan-600 via-cyan-400 to-emerald-300 shadow-[0_0_4px_rgba(0,240,255,0.2)]'
+                    }`}
+                  />
+                ))}
               </div>
 
               {/* Player Controls */}
@@ -407,7 +493,11 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
 
                   <button 
                     onClick={handlePlayPause}
-                    className="p-1.5 bg-pink-500 text-black hover:bg-pink-400 rounded transition-all cursor-pointer shadow-[0_0_8px_rgba(236,72,153,0.3)] flex items-center justify-center"
+                    className={`p-1.5 text-black rounded transition-all cursor-pointer flex items-center justify-center ${
+                      overseerModeActive 
+                        ? 'bg-pink-500 hover:bg-pink-400 shadow-[0_0_8px_rgba(236,72,153,0.3)]' 
+                        : 'bg-cyan-500 hover:bg-cyan-400 shadow-[0_0_8px_rgba(0,240,255,0.3)]'
+                    }`}
                     style={{ width: '28px', height: '26px' }}
                     title={isPlaying ? 'Pause' : 'Play'}
                   >
@@ -444,8 +534,8 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
               </div>
 
               {/* Selector scrollbox */}
-              <div className="max-h-20 overflow-y-auto border border-gray-950 bg-[#090708] rounded p-1 text-[8px] space-y-0.5 scrollbar-thin scrollbar-thumb-pink-900">
-                {LOCAL_TRACKS.map((track, idx) => (
+              <div className={`max-h-20 overflow-y-auto border border-gray-950 bg-[#090708] rounded p-1 text-[8px] space-y-0.5 scrollbar-thin ${overseerModeActive ? 'scrollbar-thumb-pink-900' : 'scrollbar-thumb-cyan-900'}`}>
+                {playlist.map((track, idx) => (
                   <button
                     key={`local-track-${idx}`}
                     onClick={() => {
@@ -460,12 +550,14 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
                     }}
                     className={`w-full text-left p-1 rounded flex items-center justify-between transition-all ${
                       idx === currentTrackIndex 
-                        ? 'bg-pink-950/40 text-pink-300 border-l-2 border-pink-500 font-bold' 
+                        ? overseerModeActive
+                          ? 'bg-pink-950/40 text-pink-300 border-l-2 border-pink-500 font-bold'
+                          : 'bg-cyan-950/40 text-cyan-300 border-l-2 border-cyan-500 font-bold' 
                         : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
                     }`}
                   >
                     <span className="truncate">{track.name}</span>
-                    {idx === currentTrackIndex && <Check className="w-2.5 h-2.5 text-pink-400 shrink-0 ml-1" />}
+                    {idx === currentTrackIndex && <Check className={`w-2.5 h-2.5 shrink-0 ml-1 ${overseerModeActive ? 'text-pink-400' : 'text-cyan-400'}`} />}
                   </button>
                 ))}
               </div>

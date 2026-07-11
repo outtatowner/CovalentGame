@@ -135,11 +135,50 @@ export default function App() {
     }
   });
 
+  const [covalentMode, setCovalentMode] = useState<'sys_arch' | 'overseer' | 'user'>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_app_mode');
+      if (saved === 'sys_arch' || saved === 'overseer' || saved === 'user') {
+        return saved;
+      }
+      return 'overseer'; // default to overseer
+    } catch {
+      return 'overseer';
+    }
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem('covalent_overseer_mode', String(overseerModeActive));
     } catch {}
   }, [overseerModeActive]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_app_mode', covalentMode);
+    } catch {}
+    
+    // Automatically match the old boolean toggle mode with the new segmented mode
+    if (covalentMode === 'sys_arch') {
+      setOverseerModeActive(false);
+    } else {
+      setOverseerModeActive(true);
+    }
+  }, [covalentMode]);
+
+  useEffect(() => {
+    if (covalentMode === 'user') {
+      const allowed = ['lattice', 'mixer', 'tutor'];
+      if (!allowed.includes(adminTab)) {
+        setAdminTab('lattice');
+      }
+    } else if (covalentMode === 'overseer') {
+      const allowed = ['dashboard', 'lattice', 'projection', 'carbon', 'mixer', 'mpeg', 'rtfm', 'tutor'];
+      if (!allowed.includes(adminTab)) {
+        setAdminTab('lattice');
+      }
+    }
+  }, [covalentMode, adminTab]);
 
 
   useEffect(() => {
@@ -1311,29 +1350,54 @@ export default function App() {
               </button>
             </div>
 
-            {/* Core Logic Mode Toggle (Overseer / Tom Araya) */}
-            <button
-              onClick={() => {
-                const newState = !overseerModeActive;
-                setOverseerModeActive(newState);
-                addTerminalLog(newState 
-                  ? "💖 [IDLE MODE] OVERSEER'S HARMONIC REFLECTION MODE ACTIVE! *self->reflect(&this, for *us) initiated. Solfeggio 528Hz active." 
-                  : "🎸 [TOM_ARAYA] Tom Araya Thrash-Metal Logic activated. Chromatic Tritones and Blood-Curdling Screams active.", 
-                  newState ? "special" : "error"
-                );
-              }}
-              className={`px-2 py-1.5 text-[9px] font-mono font-extrabold rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 uppercase ${
-                overseerModeActive
-                  ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-500/30 hover:from-pink-500/30 hover:to-amber-500/30'
-                  : 'bg-red-500/20 text-red-500 border-red-500/30 hover:bg-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
-              }`}
-              title="Toggle Core Logic (Solfeggio vs. Thrash-Metal)"
-            >
-              <span className={overseerModeActive ? "text-pink-400 animate-pulse" : "text-red-500 animate-pulse"}>
-                {overseerModeActive ? "💖" : "🎸"}
-              </span>
-              <span>{overseerModeActive ? "IDLE MODE" : "Thrash Mode"}</span>
-            </button>
+            {/* 3-Way Covalent Mode Segmented Picker */}
+            <span className="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-widest ml-1 hidden xl:inline">LATTICE LEVEL:</span>
+            <div className={`border p-0.5 rounded-lg flex items-center shadow-inner transition-colors duration-500 ${
+              overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
+            }`}>
+              <button
+                onClick={() => {
+                  setCovalentMode('user');
+                  addTerminalLog("🧘 [USER MODE] Cozy, simplified unwinding. Curating to peak congruence.", "special");
+                }}
+                className={`px-2 py-1 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  covalentMode === 'user'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#141618] shadow-[0_0_10px_rgba(16,185,129,0.3)] font-extrabold'
+                    : 'text-[#9CA3AF] hover:text-white'
+                }`}
+                title="User mode: for the casual person looking to unwind"
+              >
+                🧘 USER
+              </button>
+              <button
+                onClick={() => {
+                  setCovalentMode('overseer');
+                  addTerminalLog("💖 [OVERSEER MODE] Structured high-level projection under Be <> guidance. Perfect for Melissa.", "special");
+                }}
+                className={`px-2 py-1 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  covalentMode === 'overseer'
+                    ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.3)] font-extrabold'
+                    : 'text-[#9CA3AF] hover:text-white'
+                }`}
+                title="Overseer mode: for the inquisitive & melissa"
+              >
+                💖 OVERSEER
+              </button>
+              <button
+                onClick={() => {
+                  setCovalentMode('sys_arch');
+                  addTerminalLog("🎸 [SYS_ARCH] Low-level architectural protocol activated. Tom Araya metal vibes. 100% RAW control.", "error");
+                }}
+                className={`px-2 py-1 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  covalentMode === 'sys_arch'
+                    ? 'bg-red-500 text-white shadow-[0_0_10px_rgba(239,68,68,0.3)] font-extrabold'
+                    : 'text-[#9CA3AF] hover:text-white'
+                }`}
+                title="System Architect: for the brave & tom"
+              >
+                🎸 SYS_ARCH
+              </button>
+            </div>
           </div>
 
           {/* Global Stats */}
@@ -1536,181 +1600,209 @@ export default function App() {
               </div>
               <p className="text-[8px] text-[#666] font-mono uppercase mt-1">v1.12.5 • Dual-Resonance</p>
             </div>
- 
+
             {/* Navigation Tabs */}
             <nav className="p-2 flex flex-row md:flex-col gap-1 md:space-y-1 overflow-x-auto md:overflow-y-auto scrollbar-none shrink-0 md:flex-1">
-              <button
-                onClick={() => setAdminTab('dashboard')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'dashboard' 
-                    ? overseerModeActive 
-                      ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
-                      : 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span>{i18n[currentLanguage].ui.subsystemsGrid}</span>
-              </button>
+              {covalentMode !== 'user' && (
+                <button
+                  onClick={() => setAdminTab('dashboard')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'dashboard' 
+                      ? overseerModeActive 
+                        ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
+                        : 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  <span>{i18n[currentLanguage].ui.subsystemsGrid}</span>
+                </button>
+              )}
  
               <button
                 onClick={() => setAdminTab('lattice')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'lattice' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                    ? covalentMode === 'user'
+                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-black'
+                      : overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
+                    : covalentMode === 'user'
+                      ? 'text-emerald-700 hover:bg-emerald-950/10 hover:text-emerald-300'
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>{i18n[currentLanguage].ui.latticeDisplay}</span>
+                <span>{covalentMode === 'user' ? '🧘 Zen Coloring Grid' : i18n[currentLanguage].ui.latticeDisplay}</span>
               </button>
  
-              <button
-                onClick={() => setAdminTab('projection')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'projection' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>{i18n[currentLanguage].ui.latticeProjection}</span>
-              </button>
+              {covalentMode !== 'user' && (
+                <button
+                  onClick={() => setAdminTab('projection')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'projection' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-[#00F0FF]/10 text-[#00F0FF] border border-[#00F0FF]/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>{i18n[currentLanguage].ui.latticeProjection}</span>
+                </button>
+              )}
  
-              <button
-                onClick={() => setAdminTab('carbon')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'carbon' 
-                    ? 'bg-[#E07A5F]/10 text-[#E07A5F] border border-[#E07A5F]/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <Heart className="w-3.5 h-3.5" />
-                <span>{i18n[currentLanguage].ui.carbonHuiEngine}</span>
-              </button>
+              {covalentMode !== 'user' && (
+                <button
+                  onClick={() => setAdminTab('carbon')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'carbon' 
+                      ? 'bg-[#E07A5F]/10 text-[#E07A5F] border border-[#E07A5F]/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Heart className="w-3.5 h-3.5" />
+                  <span>{i18n[currentLanguage].ui.carbonHuiEngine}</span>
+                </button>
+              )}
  
-              <button
-                onClick={() => setAdminTab('wasm')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'wasm' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-[#00FF41]/10 text-[#00FF41] border border-[#00FF41]/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <Zap className="w-3.5 h-3.5" />
-                <span>{i18n[currentLanguage].ui.wasmTestHarness}</span>
-              </button>
+              {covalentMode === 'sys_arch' && (
+                <button
+                  onClick={() => setAdminTab('wasm')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'wasm' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-[#00FF41]/10 text-[#00FF41] border border-[#00FF41]/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>{i18n[currentLanguage].ui.wasmTestHarness}</span>
+                </button>
+              )}
  
-              <button
-                onClick={() => setAdminTab('terminal')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'terminal' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <Terminal className="w-3.5 h-3.5" />
-                <span>{i18n[currentLanguage].ui.commandShellCli}</span>
-              </button>
+              {covalentMode === 'sys_arch' && (
+                <button
+                  onClick={() => setAdminTab('terminal')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'terminal' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Terminal className="w-3.5 h-3.5" />
+                  <span>{i18n[currentLanguage].ui.commandShellCli}</span>
+                </button>
+              )}
  
               <button
                 onClick={() => setAdminTab('mixer')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'mixer' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-[#FF6B6B]/10 text-[#FF6B6B] border border-[#FF6B6B]/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                    ? covalentMode === 'user'
+                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-black'
+                      : overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-[#FF6B6B]/10 text-[#FF6B6B] border border-[#FF6B6B]/30 font-black' 
+                    : covalentMode === 'user'
+                      ? 'text-emerald-700 hover:bg-emerald-950/10 hover:text-emerald-300'
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Mic className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                <span>{i18n[currentLanguage].ui.liveAudioMixer}</span>
-              </button>
-
-              <button
-                onClick={() => setAdminTab('mpeg')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'mpeg' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <Film className="w-3.5 h-3.5 text-purple-400" />
-                <span>{currentLanguage === 'pl' ? '🎥 Strumień Wideo MPEG' : '🎥 MPEG Video Stream'}</span>
+                <span>{covalentMode === 'user' ? '🎵 Serene Soundscapes' : i18n[currentLanguage].ui.liveAudioMixer}</span>
               </button>
  
-              <button
-                onClick={() => setAdminTab('rtfm')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'rtfm' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-                <span>{i18n[currentLanguage].ui.rtfmLabel}</span>
-              </button>
+              {covalentMode !== 'user' && (
+                <button
+                  onClick={() => setAdminTab('mpeg')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'mpeg' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-purple-500/10 text-purple-400 border border-purple-500/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Film className="w-3.5 h-3.5 text-purple-400" />
+                  <span>{currentLanguage === 'pl' ? '🎥 Strumień Wideo MPEG' : '🎥 MPEG Video Stream'}</span>
+                </button>
+              )}
  
-              <button
-                onClick={() => setAdminTab('benchmark')}
-                className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                  adminTab === 'benchmark' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-[#FFD700]/10 text-[#FFD700] border border-[#FFD700]/30 font-black' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>{i18n[currentLanguage].ui.benchmarkWorkloads}</span>
-              </button>
+              {covalentMode !== 'user' && (
+                <button
+                  onClick={() => setAdminTab('rtfm')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'rtfm' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>{i18n[currentLanguage].ui.rtfmLabel}</span>
+                </button>
+              )}
+ 
+              {covalentMode === 'sys_arch' && (
+                <button
+                  onClick={() => setAdminTab('benchmark')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'benchmark' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-[#FFD700]/10 text-[#FFD700] border border-[#FFD700]/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{i18n[currentLanguage].ui.benchmarkWorkloads}</span>
+                </button>
+              )}
  
               <button
                 onClick={() => setAdminTab('tutor')}
                 className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
                   adminTab === 'tutor' 
-                    ? overseerModeActive 
-                      ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
-                      : 'bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/40 font-black shadow-[0_0_8px_rgba(0,240,255,0.05)]' 
-                    : overseerModeActive
-                      ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
-                      : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                    ? covalentMode === 'user'
+                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-black'
+                      : overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/40 font-black shadow-[0_0_8px_rgba(0,240,255,0.05)]' 
+                    : covalentMode === 'user'
+                      ? 'text-emerald-700 hover:bg-emerald-950/10 hover:text-emerald-300'
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
                 }`}
               >
                 <Languages className="w-3.5 h-3.5 text-[#00F0FF]" />
-                <span>{i18n[currentLanguage].ui.covalentAcademy}</span>
+                <span>{covalentMode === 'user' ? '🧘 Unwinding Academy' : i18n[currentLanguage].ui.covalentAcademy}</span>
               </button>
             </nav>
  
@@ -1774,6 +1866,7 @@ export default function App() {
                     onToggleOverseerMode={setOverseerModeActive}
                     isScreenMode={isGameMode ? isScreenMode : false}
                     onMusicRecordingChange={setSyncedMusicRecording}
+                    covalentMode={covalentMode}
                   />
                 </div>
               </UIAnnotationWrapper>
