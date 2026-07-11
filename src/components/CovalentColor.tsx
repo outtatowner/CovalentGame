@@ -655,6 +655,51 @@ export default function CovalentColor({
     }
   });
 
+  const [discoPhotonGain, setDiscoPhotonGain] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_disco_photon_gain');
+      return saved ? parseFloat(saved) : 1.0;
+    } catch {
+      return 1.0;
+    }
+  });
+
+  const [discoSweepCadence, setDiscoSweepCadence] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_disco_sweep_cadence');
+      return saved ? parseFloat(saved) : 1.0;
+    } catch {
+      return 1.0;
+    }
+  });
+
+  const [discoBeamDensity, setDiscoBeamDensity] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_disco_beam_density');
+      return saved ? parseInt(saved, 10) : 4;
+    } catch {
+      return 4;
+    }
+  });
+
+  const [discoChromaticTheme, setDiscoChromaticTheme] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_disco_chromatic_theme');
+      return saved || 'chroma';
+    } catch {
+      return 'chroma';
+    }
+  });
+
+  const [discoLaserStyle, setDiscoLaserStyle] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_disco_laser_style');
+      return saved || 'classic';
+    } catch {
+      return 'classic';
+    }
+  });
+
   const [discoBeat, setDiscoBeat] = useState<number>(0);
   const [lastChimeColor, setLastChimeColor] = useState<string>('#A855F7');
   const [isBeatFlash, setIsBeatFlash] = useState<boolean>(false);
@@ -7831,11 +7876,36 @@ export default function CovalentColor({
           {/* DISCO Stage Lights Backdrop */}
           {isDiscoActive && (() => {
             const progressFactor = stats.pct / 100; // 0 to 1
-            const sweepDurationLeft = `${(5.0 - progressFactor * 3.8).toFixed(2)}s`;
-            const sweepDurationRight = `${(6.0 - progressFactor * 4.5).toFixed(2)}s`;
-            const sweepDurationCenter = `${(4.5 - progressFactor * 3.2).toFixed(2)}s`;
-            const sweepDurationCenterRight = `${(7.0 - progressFactor * 5.0).toFixed(2)}s`;
-            const bulbDuration = `${(1.5 - progressFactor * 1.1).toFixed(2)}s`;
+            const sweepDurationLeft = `${((5.0 - progressFactor * 3.8) / discoSweepCadence).toFixed(2)}s`;
+            const sweepDurationRight = `${((6.0 - progressFactor * 4.5) / discoSweepCadence).toFixed(2)}s`;
+            const sweepDurationCenter = `${((4.5 - progressFactor * 3.2) / discoSweepCadence).toFixed(2)}s`;
+            const sweepDurationCenterRight = `${((7.0 - progressFactor * 5.0) / discoSweepCadence).toFixed(2)}s`;
+            const sweepDurationTopCenter = `${((5.5 - progressFactor * 4.0) / discoSweepCadence).toFixed(2)}s`;
+            const sweepDurationTopRight = `${((6.5 - progressFactor * 4.8) / discoSweepCadence).toFixed(2)}s`;
+            const bulbDuration = `${((1.5 - progressFactor * 1.1) / discoSweepCadence).toFixed(2)}s`;
+
+            const getChimeColor = (defaultColor: string, theme: string, iIndex?: number): string => {
+              if (theme === 'cyan') return '#00F0FF';
+              if (theme === 'crimson') return '#FF0055';
+              if (theme === 'emerald') return '#10B981';
+              if (theme === 'aurora') {
+                const auroraColors = ['#F59E0B', '#A78BFA', '#10B981', '#EC4899', '#3B82F6'];
+                const idx = (iIndex !== undefined ? iIndex : discoBeat) % auroraColors.length;
+                return auroraColors[idx];
+              }
+              return defaultColor;
+            };
+
+            const getSpotlightStyle = (animationName: string, duration: string, defaultColor: string) => {
+              const themedColor = getChimeColor(defaultColor, discoChromaticTheme);
+              return {
+                background: `linear-gradient(to bottom, ${themedColor}38, ${themedColor}08, transparent)`,
+                animation: `${animationName} ${duration} ease-in-out infinite alternate`,
+                opacity: 0.85 * discoPhotonGain,
+              };
+            };
+
+            const activeColor = getChimeColor(lastChimeColor, discoChromaticTheme);
 
             return (
               <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
@@ -7843,7 +7913,8 @@ export default function CovalentColor({
                 <div 
                   className="absolute inset-0 bg-gradient-to-tr from-purple-950/20 via-black/30 to-blue-950/20 mix-blend-screen transition-all duration-300"
                   style={{
-                    backgroundColor: isBeatFlash ? `${lastChimeColor}1a` : 'transparent',
+                    backgroundColor: isBeatFlash ? `${activeColor}1a` : 'transparent',
+                    opacity: discoPhotonGain,
                   }}
                 />
 
@@ -7851,38 +7922,50 @@ export default function CovalentColor({
                 <div 
                   className="absolute inset-0 pointer-events-none transition-opacity duration-300 ease-out z-0 mix-blend-screen blur-3xl opacity-30"
                   style={{
-                    background: `radial-gradient(circle at center, ${lastChimeColor}88 0%, transparent 70%)`,
-                    opacity: isBeatFlash ? 0.45 : 0.12,
+                    background: `radial-gradient(circle at center, ${activeColor}88 0%, transparent 70%)`,
+                    opacity: isBeatFlash ? 0.45 * discoPhotonGain : 0.12 * discoPhotonGain,
                     transform: `scale(${isBeatFlash ? 1.25 : 1.0})`,
                   }}
                 />
                 
                 {/* Dynamic Rotating Spotlight Cones - speed modulated by the solve coherence */}
-                <div className="absolute top-0 left-0 w-[45%] h-[120%] origin-top-left bg-gradient-to-br from-cyan-500/15 via-cyan-500/5 to-transparent blur-xl"
-                     style={{
-                       animation: `disco-sweep-left ${sweepDurationLeft} ease-in-out infinite alternate`,
-                     }}
-                />
-                <div className="absolute top-0 right-0 w-[45%] h-[120%] origin-top-right bg-gradient-to-bl from-pink-500/15 via-pink-500/5 to-transparent blur-xl"
-                     style={{
-                       animation: `disco-sweep-right ${sweepDurationRight} ease-in-out infinite alternate`,
-                     }}
-                />
-                <div className="absolute bottom-0 left-1/4 w-[40%] h-[100%] origin-bottom bg-gradient-to-t from-emerald-500/15 via-emerald-500/5 to-transparent blur-xl"
-                     style={{
-                       animation: `disco-sweep-center ${sweepDurationCenter} ease-in-out infinite alternate-reverse`,
-                     }}
-                />
-                <div className="absolute bottom-0 right-1/4 w-[40%] h-[100%] origin-bottom bg-gradient-to-t from-violet-500/15 via-violet-500/5 to-transparent blur-xl"
-                     style={{
-                       animation: `disco-sweep-center-right ${sweepDurationCenterRight} ease-in-out infinite alternate`,
-                     }}
-                />
+                {discoBeamDensity >= 2 && (
+                  <>
+                    <div className="absolute top-0 left-0 w-[45%] h-[120%] origin-top-left blur-xl transition-all duration-300"
+                         style={getSpotlightStyle('disco-sweep-left', sweepDurationLeft, '#06B6D4')}
+                    />
+                    <div className="absolute top-0 right-0 w-[45%] h-[120%] origin-top-right blur-xl transition-all duration-300"
+                         style={getSpotlightStyle('disco-sweep-right', sweepDurationRight, '#EC4899')}
+                    />
+                  </>
+                )}
+
+                {discoBeamDensity >= 4 && (
+                  <>
+                    <div className="absolute bottom-0 left-1/4 w-[40%] h-[100%] origin-bottom blur-xl transition-all duration-300"
+                         style={getSpotlightStyle('disco-sweep-center', sweepDurationCenter, '#10B981')}
+                    />
+                    <div className="absolute bottom-0 right-1/4 w-[40%] h-[100%] origin-bottom blur-xl transition-all duration-300"
+                         style={getSpotlightStyle('disco-sweep-center-right', sweepDurationCenterRight, '#A855F7')}
+                    />
+                  </>
+                )}
+
+                {discoBeamDensity >= 6 && (
+                  <>
+                    <div className="absolute top-0 left-1/3 w-[35%] h-[120%] origin-top blur-xl transition-all duration-300"
+                         style={getSpotlightStyle('disco-sweep-center', sweepDurationTopCenter, '#F59E0B')}
+                    />
+                    <div className="absolute top-0 right-1/3 w-[35%] h-[120%] origin-top blur-xl transition-all duration-300"
+                         style={getSpotlightStyle('disco-sweep-center-right', sweepDurationTopRight, '#3B82F6')}
+                    />
+                  </>
+                )}
 
                 {/* Grid of Pulsing Stage "Bulbs" / LED Matrix */}
                 <div className="absolute inset-0 grid grid-cols-6 grid-rows-6 p-4 gap-12 opacity-50">
                   {Array.from({ length: 36 }).map((_, i) => {
-                    const colors = [
+                    const defaultColors = [
                       'rgba(6, 182, 212, 0.45)',  // cyan
                       'rgba(236, 72, 153, 0.45)', // pink
                       'rgba(168, 85, 247, 0.45)', // purple
@@ -7891,9 +7974,10 @@ export default function CovalentColor({
                       'rgba(59, 130, 246, 0.45)'  // blue
                     ];
                     const delay = (i * 0.08).toFixed(2);
-                    const color = colors[i % colors.length];
+                    const bulbDefaultColor = defaultColors[i % defaultColors.length];
+                    const themedBulbColor = getChimeColor(bulbDefaultColor, discoChromaticTheme, i);
                     
-                    // Reactive bulbs: on note trigger, certain bulbs flash in sync with the note's color
+                    // Reactive bulbs: on note trigger, certain bulbs flash in sync with the active theme color
                     const isBulbActive = isBeatFlash && (i % 3 === discoBeat % 3);
 
                     return (
@@ -7901,11 +7985,11 @@ export default function CovalentColor({
                         key={i} 
                         className="w-1.5 h-1.5 rounded-full mx-auto my-auto blur-[1.2px] transition-all duration-300"
                         style={{
-                          backgroundColor: isBulbActive ? lastChimeColor : color,
+                          backgroundColor: isBulbActive ? activeColor : themedBulbColor,
                           boxShadow: isBulbActive 
-                            ? `0 0 16px ${lastChimeColor}, 0 0 32px ${lastChimeColor}` 
-                            : `0 0 8px ${color}, 0 0 16px ${color}`,
-                          transform: isBulbActive ? 'scale(1.75)' : 'scale(1.0)',
+                            ? `0 0 16px ${activeColor}, 0 0 32px ${activeColor}` 
+                            : `0 0 8px ${themedBulbColor}, 0 0 16px ${themedBulbColor}`,
+                          transform: isBulbActive ? `scale(${1.75 * discoPhotonGain})` : `scale(${1.0 * discoPhotonGain})`,
                           animation: `disco-bulb ${bulbDuration} ease-in-out infinite alternate`,
                           animationDelay: `${delay}s`
                         }}
@@ -7914,23 +7998,70 @@ export default function CovalentColor({
                   })}
                 </div>
 
-                {/* Laser beam effects - reactive to note triggers and solve coherence */}
-                <div 
-                  className="absolute top-1/2 left-0 w-full h-[1.5px] transition-all duration-300 transform origin-center -rotate-12 mix-blend-screen"
-                  style={{
-                    background: `linear-gradient(to right, transparent, ${lastChimeColor}, transparent)`,
-                    opacity: isBeatFlash ? 0.8 : 0.25,
-                    transform: `scaleY(${isBeatFlash ? 3.0 : 1.0}) rotate(${-12 + (discoBeat * 4) % 12}deg)`,
-                  }}
-                />
-                <div 
-                  className="absolute top-1/3 left-0 w-full h-[1.5px] transition-all duration-300 transform origin-center rotate-6 mix-blend-screen"
-                  style={{
-                    background: `linear-gradient(to right, transparent, ${lastChimeColor}, transparent)`,
-                    opacity: isBeatFlash ? 0.8 : 0.25,
-                    transform: `scaleY(${isBeatFlash ? 3.0 : 1.0}) rotate(${6 - (discoBeat * 4) % 12}deg)`,
-                  }}
-                />
+                {/* Laser beam patterns - reactive to note triggers and custom layout choices */}
+                {discoLaserStyle === 'classic' && (
+                  <>
+                    <div 
+                      className="absolute top-1/2 left-0 w-full h-[1.5px] transition-all duration-300 transform origin-center -rotate-12 mix-blend-screen"
+                      style={{
+                        background: `linear-gradient(to right, transparent, ${activeColor}, transparent)`,
+                        opacity: isBeatFlash ? 0.8 * discoPhotonGain : 0.25 * discoPhotonGain,
+                        transform: `scaleY(${isBeatFlash ? 3.0 : 1.0}) rotate(${-12 + (discoBeat * 4) % 12}deg)`,
+                      }}
+                    />
+                    <div 
+                      className="absolute top-1/3 left-0 w-full h-[1.5px] transition-all duration-300 transform origin-center rotate-6 mix-blend-screen"
+                      style={{
+                        background: `linear-gradient(to right, transparent, ${activeColor}, transparent)`,
+                        opacity: isBeatFlash ? 0.8 * discoPhotonGain : 0.25 * discoPhotonGain,
+                        transform: `scaleY(${isBeatFlash ? 3.0 : 1.0}) rotate(${6 - (discoBeat * 4) % 12}deg)`,
+                      }}
+                    />
+                  </>
+                )}
+
+                {discoLaserStyle === 'sine' && (
+                  <div className="absolute top-1/2 left-0 w-full h-[60px] -translate-y-1/2 overflow-visible pointer-events-none mix-blend-screen opacity-70">
+                    <svg className="w-full h-full" viewBox="0 0 1000 60" preserveAspectRatio="none">
+                      <path 
+                        d={`M 0 30 Q 125 ${30 + Math.sin(discoBeat * 0.5) * 20}, 250 30 T 500 30 T 750 30 T 1000 30`} 
+                        fill="none" 
+                        stroke={activeColor} 
+                        strokeWidth="2" 
+                        className="transition-all duration-300"
+                        style={{ filter: `drop-shadow(0 0 8px ${activeColor})`, opacity: discoPhotonGain }}
+                      />
+                      <path 
+                        d={`M 0 30 Q 125 ${30 - Math.sin(discoBeat * 0.5 + 1) * 15}, 250 30 T 500 30 T 750 30 T 1000 30`} 
+                        fill="none" 
+                        stroke={activeColor} 
+                        strokeWidth="1" 
+                        className="opacity-50 transition-all duration-300"
+                        style={{ filter: `drop-shadow(0 0 4px ${activeColor})`, opacity: 0.5 * discoPhotonGain }}
+                      />
+                    </svg>
+                  </div>
+                )}
+
+                {discoLaserStyle === 'starfield' && (
+                  <div className="absolute inset-0 pointer-events-none mix-blend-screen opacity-60">
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <div 
+                        key={idx}
+                        className="absolute h-[1px] bg-gradient-to-r from-transparent via-purple-500 to-transparent transition-all duration-300"
+                        style={{
+                          top: `${20 + idx * 12}%`,
+                          left: `${-10 + (discoBeat % 4) * 5}%`,
+                          width: '120%',
+                          transform: `rotate(${15 + (discoBeat % 2) * 2}deg)`,
+                          background: `linear-gradient(to right, transparent, ${activeColor}, transparent)`,
+                          filter: `drop-shadow(0 0 3px ${activeColor})`,
+                          opacity: discoPhotonGain,
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })()}
@@ -8111,6 +8242,12 @@ export default function CovalentColor({
                       stroke={strokeColor}
                       strokeWidth={strokeWidth}
                       filter={segmentFilter}
+                      style={isDiscoActive ? {
+                        fill: isColored ? undefined : `rgba(var(--disco-color-rgb), calc(var(--disco-energy) * 0.20 + 0.05))`,
+                        stroke: isMatchingSelectedColor ? `var(--disco-color)` : undefined,
+                        strokeWidth: isMatchingSelectedColor ? `calc(${strokeWidth}px * (1.0 + var(--disco-energy) * 1.5))` : undefined,
+                        filter: isMatchingSelectedColor ? `drop-shadow(0 0 var(--disco-glow) var(--disco-color))` : undefined,
+                      } : undefined}
                       className="cursor-pointer transition-[fill,stroke,filter,brightness] duration-300 hover:brightness-125 hover:stroke-white active:brightness-95"
                       onPointerDown={(e) => {
                         e.preventDefault();
@@ -8885,6 +9022,162 @@ export default function CovalentColor({
               <Sparkles className={`w-3.5 h-3.5 ${isDiscoActive ? 'text-purple-300 animate-spin [animation-duration:8s]' : ''}`} />
             </button>
           </div>
+
+          {isDiscoActive && (
+            <div className="border border-purple-500/25 bg-purple-950/10 rounded p-2.5 space-y-2 mt-1 mb-2 shadow-[inset_0_0_8px_rgba(168,85,247,0.05)] text-left">
+              <div className="flex items-center gap-1.5 border-b border-purple-500/10 pb-1 mb-1">
+                <Sliders className="w-3 h-3 text-purple-400 animate-pulse" />
+                <span className="text-[8px] font-black text-purple-300 uppercase tracking-widest font-mono">STAGE LIGHTS CONFIG</span>
+              </div>
+
+              {/* 1. Photon Gain slider */}
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[7.5px] font-mono text-[#AAA]">
+                  <span>PHOTON INTENSITY (BEAM GAIN)</span>
+                  <span className="text-purple-400 font-bold">{(discoPhotonGain * 100).toFixed(0)}%</span>
+                </div>
+                <input 
+                  type="range"
+                  min="0.5"
+                  max="2.5"
+                  step="0.1"
+                  value={discoPhotonGain}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setDiscoPhotonGain(val);
+                    localStorage.setItem('covalent_disco_photon_gain', String(val));
+                    onAddLog(`[SYS_ARCH] Photon intensity modulated to ${(val * 100).toFixed(0)}% (Beam gain overdrive).`, "info");
+                  }}
+                  className="w-full accent-purple-500 h-1 bg-neutral-800 rounded-lg cursor-pointer"
+                />
+              </div>
+
+              {/* 2. Sweep Cadence slider */}
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[7.5px] font-mono text-[#AAA]">
+                  <span>SWEEP SPEED (CADENCE)</span>
+                  <span className="text-purple-400 font-bold">{discoSweepCadence.toFixed(1)}x</span>
+                </div>
+                <input 
+                  type="range"
+                  min="0.2"
+                  max="3.0"
+                  step="0.1"
+                  value={discoSweepCadence}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setDiscoSweepCadence(val);
+                    localStorage.setItem('covalent_disco_sweep_cadence', String(val));
+                    onAddLog(`[SYS_ARCH] Spotlight sweep speed adjusted to ${val.toFixed(1)}x cadence.`, "info");
+                  }}
+                  className="w-full accent-purple-500 h-1 bg-neutral-800 rounded-lg cursor-pointer"
+                />
+              </div>
+
+              {/* 3. Chromatic Theme dropdown */}
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[7.5px] font-mono text-[#AAA]">
+                  <span>CHROMATIC MANIFOLD</span>
+                </div>
+                <select
+                  value={discoChromaticTheme}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDiscoChromaticTheme(val);
+                    localStorage.setItem('covalent_disco_chromatic_theme', val);
+                    const themeNames: Record<string, string> = {
+                      chroma: 'Chroma Reaction (Sync to Notes)',
+                      cyan: 'Silicon Cyan (Teal Matrix)',
+                      crimson: 'Volcanic Crimson (Overdrive)',
+                      emerald: 'Silicon Emerald (Binary Grid)',
+                      aurora: 'Aurora Shift (Harmonic Chimes)'
+                    };
+                    onAddLog(`[SYS_ARCH] Chromatic theme loaded: ${themeNames[val]}.`, "success");
+                  }}
+                  className="w-full bg-[#1A181C] border border-purple-500/20 text-purple-200 text-[8px] rounded px-1 py-0.5 font-mono focus:outline-none focus:border-purple-500"
+                >
+                  <option value="chroma">🎛️ Chroma Reaction (Music Sync)</option>
+                  <option value="cyan">💎 Silicon Cyan (Teal Matrix)</option>
+                  <option value="crimson">🔥 Volcanic Crimson (Overdrive)</option>
+                  <option value="emerald">💚 Silicon Emerald (Binary Grid)</option>
+                  <option value="aurora">🌈 Aurora Shift (Harmonic Chimes)</option>
+                </select>
+              </div>
+
+              {/* 4. Beam Density & Lasers grid */}
+              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                <div className="space-y-1 text-left">
+                  <span className="text-[7px] font-mono text-[#888] block">BEAM DENSITY</span>
+                  <select
+                    value={discoBeamDensity}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      setDiscoBeamDensity(val);
+                      localStorage.setItem('covalent_disco_beam_density', String(val));
+                      onAddLog(`[SYS_ARCH] Beam density calibrated to ${val} spotlights.`, "info");
+                    }}
+                    className="w-full bg-[#1A181C] border border-purple-500/20 text-purple-300 text-[7.5px] rounded px-1 py-0.5 font-mono focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="2">2 Beams (Duo)</option>
+                    <option value="4">4 Beams (Quad)</option>
+                    <option value="6">6 Beams (Hex)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1 text-left">
+                  <span className="text-[7px] font-mono text-[#888] block">LASER PATTERN</span>
+                  <select
+                    value={discoLaserStyle}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDiscoLaserStyle(val);
+                      localStorage.setItem('covalent_disco_laser_style', val);
+                      onAddLog(`[SYS_ARCH] Laser pattern synced: ${val.toUpperCase()} style.`, "info");
+                    }}
+                    className="w-full bg-[#1A181C] border border-purple-500/20 text-purple-300 text-[7.5px] rounded px-1 py-0.5 font-mono focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="classic">Dual Scanning</option>
+                    <option value="sine">Resonating Wave</option>
+                    <option value="starfield">Vector Array</option>
+                    <option value="off">Deactivated</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Fun Be <> Auto-drive interactive prompt trigger */}
+              <div className="pt-1.5 border-t border-purple-500/10 flex justify-between items-center text-[6.5px] font-mono text-[#888]">
+                <span>MODULATION LINK: COVALENT_CORTEX</span>
+                <button 
+                  onClick={() => {
+                    const randomThemes = ['chroma', 'cyan', 'crimson', 'emerald', 'aurora'];
+                    const randomLasers = ['classic', 'sine', 'starfield', 'off'];
+                    const nextTheme = randomThemes[Math.floor(Math.random() * randomThemes.length)];
+                    const nextLaser = randomLasers[Math.floor(Math.random() * randomLasers.length)];
+                    const nextGain = parseFloat((Math.random() * 1.5 + 0.8).toFixed(1));
+                    const nextCadence = parseFloat((Math.random() * 1.8 + 0.5).toFixed(1));
+                    const nextDensity = [2, 4, 6][Math.floor(Math.random() * 3)];
+                    
+                    setDiscoChromaticTheme(nextTheme);
+                    setDiscoLaserStyle(nextLaser);
+                    setDiscoPhotonGain(nextGain);
+                    setDiscoSweepCadence(nextCadence);
+                    setDiscoBeamDensity(nextDensity);
+                    
+                    localStorage.setItem('covalent_disco_chromatic_theme', nextTheme);
+                    localStorage.setItem('covalent_disco_laser_style', nextLaser);
+                    localStorage.setItem('covalent_disco_photon_gain', String(nextGain));
+                    localStorage.setItem('covalent_disco_sweep_cadence', String(nextCadence));
+                    localStorage.setItem('covalent_disco_beam_density', String(nextDensity));
+
+                    onAddLog(`🔮 [BE <> COVALENT] "I have tuned the stage to a high-coherence frequency!" Set ${nextTheme.toUpperCase()} theme, ${nextLaser.toUpperCase()} lasers, ${nextGain}x gain, ${nextCadence}x sweep cadence, and ${nextDensity} beams.`, "special");
+                  }}
+                  className="bg-purple-500/15 text-purple-300 border border-purple-500/30 rounded px-1 py-0.5 hover:bg-purple-500/25 active:scale-95 transition-all cursor-pointer"
+                >
+                  🎲 LET BE &lt;&gt; AUTOTUNE
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center justify-between">
             <span className="text-[8.5px] text-[#888]">DUAL SIGNAL MUXING</span>
