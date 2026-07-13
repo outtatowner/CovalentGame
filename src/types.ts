@@ -46,7 +46,7 @@ export interface SystemTelemetry {
 
 export interface TerminalLine {
   text: string;
-  type: 'input' | 'output' | 'error' | 'success' | 'system' | 'header';
+  type: 'input' | 'output' | 'error' | 'success' | 'system' | 'header' | 'peer_message';
   timestamp: string;
 }
 

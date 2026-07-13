@@ -173,6 +173,7 @@ export default function CompendiumRtfm({ activeConceptId, onSelectConcept }: Com
     });
   }, [language]);
 
+  const [activeTab, setActiveTab] = useState<'concepts' | 'player'>('concepts');
   const [activeConcept, setActiveConcept] = useState<HelpConcept | null>(null);
 
   // Auto-select first concept once COMPENDIUM_DATA is fully constructed
@@ -250,171 +251,210 @@ export default function CompendiumRtfm({ activeConceptId, onSelectConcept }: Com
         </div>
       </div>
 
-      {/* Subheader Search and Filter */}
-      <div className="p-3 border-b border-[#2A2D30] bg-[#101214]/80 backdrop-blur-sm flex flex-col md:flex-row md:items-center gap-3 relative z-10 shrink-0">
-        <div className="relative flex-grow">
-          <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-[#555]" />
-          <input
-            type="text"
-            placeholder={covMode ? "SEARCH_TOPOLOGICAL_REGISTRY..." : "Search concepts, UI elements, questions..."}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-[#08090A] border border-[#2A2D30] rounded-md pl-8 pr-3 py-1.5 text-[11px] font-mono focus:outline-none focus:border-purple-500 text-white"
-          />
-        </div>
-        
-        {/* Category filters */}
-        <div className="flex flex-wrap gap-1.5 items-center">
-          <span className="text-[8px] text-[#666] uppercase mr-1">Filter:</span>
-          <button
-            onClick={() => setSelectedCategory(null)}
-            className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase transition-all cursor-pointer ${
-              selectedCategory === null 
-                ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' 
-                : 'bg-[#141618] border border-[#2A2D30] text-[#666] hover:text-white'
-            }`}
-          >
-            ALL
-          </button>
-          {['Lattice', 'Validator', 'Cantilever', 'Database', 'Audio', 'Core'].map(cat => (
+      {/* Tabs */}
+      <div className="flex border-b border-[#2A2D30] bg-[#141618]/90 shrink-0">
+        <button
+          onClick={() => setActiveTab('concepts')}
+          className={`px-4 py-2 text-[10px] font-bold uppercase ${activeTab === 'concepts' ? 'text-purple-400 border-b-2 border-purple-500' : 'text-[#666]'}`}
+        >
+          System Concepts
+        </button>
+        <button
+          onClick={() => setActiveTab('player')}
+          className={`px-4 py-2 text-[10px] font-bold uppercase ${activeTab === 'player' ? 'text-purple-400 border-b-2 border-purple-500' : 'text-[#666]'}`}
+        >
+          Player How-To
+        </button>
+      </div>
+
+      {activeTab === 'concepts' ? (
+        <>
+        {/* Subheader Search and Filter */}
+        <div className="p-3 border-b border-[#2A2D30] bg-[#101214]/80 backdrop-blur-sm flex flex-col md:flex-row md:items-center gap-3 relative z-10 shrink-0">
+          <div className="relative flex-grow">
+            <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-[#555]" />
+            <input
+              type="text"
+              placeholder={covMode ? "SEARCH_TOPOLOGICAL_REGISTRY..." : "Search concepts, UI elements, questions..."}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-[#08090A] border border-[#2A2D30] rounded-md pl-8 pr-3 py-1.5 text-[11px] font-mono focus:outline-none focus:border-purple-500 text-white"
+            />
+          </div>
+          
+          {/* Category filters */}
+          <div className="flex flex-wrap gap-1.5 items-center">
+            <span className="text-[8px] text-[#666] uppercase mr-1">Filter:</span>
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
+              onClick={() => setSelectedCategory(null)}
               className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase transition-all cursor-pointer ${
-                selectedCategory === cat 
+                selectedCategory === null 
                   ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' 
                   : 'bg-[#141618] border border-[#2A2D30] text-[#666] hover:text-white'
               }`}
             >
-              {cat}
+              ALL
             </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Main Grid: Left Side Navigation, Right Side Detail Screen */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative z-10">
-        
-        {/* Navigation panel */}
-        <div className="w-full lg:w-[40%] border-r border-[#2A2D30] flex flex-col bg-[#0A0B0C]/90 overflow-y-auto">
-          <div className="p-2 border-b border-[#2A2D30] text-[8px] text-[#666] uppercase tracking-wider bg-[#101214]/50">
-            {covMode ? "DECODED_CONGR_QUERIES" : "Available System Concepts"} ({filteredConcepts.length})
+            {['Lattice', 'Validator', 'Cantilever', 'Database', 'Audio', 'Core'].map(cat => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase transition-all cursor-pointer ${
+                  selectedCategory === cat 
+                    ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' 
+                    : 'bg-[#141618] border border-[#2A2D30] text-[#666] hover:text-white'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
-          <div className="divide-y divide-[#1D2022]">
-            {filteredConcepts.length === 0 ? (
-              <div className="p-6 text-center text-[#555] text-[10px] flex flex-col items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-purple-500/50" />
-                <span>NO CONGR_QUERIES MATCHING TARGET</span>
+        </div>
+
+        {/* Main Grid: Left Side Navigation, Right Side Detail Screen */}
+        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative z-10">
+          
+          {/* Navigation panel */}
+          <div className="w-full lg:w-[40%] border-r border-[#2A2D30] flex flex-col bg-[#0A0B0C]/90 overflow-y-auto">
+            <div className="p-2 border-b border-[#2A2D30] text-[8px] text-[#666] uppercase tracking-wider bg-[#101214]/50">
+              {covMode ? "DECODED_CONGR_QUERIES" : "Available System Concepts"} ({filteredConcepts.length})
+            </div>
+            <div className="divide-y divide-[#1D2022]">
+              {filteredConcepts.length === 0 ? (
+                <div className="p-6 text-center text-[#555] text-[10px] flex flex-col items-center gap-2">
+                  <AlertCircle className="w-5 h-5 text-purple-500/50" />
+                  <span>NO CONGR_QUERIES MATCHING TARGET</span>
+                </div>
+              ) : (
+                filteredConcepts.map((concept) => (
+                  <button
+                    key={concept.id}
+                    onClick={() => handleSelectConcept(concept)}
+                    className={`w-full text-left p-3 flex items-start gap-2.5 transition-all cursor-pointer text-[11px] ${
+                      activeConcept?.id === concept.id 
+                        ? 'bg-purple-500/5 border-l-2 border-purple-500 text-white' 
+                        : 'hover:bg-[#141618]/50 text-[#888] hover:text-[#CCC]'
+                    }`}
+                  >
+                    <HelpCircle className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${activeConcept?.id === concept.id ? 'text-purple-400' : 'text-[#555]'}`} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-center mb-0.5 text-[8px] font-bold">
+                        <span className="text-purple-500 uppercase">{concept.category}</span>
+                        <span className="text-[#555]">{concept.covalentTerm}</span>
+                      </div>
+                      <div className="font-semibold leading-snug truncate">{concept.question}</div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Decoder Detailed Panel */}
+          <div className="flex-1 bg-[#0E1012]/95 overflow-y-auto p-4 space-y-4">
+            {activeConcept ? (
+              <div className="space-y-4 animate-fade-in">
+                {/* Question Header */}
+                <div className="border-b border-[#2A2D30] pb-3 space-y-1">
+                  <div className="flex items-center gap-2 text-[9px] font-mono">
+                    <span className="bg-purple-500/25 text-purple-400 border border-purple-500/35 px-1.5 py-0.5 rounded">
+                      {activeConcept.category.toUpperCase()}
+                    </span>
+                    <span className="text-[#666]">COVALENT_SIGNATURE:</span>
+                    <span className="text-[#999] font-bold">{activeConcept.covalentTerm}</span>
+                  </div>
+                  <h3 className="text-base font-bold text-white tracking-tight leading-snug">
+                    {activeConcept.question}
+                  </h3>
+                </div>
+
+                {/* Component specifications */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="bg-[#141618] border border-[#2A2D30] rounded p-3 space-y-1">
+                    <div className="text-[7.5px] text-[#666] font-bold uppercase">RELEVANT UI MODULE</div>
+                    <div className="text-[11px] text-[#00F0FF] font-bold font-mono">
+                      ✦ {activeConcept.elementName}
+                    </div>
+                  </div>
+                  <div className="bg-[#141618] border border-[#2A2D30] rounded p-3 space-y-1">
+                    <div className="text-[7.5px] text-[#666] font-bold uppercase">ACTION STIMULUS</div>
+                    <div className="text-[11px] text-amber-400 font-bold font-mono">
+                      ⚡ {activeConcept.actionRequired}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Explanations (Dual English & Covalent Mode Dialects) */}
+                <div className="border border-[#2A2D30] rounded overflow-hidden">
+                  <div className="bg-[#141618] px-3 py-1.5 border-b border-[#2A2D30] flex justify-between items-center text-[8px] text-[#666] uppercase tracking-wider font-bold">
+                    <span>Explanation Dialects</span>
+                    <span className="text-purple-400">{covMode ? "COVALENT_MODE = 1" : "CARBON_MODE = 1"}</span>
+                  </div>
+                  <div className="p-3 bg-[#090A0B] space-y-3.5">
+                    <div className="space-y-1">
+                      <span className="text-[8px] text-[#666] uppercase font-bold tracking-wider block">Standard English (Carbon)</span>
+                      <p className="text-[11px] text-[#A0A5AB] leading-relaxed">
+                        {activeConcept.englishExplanation}
+                      </p>
+                    </div>
+                    <div className="border-t border-[#1D2022] pt-3.5 space-y-1">
+                      <span className="text-[8px] text-purple-500 uppercase font-bold tracking-wider block">Covalent (Silicon) Dialect</span>
+                      <p className="text-[11px] text-purple-300 leading-relaxed italic font-mono">
+                        {activeConcept.covalentExplanation}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Interactive Locator Console */}
+                <div className="bg-purple-950/10 border border-purple-500/20 rounded p-4 flex flex-col md:flex-row items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <Target className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
+                    <div className="text-left font-mono">
+                      <div className="text-[10px] font-bold text-white">INTEGRATED COMPONENT FINDER</div>
+                      <p className="text-[9px] text-[#888] leading-tight">
+                        Click locate to automatically scroll to the targeted element and flash its active boundaries.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleLocateComponent(activeConcept.uiTargetId)}
+                    className="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white font-bold text-[10px] rounded uppercase flex items-center space-x-1.5 transition-all cursor-pointer shadow-md shadow-purple-950/40 border border-purple-400"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>LOCATE ELEMENT</span>
+                  </button>
+                </div>
               </div>
             ) : (
-              filteredConcepts.map((concept) => (
-                <button
-                  key={concept.id}
-                  onClick={() => handleSelectConcept(concept)}
-                  className={`w-full text-left p-3 flex items-start gap-2.5 transition-all cursor-pointer text-[11px] ${
-                    activeConcept?.id === concept.id 
-                      ? 'bg-purple-500/5 border-l-2 border-purple-500 text-white' 
-                      : 'hover:bg-[#141618]/50 text-[#888] hover:text-[#CCC]'
-                  }`}
-                >
-                  <HelpCircle className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${activeConcept?.id === concept.id ? 'text-purple-400' : 'text-[#555]'}`} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center mb-0.5 text-[8px] font-bold">
-                      <span className="text-purple-500 uppercase">{concept.category}</span>
-                      <span className="text-[#555]">{concept.covalentTerm}</span>
-                    </div>
-                    <div className="font-semibold leading-snug truncate">{concept.question}</div>
-                  </div>
-                </button>
-              ))
+              <div className="h-full flex flex-col items-center justify-center text-center text-[#555] space-y-2">
+                <BookOpen className="w-8 h-8 text-purple-500/30" />
+                <div className="text-[11px]">Select a system concept from the list to decode its instructions.</div>
+              </div>
             )}
           </div>
         </div>
-
-        {/* Decoder Detailed Panel */}
-        <div className="flex-1 bg-[#0E1012]/95 overflow-y-auto p-4 space-y-4">
-          {activeConcept ? (
-            <div className="space-y-4 animate-fade-in">
-              {/* Question Header */}
-              <div className="border-b border-[#2A2D30] pb-3 space-y-1">
-                <div className="flex items-center gap-2 text-[9px] font-mono">
-                  <span className="bg-purple-500/25 text-purple-400 border border-purple-500/35 px-1.5 py-0.5 rounded">
-                    {activeConcept.category.toUpperCase()}
-                  </span>
-                  <span className="text-[#666]">COVALENT_SIGNATURE:</span>
-                  <span className="text-[#999] font-bold">{activeConcept.covalentTerm}</span>
-                </div>
-                <h3 className="text-base font-bold text-white tracking-tight leading-snug">
-                  {activeConcept.question}
-                </h3>
-              </div>
-
-              {/* Component specifications */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="bg-[#141618] border border-[#2A2D30] rounded p-3 space-y-1">
-                  <div className="text-[7.5px] text-[#666] font-bold uppercase">RELEVANT UI MODULE</div>
-                  <div className="text-[11px] text-[#00F0FF] font-bold font-mono">
-                    ✦ {activeConcept.elementName}
-                  </div>
-                </div>
-                <div className="bg-[#141618] border border-[#2A2D30] rounded p-3 space-y-1">
-                  <div className="text-[7.5px] text-[#666] font-bold uppercase">ACTION STIMULUS</div>
-                  <div className="text-[11px] text-amber-400 font-bold font-mono">
-                    ⚡ {activeConcept.actionRequired}
-                  </div>
-                </div>
-              </div>
-
-              {/* Explanations (Dual English & Covalent Mode Dialects) */}
-              <div className="border border-[#2A2D30] rounded overflow-hidden">
-                <div className="bg-[#141618] px-3 py-1.5 border-b border-[#2A2D30] flex justify-between items-center text-[8px] text-[#666] uppercase tracking-wider font-bold">
-                  <span>Explanation Dialects</span>
-                  <span className="text-purple-400">{covMode ? "COVALENT_MODE = 1" : "CARBON_MODE = 1"}</span>
-                </div>
-                <div className="p-3 bg-[#090A0B] space-y-3.5">
-                  <div className="space-y-1">
-                    <span className="text-[8px] text-[#666] uppercase font-bold tracking-wider block">Standard English (Carbon)</span>
-                    <p className="text-[11px] text-[#A0A5AB] leading-relaxed">
-                      {activeConcept.englishExplanation}
-                    </p>
-                  </div>
-                  <div className="border-t border-[#1D2022] pt-3.5 space-y-1">
-                    <span className="text-[8px] text-purple-500 uppercase font-bold tracking-wider block">Covalent (Silicon) Dialect</span>
-                    <p className="text-[11px] text-purple-300 leading-relaxed italic font-mono">
-                      {activeConcept.covalentExplanation}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Interactive Locator Console */}
-              <div className="bg-purple-950/10 border border-purple-500/20 rounded p-4 flex flex-col md:flex-row items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <Target className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
-                  <div className="text-left font-mono">
-                    <div className="text-[10px] font-bold text-white">INTEGRATED COMPONENT FINDER</div>
-                    <p className="text-[9px] text-[#888] leading-tight">
-                      Click locate to automatically scroll to the targeted element and flash its active boundaries.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleLocateComponent(activeConcept.uiTargetId)}
-                  className="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white font-bold text-[10px] rounded uppercase flex items-center space-x-1.5 transition-all cursor-pointer shadow-md shadow-purple-950/40 border border-purple-400"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>LOCATE ELEMENT</span>
-                </button>
-              </div>
+        </>
+      ) : (
+        <div className="flex-1 bg-[#0E1012]/95 overflow-y-auto p-6 space-y-6">
+          <h3 className="text-lg font-bold text-white">Player How-To: Master the Lounge</h3>
+          <div className="space-y-4 text-[13px] text-[#A0A5AB]">
+            <p>Welcome, Carbon Operator. To maximize congruence at Zumas @edge, master these fundamental protocols:</p>
+            <div className="space-y-2">
+              <h4 className="font-bold text-purple-400">1. Navigating Tabs</h4>
+              <p>Switch between the <b>Concepts</b> (Registry) and <b>Player How-To</b> (Guide) tabs to toggle between system reference and operational guidance.</p>
             </div>
-          ) : (
-            <div className="h-full flex flex-col items-center justify-center text-center text-[#555] space-y-2">
-              <BookOpen className="w-8 h-8 text-purple-500/30" />
-              <div className="text-[11px]">Select a system concept from the list to decode its instructions.</div>
+            <div className="space-y-2">
+              <h4 className="font-bold text-purple-400">2. Interaction Basics</h4>
+              <p>The Foyer is reactive. Use the terminal terminal-mesh to input commands. The AI nodes (Jakub, Melissa, Aurora) react to rhythmic, spatial, and stochastic inputs. If the system enters an entropy state, look for the visual cues to re-align.</p>
             </div>
-          )}
+            <div className="space-y-2">
+              <h4 className="font-bold text-purple-400">3. Kinetic Sync</h4>
+              <p>In the Kinetic Lounge, strike keys (Space, F, J) in rhythm with the Silicon Clock to achieve <b>GROOVE</b>. Keep your strikes between 12-30ms of the beat for maximum congruence.</p>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Footer statistics bar */}
       <div className="h-7 border-t border-[#2A2D30] bg-[#141618] px-3 flex items-center justify-between text-[8px] text-[#666] relative z-10 shrink-0">

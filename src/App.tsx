@@ -58,6 +58,9 @@ import UIAnnotationWrapper from './components/UIAnnotationWrapper';
 import FontanaEngine from './components/FontanaEngine';
 import SimulationPayloadPanel from './components/SimulationPayloadPanel';
 import BenchmarkWorkloadView from './components/BenchmarkWorkloadView';
+import JakubKineticLounge from './components/JakubKineticLounge';
+import MelissaBotanicalMesh from './components/MelissaBotanicalMesh';
+import AuroraLupineSwarm from './components/AuroraLupineSwarm';
 
 // Clean, high-compatibility generator of target covalent network nodes
 const generateCovalentGameNodes = (): LambdaNode[] => {
@@ -97,6 +100,8 @@ const generateCovalentGameNodes = (): LambdaNode[] => {
 
 export default function App() {
   const [isGameMode, setIsGameMode] = useState<boolean>(true);
+  const [isSolveWithBeActive, setIsSolveWithBeActive] = useState<boolean>(false);
+  const [discoRemixTriggerCount, setDiscoRemixTriggerCount] = useState<number>(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [isScreenMode, setIsScreenMode] = useState<boolean>(false);
   const [covMode, setCovMode] = useState<boolean>(false); // EN default
@@ -173,7 +178,7 @@ export default function App() {
         setAdminTab('lattice');
       }
     } else if (covalentMode === 'overseer') {
-      const allowed = ['dashboard', 'lattice', 'projection', 'carbon', 'mixer', 'mpeg', 'rtfm', 'tutor'];
+      const allowed = ['dashboard', 'lattice', 'projection', 'carbon', 'mixer', 'mpeg', 'rtfm', 'tutor', 'kinetic', 'botanical', 'swarm'];
       if (!allowed.includes(adminTab)) {
         setAdminTab('lattice');
       }
@@ -1398,6 +1403,22 @@ export default function App() {
                 🎸 SYS_ARCH
               </button>
             </div>
+
+            {/* 🪩 DISCO OVERDRIVE button in header */}
+            <button
+              id="header-desktop-disco-btn"
+              onClick={() => {
+                setDiscoRemixTriggerCount(prev => prev + 1);
+                setIsGameMode(true);
+                setAdminTab('lattice');
+                setIsSolveWithBeActive(true);
+                addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
+              }}
+              className="py-1 px-3 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[9px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(236,72,153,0.3)] hover:shadow-[0_0_18px_rgba(236,72,153,0.5)] border border-purple-400/30 animate-pulse shrink-0"
+              title="Activate Be <> Disco Remix Stage Overdrive!"
+            >
+              <span>🪩 DISCO</span>
+            </button>
           </div>
 
           {/* Global Stats */}
@@ -1459,6 +1480,23 @@ export default function App() {
                 ⚙️
               </button>
             </div>
+
+            {/* 🪩 DISCO OVERDRIVE mobile compact button in header */}
+            <button
+              id="header-mobile-disco-btn"
+              onClick={() => {
+                setDiscoRemixTriggerCount(prev => prev + 1);
+                setIsGameMode(true);
+                setAdminTab('lattice');
+                setIsSolveWithBeActive(true);
+                addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
+              }}
+              className="py-1 px-2.5 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[9.5px] rounded-lg uppercase flex items-center gap-1 transition-all cursor-pointer shadow-[0_0_8px_rgba(236,72,153,0.3)] border border-purple-400/30 animate-pulse shrink-0"
+              title="Activate Be <> Disco Remix Stage Overdrive!"
+            >
+              <span>🪩</span>
+              <span className="hidden sm:inline">DISCO</span>
+            </button>
 
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -1533,6 +1571,24 @@ export default function App() {
                     }`}
                   >
                     <span>{overseerModeActive ? "💖 OVERSEER'S COZY IDLE" : "🎸 TOM ARAYA METAL THRASH"}</span>
+                  </button>
+                </div>
+
+                {/* Disco trigger controls for mobile */}
+                <div className="space-y-1.5">
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Remix Engine</span>
+                  <button
+                    onClick={() => {
+                      setDiscoRemixTriggerCount(prev => prev + 1);
+                      setIsGameMode(true);
+                      setAdminTab('lattice');
+                      setIsSolveWithBeActive(true);
+                      setIsMobileMenuOpen(false);
+                      addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
+                    }}
+                    className="w-full py-2 px-3 rounded-lg border text-center font-black flex items-center justify-center gap-2 uppercase transition-all bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white border-purple-500/40 shadow-[0_0_12px_rgba(236,72,153,0.3)] animate-pulse cursor-pointer"
+                  >
+                    <span>🪩 BE {"<>"} DISCO REMIX</span>
                   </button>
                 </div>
 
@@ -1804,10 +1860,57 @@ export default function App() {
                 <Languages className="w-3.5 h-3.5 text-[#00F0FF]" />
                 <span>{covalentMode === 'user' ? '🧘 Unwinding Academy' : i18n[currentLanguage].ui.covalentAcademy}</span>
               </button>
+                <button
+                  onClick={() => setAdminTab('kinetic')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'kinetic' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-violet-500/15 text-violet-400 border border-violet-500/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5 text-violet-400" />
+                  <span>Kinetic Lounge</span>
+                </button>
+
+                <button
+                  onClick={() => setAdminTab('botanical')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'botanical' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-pink-500/15 text-pink-400 border border-pink-500/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Botanical Mesh</span>
+                </button>
+
+                <button
+                  onClick={() => setAdminTab('swarm')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'swarm' 
+                      ? overseerModeActive 
+                        ? 'bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black' 
+                        : 'bg-sky-500/15 text-sky-400 border border-sky-500/30 font-black' 
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Network className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Lupine Swarm</span>
+                </button>
             </nav>
  
             {/* Quick launch back to game */}
-            <div className={`hidden md:block p-3 border-t transition-colors duration-500 ${
+            <div className={`hidden md:flex flex-col gap-2 p-3 border-t transition-colors duration-500 ${
               overseerModeActive ? 'border-pink-950/30 bg-[#0F0A0C]' : 'border-[#2A2D30] bg-[#0A0B0D]'
             }`}>
               <button
@@ -1819,6 +1922,20 @@ export default function App() {
                 }`}
               >
                 <span>🕹️ Launch Game View</span>
+              </button>
+
+              <button
+                id="be-disco-remix-btn"
+                onClick={() => {
+                  setDiscoRemixTriggerCount(prev => prev + 1);
+                  setIsGameMode(true);
+                  setAdminTab('lattice');
+                  setIsSolveWithBeActive(true);
+                  addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
+                }}
+                className="w-full py-2 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[10px] rounded uppercase flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-[0_0_15px_rgba(236,72,153,0.35)] hover:shadow-[0_0_25px_rgba(236,72,153,0.55)] border border-purple-400/40 animate-pulse"
+              >
+                <span>🪩 BE {"<>"} DISCO REMIX</span>
               </button>
             </div>
           </aside>
@@ -1832,7 +1949,9 @@ export default function App() {
                 ? 'absolute inset-0 z-50 flex flex-col' 
                 : (adminTab === 'lattice' 
                     ? 'flex-1 flex flex-col p-4 overflow-hidden h-[calc(100vh-4rem)] relative z-10' 
-                    : 'hidden')
+                    : (isSolveWithBeActive 
+                        ? 'absolute inset-0 z-40 flex flex-col pointer-events-none' 
+                        : 'hidden'))
             }`}>
               <UIAnnotationWrapper
                 id="covalent-lattice-stage"
@@ -1850,7 +1969,12 @@ export default function App() {
                 onLookup={handleLookupInCompendium}
                 className="h-full w-full"
               >
-                <div className={isGameMode ? 'w-full h-full' : 'h-full w-full border border-[#2A2D30] rounded bg-[#101214] overflow-hidden'}>
+                <div className={isGameMode 
+                  ? 'w-full h-full' 
+                  : (adminTab === 'lattice' 
+                      ? 'h-full w-full border border-[#2A2D30] rounded bg-[#101214] overflow-hidden' 
+                      : 'w-full h-full bg-transparent pointer-events-none relative')
+                }>
                   <CovalentColor
                     nodes={nodes}
                     synapses={synapses}
@@ -1867,6 +1991,10 @@ export default function App() {
                     isScreenMode={isGameMode ? isScreenMode : false}
                     onMusicRecordingChange={setSyncedMusicRecording}
                     covalentMode={covalentMode}
+                    isSolveWithBeActive={isSolveWithBeActive}
+                    onToggleSolveWithBe={setIsSolveWithBeActive}
+                    isMinimized={!isGameMode && adminTab !== 'lattice'}
+                    discoRemixTriggerCount={discoRemixTriggerCount}
                   />
                 </div>
               </UIAnnotationWrapper>
@@ -2542,6 +2670,24 @@ export default function App() {
               {adminTab === 'tutor' && (
                 <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
                   <CovalentTutor nodes={nodes} synapses={synapses} onAddLog={addTerminalLog} />
+                </div>
+              )}
+
+              {adminTab === 'kinetic' && (
+                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                  <JakubKineticLounge overseerModeActive={overseerModeActive} />
+                </div>
+              )}
+
+              {adminTab === 'botanical' && (
+                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                  <MelissaBotanicalMesh overseerModeActive={overseerModeActive} />
+                </div>
+              )}
+
+              {adminTab === 'swarm' && (
+                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                  <AuroraLupineSwarm overseerModeActive={overseerModeActive} />
                 </div>
               )}
             </div>

@@ -58,6 +58,7 @@ import CrystallogramOverlay from './CrystallogramOverlay';
 import { OverseerGuideModal } from './OverseerGuideModal';
 import GameLoadingScreen from './GameLoadingScreen';
 import { HtmlPlayerModal } from './HtmlPlayerModal';
+import CovalentMpegStreamer from './CovalentMpegStreamer';
 import { i18n } from '../lib/i18n';
 
 // Precise Covalent color scheme with structural attributes
@@ -104,6 +105,8 @@ interface HighComplexityPuzzle {
 }
 
 const DEFAULT_COVALENT_SONGS = [
+  { id: 'remix', title: 'Be <> Covalent Remix', genre: 'MPEG Spotlight Club Remix', src: '/media/remix.mp3' },
+  { id: 'remix_ambient', title: 'Be <> Ambient Remix', genre: 'MPEG Ambient Synth Remix', src: '/media/remix_ambient.mp3' },
   { id: 'covalent_truth', title: 'Covalent Truth', genre: 'Solfeggio Cyber Choral', src: '/music/covalent_truth.mp3' },
   { id: 'the_monitor_sighs', title: 'The Monitor Sighs', genre: 'Industrial Drone Ambient', src: '/music/the_monitor_sighs.mp3' },
   { id: 'friction_in_the_gear', title: 'Friction in the Gear', genre: 'Progressive Glitch IDM', src: '/music/friction_in_the_gear.mp3' },
@@ -229,26 +232,78 @@ interface CovalentColorProps {
   isScreenMode?: boolean;
   onMusicRecordingChange?: (recording: any[]) => void;
   covalentMode?: 'sys_arch' | 'overseer' | 'user';
+  isSolveWithBeActive?: boolean;
+  onToggleSolveWithBe?: (active: boolean) => void;
+  isMinimized?: boolean;
+  discoRemixTriggerCount?: number;
 }
 
 export default function CovalentColor({
   nodes = [],
   synapses = [],
-  onUpdateNode,
-  onAddLog,
+  onUpdateNode: propOnUpdateNode,
+  onAddLog: propOnAddLog,
   systemIntegrity = 92.5,
   isPlaying = false,
   terminalLines = [],
-  onWipeState,
+  onWipeState: propOnWipeState,
   selectedNodeId = null,
-  onSelectNode,
+  onSelectNode: propOnSelectNode,
   overseerModeActive: propOverseerModeActive,
-  onToggleOverseerMode,
+  onToggleOverseerMode: propOnToggleOverseerMode,
   isScreenMode = false,
-  onMusicRecordingChange,
-  covalentMode = 'overseer'
+  onMusicRecordingChange: propOnMusicRecordingChange,
+  covalentMode = 'overseer',
+  isSolveWithBeActive: propIsSolveWithBeActive,
+  onToggleSolveWithBe: propSetIsSolveWithBeActive,
+  isMinimized = false,
+  discoRemixTriggerCount = 0,
 }: CovalentColorProps) {
   
+  // Safe asynchronous deferred callback wrappers to completely avoid parent state updates during render
+  const onAddLog = useCallback((text: string, type?: any) => {
+    setTimeout(() => {
+      if (propOnAddLog) {
+        propOnAddLog(text, type);
+      }
+    }, 0);
+  }, [propOnAddLog]);
+
+  const onUpdateNode = useCallback((node: LambdaNode) => {
+    if (!propOnUpdateNode) return;
+    setTimeout(() => {
+      propOnUpdateNode(node);
+    }, 0);
+  }, [propOnUpdateNode]);
+
+  const onWipeState = useCallback(() => {
+    if (!propOnWipeState) return;
+    setTimeout(() => {
+      propOnWipeState();
+    }, 0);
+  }, [propOnWipeState]);
+
+  const onSelectNode = useCallback((nodeId: string | null) => {
+    if (!propOnSelectNode) return;
+    setTimeout(() => {
+      propOnSelectNode(nodeId);
+    }, 0);
+  }, [propOnSelectNode]);
+
+  const onToggleOverseerMode = useCallback((active: boolean) => {
+    if (!propOnToggleOverseerMode) return;
+    setTimeout(() => {
+      propOnToggleOverseerMode(active);
+    }, 0);
+  }, [propOnToggleOverseerMode]);
+
+  const onMusicRecordingChange = useCallback((recording: any[]) => {
+    if (!propOnMusicRecordingChange) return;
+    setTimeout(() => {
+      propOnMusicRecordingChange(recording);
+    }, 0);
+  }, [propOnMusicRecordingChange]);
+
   // Load TAUTOLOGY on mount
   useEffect(() => {
     setGeminiPuzzles(prev => {
@@ -714,6 +769,66 @@ export default function CovalentColor({
     }
   }, [discoBeat]);
 
+  const [isMpegSpotlightActive, setIsMpegSpotlightActive] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_mpeg_spotlight_active');
+      return saved !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const [mpegSpotlightOpacity, setMpegSpotlightOpacity] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_mpeg_spotlight_opacity');
+      return saved ? parseFloat(saved) : 0.25;
+    } catch {
+      return 0.25;
+    }
+  });
+
+  const [mpegSpotlightScale, setMpegSpotlightScale] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_mpeg_spotlight_scale');
+      return saved ? parseFloat(saved) : 1.0;
+    } catch {
+      return 1.0;
+    }
+  });
+
+  const [isSpotlightGlitchActive, setIsSpotlightGlitchActive] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('covalent_mpeg_spotlight_glitch_active');
+      return saved === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_mpeg_spotlight_active', String(isMpegSpotlightActive));
+    } catch {}
+  }, [isMpegSpotlightActive]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_mpeg_spotlight_opacity', String(mpegSpotlightOpacity));
+    } catch {}
+  }, [mpegSpotlightOpacity]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_mpeg_spotlight_scale', String(mpegSpotlightScale));
+    } catch {}
+  }, [mpegSpotlightScale]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('covalent_mpeg_spotlight_glitch_active', String(isSpotlightGlitchActive));
+    } catch {}
+  }, [isSpotlightGlitchActive]);
+
   const [isDualSignalMuxed, setIsDualSignalMuxed] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('covalent_dual_signal_muxed');
@@ -1084,6 +1199,21 @@ export default function CovalentColor({
     }
 
     audio.onended = () => {
+      if (isDiscoActiveRef.current) {
+        onAddLog(`[DISCO ENGINE] Track finished. Picking a random next track from /public/music...`, "special");
+        const publicTracks = DEFAULT_COVALENT_SONGS.filter(s => s.src.startsWith('/music/'));
+        if (publicTracks.length > 0) {
+          const candidates = publicTracks.filter(t => t.id !== trackId);
+          const nextTrack = candidates.length > 0 
+            ? candidates[Math.floor(Math.random() * candidates.length)] 
+            : publicTracks[Math.floor(Math.random() * publicTracks.length)];
+          
+          setBgMusicTrack(nextTrack.id);
+          setBgMusicLoopMode('track');
+          return;
+        }
+      }
+
       if (bgMusicLoopModeRef.current === 'remix') {
         onAddLog(`[AI MUSIC REMIXER] Track natural terminus reached. Regenerating loop sequence...`, "info");
         triggerBgMusicRemixTransition();
@@ -1271,6 +1401,37 @@ export default function CovalentColor({
     } catch {}
   }, [overseerModeActive]);
 
+  useEffect(() => {
+    if (discoRemixTriggerCount && discoRemixTriggerCount > 0) {
+      // 1. Activate Disco stage lights
+      setIsDiscoActive(true);
+      try { localStorage.setItem('covalent_disco_active', 'true'); } catch (e) {}
+
+      // 2. Activate MPEG Spotlight by default in disco mode
+      setIsMpegSpotlightActive(true);
+      try { localStorage.setItem('covalent_mpeg_spotlight_active', 'true'); } catch (e) {}
+
+      // 3. Enable background music and select the remix track
+      setBgMusicEnabled(true);
+      try { localStorage.setItem('covalent_bg_music_enabled', 'true'); } catch (e) {}
+      setBgMusicTrack('remix');
+      try { localStorage.setItem('covalent_bg_music_track', 'remix'); } catch (e) {}
+      setBgMusicLoopMode('remix');
+      try { localStorage.setItem('covalent_bg_music_loop_mode', 'remix'); } catch (e) {}
+
+      // 4. Activate AI Play (autoZenActive) so Be is actively interacting and solving
+      setAutoZenActive(true);
+
+      // 5. Turn on background music playback
+      setBgMusicPlaying(true);
+
+      // 6. Ensure Be active tab is 'spotlight' so the MPEG Streamer is rendering in Be resonance dashboard
+      setBeActiveTab('spotlight');
+
+      onAddLog("[DISCO ENGINE] Full-screen Be <> playing /public/media/remix.mp3 in a remix on the stage!", "special");
+    }
+  }, [discoRemixTriggerCount]);
+
   const triggerColorRipple = (x: number, y: number, colorHex: string) => {
     const id = Math.random().toString();
     setColorRipples(prev => [...prev, { id, x, y, color: colorHex }]);
@@ -1310,7 +1471,18 @@ export default function CovalentColor({
   const [cadenceMultiplier, setCadenceMultiplier] = useState<number>(1.0);
 
   const [is0xSWMode, setIs0xSWMode] = useState<boolean>(false);
-  const [isSolveWithBeActive, setIsSolveWithBeActive] = useState<boolean>(false);
+  const [localIsSolveWithBeActive, setLocalIsSolveWithBeActive] = useState<boolean>(false);
+  const isSolveWithBeActive = propIsSolveWithBeActive !== undefined ? propIsSolveWithBeActive : localIsSolveWithBeActive;
+  const onToggleSolveWithBeSafe = useCallback((active: boolean) => {
+    setTimeout(() => {
+      if (propSetIsSolveWithBeActive) {
+        propSetIsSolveWithBeActive(active);
+      } else {
+        setLocalIsSolveWithBeActive(active);
+      }
+    }, 0);
+  }, [propSetIsSolveWithBeActive]);
+  const setIsSolveWithBeActive = onToggleSolveWithBeSafe;
   const [isRecordingMic, setIsRecordingMic] = useState<boolean>(false);
 
   interface BeDialogue {
@@ -1331,7 +1503,7 @@ export default function CovalentColor({
   ]);
 
   // --- Be <> NATIVE GAMEPLAY, GENERATIVE MEDIA & LEDGER STATES ---
-  const [beActiveTab, setBeActiveTab] = useState<'chat' | 'art' | 'ledger'>('chat');
+  const [beActiveTab, setBeActiveTab] = useState<'chat' | 'art' | 'ledger' | 'spotlight'>('spotlight');
   const [isBePlayingTurn, setIsBePlayingTurn] = useState<boolean>(false);
   const [isGeneratingMedia, setIsGeneratingMedia] = useState<boolean>(false);
   const [generatedArt, setGeneratedArt] = useState<string>('');
@@ -2357,6 +2529,25 @@ export default function CovalentColor({
     playbackTimeoutsRef.current.push(pulseTimeout);
   }, [getBeVoiceOptions, onAddLog]);
 
+  const handlePlayMpegChime = useCallback((colorId: number) => {
+    try {
+      const freq = 264.00 * Math.pow(1.2, colorId - 1); // standard note scaling
+      const settings: OrchestralSettings = {
+        stringsVolume,
+        celestaVolume,
+        woodwindVolume,
+        brassVolume,
+        timpaniVolume,
+        style: orchestraStyle
+      };
+      playOrchestratedChime(freq, settings);
+    } catch (e) {
+      try {
+        playNote(colorId);
+      } catch (err) {}
+    }
+  }, [stringsVolume, celestaVolume, woodwindVolume, brassVolume, timpaniVolume, orchestraStyle]);
+
   const playMusicBack = useCallback(() => {
     if (musicRecording.length === 0) {
       onAddLog("[CADENCE PLAYBACK] No telemetry sequence loaded in buffer.", "error");
@@ -2968,6 +3159,107 @@ export default function CovalentColor({
       musicTrack: bp.musicTrack || [264.00, 316.80, 396.00, 528.00, 639.00]
     };
   }, []);
+
+  const generateLatticeFromMp3 = useCallback((trackId: string) => {
+    let song = DEFAULT_COVALENT_SONGS.find(s => s.id === trackId);
+    if (!song) {
+      song = userSongs.find(s => s.id === trackId);
+    }
+    const title = song ? song.title : "Unknown Track";
+    const id = song ? song.id : "unknown";
+
+    let seed = 0;
+    const str = title + id;
+    for (let i = 0; i < str.length; i++) {
+      seed = (seed * 31 + str.charCodeAt(i)) & 0xFFFFFFF;
+    }
+
+    const styleOptions = ["lotus", "toroid", "chiral_star", "klein_bottle"];
+    const seedType = styleOptions[seed % styleOptions.length];
+    const sectors = 8 + (seed % 10);
+    const layers = 3 + (seed % 3);
+    const warpFactor = 0.8 + (seed % 6) * 0.15;
+    const rotationalPhase = (seed % 40) * 0.1;
+    const colorPaletteTheme = seed % 3 === 0 ? "carbon" : (seed % 3 === 1 ? "silicon" : "balanced");
+
+    const bp = {
+      id: `music_lattice_${id}`,
+      name: `🎵 ${title.toUpperCase()}`,
+      description: `A dynamic 4D lattice procedurally synthesized from the sound waves and frequency registers of "${title}".`,
+      entropyWeight: `ΔS = ${(-8.5 - (seed % 10) * 0.5).toFixed(2)} J/K (MPEG Spectral)`,
+      seedType,
+      geometryParameters: {
+        sectors,
+        layers,
+        warpFactor,
+        rotationalPhase,
+        colorPaletteTheme
+      },
+      targetNodes: ["core_lambda_carbon", "core_lambda_silicon"],
+      tensionField: [
+        {
+          source: "core_lambda_carbon",
+          target: "core_lambda_silicon",
+          tension: 0.6 + (seed % 5) * 0.05,
+          stableTension: 0.1 + (seed % 3) * 0.03,
+          vector: `C-SI [${title.toUpperCase()} BRIDGE]`,
+          factum: `Couples the ${title} spectrum to core silicon registers.`
+        }
+      ],
+      musicalCadence: {
+        baseSpeed: 300 - (seed % 10) * 15,
+        multiplier: 1.0 + (seed % 5) * 0.25
+      },
+      musicTrack: [
+        220 + (seed % 8) * 22,
+        330 + (seed % 6) * 33,
+        440 + (seed % 5) * 44,
+        550 + (seed % 4) * 55,
+        660 + (seed % 3) * 66
+      ]
+    };
+
+    const newPuzzle = generatePuzzleFromBlueprint(bp);
+    
+    setGeminiPuzzles(prev => {
+      if (prev.some(p => p.id === newPuzzle.id)) {
+        return prev;
+      }
+      return [...prev, newPuzzle];
+    });
+
+    setActivePuzzleId(newPuzzle.id);
+    onAddLog(`[DISCO ENGINE] Synthesized dynamic 4D lattice from "${title}"! Style: ${seedType.toUpperCase()}, Sectors: ${sectors}, Layers: ${layers}`, "success");
+    return newPuzzle.id;
+  }, [userSongs, generatePuzzleFromBlueprint, onAddLog]);
+
+  const isDiscoActiveRef = useRef<boolean>(isDiscoActive);
+  useEffect(() => {
+    isDiscoActiveRef.current = isDiscoActive;
+  }, [isDiscoActive]);
+
+  useEffect(() => {
+    if (!isDiscoActive) return;
+
+    const currentTrackObj = DEFAULT_COVALENT_SONGS.find(s => s.id === bgMusicTrack) || userSongs.find(s => s.id === bgMusicTrack);
+    const isValidTrack = !!currentTrackObj;
+
+    if (!isValidTrack) {
+      const publicTracks = DEFAULT_COVALENT_SONGS.filter(s => s.src.startsWith('/music/') || s.src.startsWith('/media/'));
+      if (publicTracks.length > 0) {
+        const randomTrack = publicTracks[Math.floor(Math.random() * publicTracks.length)];
+        setBgMusicTrack(randomTrack.id);
+        setBgMusicEnabled(true);
+        setBgMusicPlaying(true);
+        return;
+      }
+    }
+
+    if (bgMusicTrack) {
+      generateLatticeFromMp3(bgMusicTrack);
+      setAutoZenActive(true);
+    }
+  }, [isDiscoActive, bgMusicTrack, generateLatticeFromMp3, userSongs]);
 
   // Reactively auto-apply calibration config panel values to the active custom/generated puzzle in real-time
   useEffect(() => {
@@ -4293,7 +4585,8 @@ export default function CovalentColor({
       localStorage.setItem('covalent_disco_active', String(nextVal));
     } catch (e) {}
     if (nextVal) {
-      onAddLog("[SYSTEM] Disco stage lights activated. Let there be light across the 4D manifold!", "success");
+      setIsMpegSpotlightActive(true);
+      onAddLog("[SYSTEM] Disco stage lights activated with MPEG SPOTLIGHT enabled. Let there be light across the 4D manifold!", "success");
     } else {
       onAddLog("[SYSTEM] Disco stage lights deactivated. Returned to dark cosmic vacuum.", "info");
     }
@@ -5502,6 +5795,41 @@ export default function CovalentColor({
         <GameLoadingScreen
           onComplete={() => setIsGameLoading(false)}
           overseerModeActive={overseerModeActive}
+          onDiscoLaunch={() => {
+            setIsGameLoading(false);
+            
+            // 1. Activate Disco stage lights
+            setIsDiscoActive(true);
+            try { localStorage.setItem('covalent_disco_active', 'true'); } catch (e) {}
+
+            // 2. Activate MPEG Spotlight by default in disco mode
+            setIsMpegSpotlightActive(true);
+            try { localStorage.setItem('covalent_mpeg_spotlight_active', 'true'); } catch (e) {}
+
+            // 3. Enable background music and select the remix track
+            setBgMusicEnabled(true);
+            try { localStorage.setItem('covalent_bg_music_enabled', 'true'); } catch (e) {}
+            setBgMusicTrack('remix');
+            try { localStorage.setItem('covalent_bg_music_track', 'remix'); } catch (e) {}
+            setBgMusicLoopMode('remix');
+            try { localStorage.setItem('covalent_bg_music_loop_mode', 'remix'); } catch (e) {}
+
+            // 4. Activate AI Play (autoZenActive) so Be is actively interacting and solving
+            setAutoZenActive(true);
+
+            // 5. Turn on background music playback
+            setBgMusicPlaying(true);
+
+            // 6. Ensure Be active tab is 'spotlight' so the MPEG Streamer is rendering in Be resonance dashboard
+            setBeActiveTab('spotlight');
+
+            // 7. Toggle Be solver on in parent if callback exists
+            if (propSetIsSolveWithBeActive) {
+              propSetIsSolveWithBeActive(true);
+            }
+
+            onAddLog("[DISCO ENGINE] Full-screen Be <> playing /public/media/remix.mp3 in a remix on the stage directly from loading screen!", "special");
+          }}
         />
       )}
       <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
@@ -5511,6 +5839,7 @@ export default function CovalentColor({
         onMouseLeave={handleMouseLeave}
         className={`
         fixed inset-y-0 left-0 z-30 w-[85%] sm:w-80 border-r flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
+        ${isMinimized ? 'hidden lg:hidden pointer-events-none' : ''}
         ${isStatusOpen && !is0xSWMode ? 'translate-x-0' : '-translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
         ${(!isStatusOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
@@ -7055,26 +7384,31 @@ export default function CovalentColor({
       {/* DISPLAY STAGE: Visual projectable SVG Canvas */}
       <main 
         ref={containerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
+        onPointerDown={isMinimized ? undefined : handlePointerDown}
+        onPointerMove={isMinimized ? undefined : handlePointerMove}
+        onPointerUp={isMinimized ? undefined : handlePointerUp}
+        onPointerLeave={isMinimized ? undefined : handlePointerUp}
         onContextMenu={(e) => e.preventDefault()}
-        onMouseEnter={() => handleMouseEnter('kleinResonator')}
-        onMouseLeave={handleMouseLeave}
-        className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-all duration-300 cursor-grab active:cursor-grabbing ${
-          isDiscoActive
-            ? 'bg-[#090A0C]'
-            : (overseerModeActive 
-                ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
-                : 'bg-[#1E2125]')
+        onMouseEnter={isMinimized ? undefined : () => handleMouseEnter('kleinResonator')}
+        onMouseLeave={isMinimized ? undefined : handleMouseLeave}
+        className={`flex-1 flex flex-col relative overflow-hidden justify-between items-center min-h-0 min-w-0 transition-all duration-300 ${
+          isMinimized 
+            ? 'bg-transparent pointer-events-none absolute inset-0 z-50 cursor-default' 
+            : `cursor-grab active:cursor-grabbing ${
+                isDiscoActive
+                  ? 'bg-[#090A0C]'
+                  : (overseerModeActive 
+                      ? 'bg-[#1D191B] border-r border-pink-500/10 shadow-[inset_0_0_60px_rgba(236,72,153,0.03)]' 
+                      : 'bg-[#1E2125]')
+              }`
         }`}
-        style={isDiscoActive ? {
+        style={(!isMinimized && isDiscoActive) ? {
           background: `radial-gradient(circle, rgba(9, 10, 12, 1) 40%, rgba(var(--disco-color-rgb), calc(var(--disco-energy) * 0.14)) 100%)`,
           boxShadow: `inset 0 0 calc(30px + var(--disco-glow)) rgba(0, 0, 0, 0.9)`,
         } : undefined}
       >
         {/* Top bar indicators */}
+        {!isMinimized && (
         <div className={`absolute top-0 inset-x-0 backdrop-blur p-1.5 sm:p-2 flex justify-between items-center z-10 font-mono transition-all duration-300 ${is0xSWMode ? 'hidden' : ''} ${
           isDiscoActive ? 'bg-[#090A0C]/75 border-b disco-sync-border' : 'bg-[#23272C]/85 border-b border-[#3C424A]'
         }`}>
@@ -7122,9 +7456,10 @@ export default function CovalentColor({
             </button>
           </div>
         </div>
+        )}
 
         {/* Dedicated floating CAMERA CONTROLS (Pan/Scan/Zoom) */}
-        {!isPlayingMusicBack && (
+        {(!isMinimized && !isPlayingMusicBack) && (
           isCameraPanelMinimized ? (
           <button
             onClick={() => setIsCameraPanelMinimized(false)}
@@ -7280,7 +7615,7 @@ export default function CovalentColor({
 
         {/* Mobile/Compact HUD banner with central AUTOPLAY system */}
         {!isPlayingMusicBack && (
-        <div className={`w-[92%] max-w-[480px] border rounded-lg p-2 px-3 flex justify-between items-center font-mono mt-14 mb-1 z-10 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-md transition-colors duration-700 mx-4 ${
+        <div className={`w-[92%] max-w-[480px] border rounded-lg p-2 px-3 flex justify-between items-center font-mono mt-14 mb-1 z-10 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-md transition-colors duration-700 mx-4 pointer-events-auto ${
           overseerModeActive 
             ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100'
             : 'bg-[#1E2125]/90 border-[#3C424A] text-white'
@@ -7387,7 +7722,7 @@ export default function CovalentColor({
         )}
 
         {/* Simple Sounding Board Popup (for Standard View with External Sync) */}
-        {(externalSyncActive && !isSolveWithBeActive) && (
+        {(!isMinimized && externalSyncActive && !isSolveWithBeActive) && (
           <div className="w-[92%] max-w-[480px] bg-[#0E1114]/95 border border-emerald-500/30 rounded-lg p-3 px-4 flex flex-col gap-2.5 font-mono mb-2 z-10 shadow-[0_8px_32px_rgba(16,185,129,0.15)] backdrop-blur-md transition-all duration-300 mx-4">
             {/* Title & Stats */}
             <div className="flex justify-between items-center border-b border-emerald-500/20 pb-1.5">
@@ -7466,7 +7801,11 @@ export default function CovalentColor({
 
         {/* High-Fidelity Bottom-Anchored Fullscreen SOLVE WITH BE <> Dashboard */}
         {isSolveWithBeActive && (
-          <div className="absolute bottom-[84px] md:bottom-20 left-4 z-40 bg-[#0C0E11]/95 border border-emerald-500/40 shadow-[0_8px_32px_rgba(16,185,129,0.25)] backdrop-blur-md px-4 py-3 flex flex-col gap-2 font-mono transition-all duration-500 rounded-xl portrait:w-[calc(100vw-2rem)] portrait:max-w-[360px] portrait:h-[40vh] portrait:max-h-[40vh] landscape:w-[32vw] landscape:max-w-[32vw] landscape:h-[40vh] landscape:max-h-[40vh] overflow-hidden">
+          <div className={`absolute bottom-[84px] md:bottom-20 left-4 z-40 bg-[#0C0E11]/95 border border-emerald-500/40 shadow-[0_8px_32px_rgba(16,185,129,0.25)] backdrop-blur-md px-4 py-3 flex flex-col gap-2 font-mono transition-all duration-500 rounded-xl overflow-hidden pointer-events-auto ${
+            beActiveTab === 'spotlight'
+              ? 'w-[94vw] md:w-[72vw] max-w-[850px] h-[78vh] max-h-[78vh]'
+              : 'portrait:w-[calc(100vw-2rem)] portrait:max-w-[360px] portrait:h-[40vh] portrait:max-h-[40vh] landscape:w-[32vw] landscape:max-w-[32vw] landscape:h-[40vh] landscape:max-h-[40vh]'
+          }`}>
             {/* Header / HUD */}
             <div className="flex flex-col gap-1 border-b border-emerald-500/20 pb-1 shrink-0">
               <div className="flex justify-between items-center">
@@ -7522,6 +7861,17 @@ export default function CovalentColor({
                 }`}
               >
                 Ledger Score
+              </button>
+              <button
+                type="button"
+                onClick={() => setBeActiveTab('spotlight')}
+                className={`flex-1 py-1 text-center font-bold uppercase transition-colors border-b ${
+                  beActiveTab === 'spotlight'
+                    ? 'text-emerald-300 border-emerald-500/80 bg-emerald-500/5'
+                    : 'text-zinc-500 border-transparent hover:text-zinc-400'
+                }`}
+              >
+                MPEG Spotlight
               </button>
             </div>
 
@@ -7746,10 +8096,22 @@ export default function CovalentColor({
                 </div>
               </div>
             )}
+
+            {/* Tab 4: MPEG Spotlight performing in the glow */}
+            {beActiveTab === 'spotlight' && (
+              <div className="flex-1 flex flex-col overflow-y-auto pr-1 text-left custom-scrollbar py-1">
+                <CovalentMpegStreamer 
+                  musicRecording={musicRecording} 
+                  onAddLog={onAddLog} 
+                  activePuzzleName={activePuzzle.name}
+                  onPlayChime={handlePlayMpegChime}
+                />
+              </div>
+            )}
           </div>
         )}
 
-        {isPlayingMusicBack && (
+        {(isPlayingMusicBack && !isMinimized) && (
           <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#0C0D0E]/80 backdrop-blur-md border border-[#202326] px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-4">
             <span className="text-[10px] text-cyan-400 font-extrabold animate-pulse tracking-widest uppercase">
               Cadence Playback Active
@@ -7768,7 +8130,7 @@ export default function CovalentColor({
         {/* SVG Drawing Layer with rich shadows and filters */}
 
           {/* Coordinates HUD and Continuous Rotation */}
-          {!isPlayingMusicBack && (
+          {(!isMinimized && !isPlayingMusicBack) && (
           <div className={`absolute ${is0xSWMode ? 'top-4' : 'top-12 sm:top-14'} left-4 z-20 flex flex-col gap-2 font-mono text-[9px] pointer-events-auto transition-all duration-300`}>
             {!isTelemetryOpen ? (
               <button
@@ -7870,11 +8232,13 @@ export default function CovalentColor({
           )}
 
           {/* Subtle spinning star orbits */}
-          <div className="absolute inset-0 border border-dashed border-[#1C1E20]/15 rounded-full animate-spin [animation-duration:150s]"></div>
-          <div className="absolute inset-8 border border-dashed border-[#1C1E20]/10 rounded-full animate-spin [animation-duration:75s] reverse"></div>
+          {!isMinimized && (
+          <>
+            <div className="absolute inset-0 border border-dashed border-[#1C1E20]/15 rounded-full animate-spin [animation-duration:150s]"></div>
+            <div className="absolute inset-8 border border-dashed border-[#1C1E20]/10 rounded-full animate-spin [animation-duration:75s] reverse"></div>
 
-          {/* DISCO Stage Lights Backdrop */}
-          {isDiscoActive && (() => {
+            {/* DISCO Stage Lights Backdrop */}
+            {isDiscoActive && (() => {
             const progressFactor = stats.pct / 100; // 0 to 1
             const sweepDurationLeft = `${((5.0 - progressFactor * 3.8) / discoSweepCadence).toFixed(2)}s`;
             const sweepDurationRight = `${((6.0 - progressFactor * 4.5) / discoSweepCadence).toFixed(2)}s`;
@@ -7896,11 +8260,11 @@ export default function CovalentColor({
               return defaultColor;
             };
 
-            const getSpotlightStyle = (animationName: string, duration: string, defaultColor: string) => {
+            const getSpotlightStyle = (animationName: string, duration: string, defaultColor: string, delayOffset = 0) => {
               const themedColor = getChimeColor(defaultColor, discoChromaticTheme);
               return {
-                background: `linear-gradient(to bottom, ${themedColor}38, ${themedColor}08, transparent)`,
-                animation: `${animationName} ${duration} ease-in-out infinite alternate`,
+                background: `linear-gradient(to bottom, ${themedColor}55, ${themedColor}1a, transparent)`,
+                animation: `${animationName} ${duration} ease-in-out infinite alternate, spotlight-opacity-shimmer ${2.8 + delayOffset}s infinite ease-in-out alternate`,
                 opacity: 0.85 * discoPhotonGain,
               };
             };
@@ -7911,56 +8275,149 @@ export default function CovalentColor({
               <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
                 {/* Pulsing deep ambient color wash, shifts colors on note triggers */}
                 <div 
-                  className="absolute inset-0 bg-gradient-to-tr from-purple-950/20 via-black/30 to-blue-950/20 mix-blend-screen transition-all duration-300"
+                  className="absolute inset-0 bg-gradient-to-tr from-purple-950/20 via-black/40 to-blue-950/20 mix-blend-screen transition-all duration-300"
                   style={{
-                    backgroundColor: isBeatFlash ? `${activeColor}1a` : 'transparent',
+                    backgroundColor: isBeatFlash ? `${activeColor}22` : 'transparent',
                     opacity: discoPhotonGain,
                   }}
                 />
 
-                {/* Ambient glow in the background that reacts to the note color and flashes */}
+                {/* Rotating cosmic sweep backdrop - conic-gradient */}
                 <div 
-                  className="absolute inset-0 pointer-events-none transition-opacity duration-300 ease-out z-0 mix-blend-screen blur-3xl opacity-30"
+                  className="absolute inset-0 pointer-events-none mix-blend-screen opacity-35 blur-[120px] transition-transform duration-700"
                   style={{
-                    background: `radial-gradient(circle at center, ${activeColor}88 0%, transparent 70%)`,
-                    opacity: isBeatFlash ? 0.45 * discoPhotonGain : 0.12 * discoPhotonGain,
+                    background: `conic-gradient(from var(--disco-rotate), ${activeColor}00, ${activeColor}44, ${activeColor}00, ${activeColor}22, ${activeColor}00)`,
                     transform: `scale(${isBeatFlash ? 1.25 : 1.0})`,
                   }}
                 />
+
+                {/* Analog scanline grid vignette overlay */}
+                <div className="absolute inset-0 bg-[linear-gradient(rgba(18,20,22,0)_97%,_rgba(0,0,0,0.35)_97%),_linear-gradient(90deg,_rgba(18,20,22,0)_97%,_rgba(0,0,0,0.35)_97%)] bg-[size:4px_4px] opacity-10 mix-blend-multiply pointer-events-none" />
+
+                {/* Cyber coordinate radial rings backdrop */}
+                <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.08] mix-blend-screen overflow-hidden">
+                  <div 
+                    className="rounded-full border-[1.5px] border-dashed transition-all duration-500 ease-out"
+                    style={{
+                      width: `calc(50% + var(--disco-energy, 0) * 120px)`,
+                      height: `calc(50% + var(--disco-energy, 0) * 120px)`,
+                      borderColor: activeColor,
+                      transform: `rotate(var(--disco-rotate, 0deg))`,
+                    }}
+                  />
+                  <div 
+                    className="absolute rounded-full border border-dotted transition-all duration-700 ease-out"
+                    style={{
+                      width: `calc(75% + var(--disco-energy, 0) * 180px)`,
+                      height: `calc(75% + var(--disco-energy, 0) * 180px)`,
+                      borderColor: activeColor,
+                      transform: `rotate(calc(-1.5 * var(--disco-rotate, 0deg)))`,
+                    }}
+                  />
+                  <div 
+                    className="absolute rounded-full border border-dashed opacity-40 transition-all duration-300 ease-out"
+                    style={{
+                      width: `calc(30% + var(--disco-energy, 0) * 60px)`,
+                      height: `calc(30% + var(--disco-energy, 0) * 60px)`,
+                      borderColor: activeColor,
+                      transform: `rotate(calc(2 * var(--disco-rotate, 0deg)))`,
+                    }}
+                  />
+                </div>
+
+                {/* Volumetric Center Spotlight - representing the main MPEG projection beam */}
+                <div 
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-[150%] origin-top mix-blend-screen pointer-events-none transition-all duration-700 animate-volumetric-shimmer"
+                  style={{
+                    background: `radial-gradient(ellipse at top, ${activeColor}66 0%, ${activeColor}15 45%, transparent 70%)`,
+                    clipPath: 'polygon(45% 0%, 55% 0%, 100% 100%, 0% 100%)',
+                    transform: `scaleX(${isBeatFlash ? 1.25 : 1.0}) rotate(${Math.sin(discoBeat * 0.2) * 8}deg)`,
+                    opacity: 0.95 * discoPhotonGain,
+                  }}
+                />
                 
-                {/* Dynamic Rotating Spotlight Cones - speed modulated by the solve coherence */}
-                {discoBeamDensity >= 2 && (
-                  <>
-                    <div className="absolute top-0 left-0 w-[45%] h-[120%] origin-top-left blur-xl transition-all duration-300"
-                         style={getSpotlightStyle('disco-sweep-left', sweepDurationLeft, '#06B6D4')}
-                    />
-                    <div className="absolute top-0 right-0 w-[45%] h-[120%] origin-top-right blur-xl transition-all duration-300"
-                         style={getSpotlightStyle('disco-sweep-right', sweepDurationRight, '#EC4899')}
-                    />
-                  </>
-                )}
+                {/* Volumetric Atmosphere Dust / Floating Fog particles */}
+                <div className="absolute inset-0 opacity-40 mix-blend-screen pointer-events-none">
+                  {Array.from({ length: 15 }).map((_, i) => {
+                    const size = 10 + (i * 7) % 35;
+                    const left = `${(i * 17) % 95}%`;
+                    const top = `${(i * 23) % 90}%`;
+                    const delay = `${(i * 0.4).toFixed(1)}s`;
+                    const speed = 10 + (i * 2) % 15;
+                    return (
+                      <div 
+                        key={i}
+                        className="absolute rounded-full pointer-events-none"
+                        style={{
+                          width: size,
+                          height: size,
+                          left,
+                          top,
+                          background: `radial-gradient(circle, ${activeColor}40 0%, transparent 70%)`,
+                          filter: 'blur(3px)',
+                          animationName: 'volumetric-dust',
+                          animationTimingFunction: 'ease-in-out',
+                          animationIterationCount: 'infinite',
+                          animationDirection: 'alternate',
+                          animationDelay: delay,
+                          animationDuration: `${speed}s`,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
 
-                {discoBeamDensity >= 4 && (
-                  <>
-                    <div className="absolute bottom-0 left-1/4 w-[40%] h-[100%] origin-bottom blur-xl transition-all duration-300"
-                         style={getSpotlightStyle('disco-sweep-center', sweepDurationCenter, '#10B981')}
-                    />
-                    <div className="absolute bottom-0 right-1/4 w-[40%] h-[100%] origin-bottom blur-xl transition-all duration-300"
-                         style={getSpotlightStyle('disco-sweep-center-right', sweepDurationCenterRight, '#A855F7')}
-                    />
-                  </>
-                )}
+                {/* Ambient glow in the background that reacts to the note color and flashes */}
+                <div 
+                  className="absolute inset-0 pointer-events-none transition-opacity duration-300 ease-out z-0 mix-blend-screen blur-3xl opacity-35"
+                  style={{
+                    background: `radial-gradient(circle at center, ${activeColor}99 0%, transparent 70%)`,
+                    opacity: isBeatFlash ? 0.55 * discoPhotonGain : 0.15 * discoPhotonGain,
+                    transform: `scale(${isBeatFlash ? 1.35 : 1.0})`,
+                  }}
+                />
+                
+                {/* Outer spinning spotlight orbit system */}
+                <div 
+                  className="absolute inset-0 pointer-events-none origin-center transition-all duration-500"
+                  style={{
+                    transform: `rotate(calc(var(--disco-rotate, 0deg) * 0.15)) scale(${isBeatFlash ? 1.04 : 1.0})`,
+                  }}
+                >
+                  {/* Dynamic Rotating Spotlight Cones - speed modulated by the solve coherence */}
+                  {discoBeamDensity >= 2 && (
+                    <>
+                      <div className="absolute top-0 left-0 w-[45%] h-[120%] origin-top-left blur-xl transition-all duration-300"
+                           style={getSpotlightStyle('disco-sweep-left', sweepDurationLeft, '#06B6D4', 0)}
+                      />
+                      <div className="absolute top-0 right-0 w-[45%] h-[120%] origin-top-right blur-xl transition-all duration-300"
+                           style={getSpotlightStyle('disco-sweep-right', sweepDurationRight, '#EC4899', 0.5)}
+                      />
+                    </>
+                  )}
 
-                {discoBeamDensity >= 6 && (
-                  <>
-                    <div className="absolute top-0 left-1/3 w-[35%] h-[120%] origin-top blur-xl transition-all duration-300"
-                         style={getSpotlightStyle('disco-sweep-center', sweepDurationTopCenter, '#F59E0B')}
-                    />
-                    <div className="absolute top-0 right-1/3 w-[35%] h-[120%] origin-top blur-xl transition-all duration-300"
-                         style={getSpotlightStyle('disco-sweep-center-right', sweepDurationTopRight, '#3B82F6')}
-                    />
-                  </>
-                )}
+                  {discoBeamDensity >= 4 && (
+                    <>
+                      <div className="absolute bottom-0 left-1/4 w-[40%] h-[100%] origin-bottom blur-xl transition-all duration-300"
+                           style={getSpotlightStyle('disco-sweep-center', sweepDurationCenter, '#10B981', 1.0)}
+                      />
+                      <div className="absolute bottom-0 right-1/4 w-[40%] h-[100%] origin-bottom blur-xl transition-all duration-300"
+                           style={getSpotlightStyle('disco-sweep-center-right', sweepDurationCenterRight, '#A855F7', 1.5)}
+                      />
+                    </>
+                  )}
+
+                  {discoBeamDensity >= 6 && (
+                    <>
+                      <div className="absolute top-0 left-1/3 w-[35%] h-[120%] origin-top blur-xl transition-all duration-300"
+                           style={getSpotlightStyle('disco-sweep-center', sweepDurationTopCenter, '#F59E0B', 2.0)}
+                      />
+                      <div className="absolute top-0 right-1/3 w-[35%] h-[120%] origin-top blur-xl transition-all duration-300"
+                           style={getSpotlightStyle('disco-sweep-center-right', sweepDurationTopRight, '#3B82F6', 2.5)}
+                      />
+                    </>
+                  )}
+                </div>
 
                 {/* Grid of Pulsing Stage "Bulbs" / LED Matrix */}
                 <div className="absolute inset-0 grid grid-cols-6 grid-rows-6 p-4 gap-12 opacity-50">
@@ -7990,8 +8447,7 @@ export default function CovalentColor({
                             ? `0 0 16px ${activeColor}, 0 0 32px ${activeColor}` 
                             : `0 0 8px ${themedBulbColor}, 0 0 16px ${themedBulbColor}`,
                           transform: isBulbActive ? `scale(${1.75 * discoPhotonGain})` : `scale(${1.0 * discoPhotonGain})`,
-                          animation: `disco-bulb ${bulbDuration} ease-in-out infinite alternate`,
-                          animationDelay: `${delay}s`
+                          animation: `disco-bulb ${bulbDuration} ease-in-out ${delay}s infinite alternate`
                         }}
                       />
                     );
@@ -8062,10 +8518,66 @@ export default function CovalentColor({
                     ))}
                   </div>
                 )}
+
+                {/* MPEG Spotlight Macroblock Grid Overlay - Upgrade to 24x24 density spiral with custom mathematical formulas */}
+                {isMpegSpotlightActive && (
+                  <div 
+                    className="absolute inset-0 grid grid-cols-24 grid-rows-24 p-6 gap-[1.5px] mix-blend-color-dodge transition-opacity duration-500"
+                    style={{
+                      opacity: isBeatFlash ? (0.45 * mpegSpotlightOpacity) : (0.2 * mpegSpotlightOpacity),
+                      transform: `scale(${mpegSpotlightScale}) rotate(${angleXY * 6 + discoBeat * 2}deg)`,
+                      transition: 'opacity 150ms ease-out, transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1)',
+                    }}
+                  >
+                    {Array.from({ length: 576 }).map((_, idx) => {
+                      const x = idx % 24;
+                      const y = Math.floor(idx / 24);
+                      
+                      // Calculate polar coordinates relative to the center
+                      const dx = x - 11.5;
+                      const dy = y - 11.5;
+                      const dist = Math.sqrt(dx * dx + dy * dy);
+                      const theta = Math.atan2(dy, dx);
+                      
+                      // Spiral wave propogation - "make math do the Be <> art"
+                      const spiralVal = Math.sin(dist * 0.4 - theta * 1.5 + (discoBeat * 0.5));
+                      const isActive = spiralVal > 0.48 || (isBeatFlash && Math.abs(dist - (discoBeat % 12)) < 1.6);
+                      
+                      // Rich mathematical vectors and operations
+                      const vectors = ['•', '→', '↓', '←', '↑', '✕', '▲', '◆', 'Be<>', '0xŚW', 'sin', 'cos', 'λ', 'θ', 'Δ', 'C↔Si'];
+                      const vectorIdx = Math.abs(Math.floor(Math.sin(idx * 3.7 + discoBeat * 0.8) * vectors.length)) % vectors.length;
+                      const vector = vectors[vectorIdx];
+                      
+                      // Choose cell color based on theme
+                      const cellColor = getChimeColor(lastChimeColor, discoChromaticTheme, idx);
+                      
+                      // Add glitch corruption if active
+                      const isGlitched = isSpotlightGlitchActive && (Math.sin(idx * 23.3 + discoBeat * 3.5) > 0.8);
+                      
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-center font-mono text-[5px] font-black transition-all duration-300 border border-transparent rounded-[0.5px]"
+                          style={{
+                            backgroundColor: isActive ? `${cellColor}18` : 'transparent',
+                            borderColor: isActive ? `${cellColor}22` : 'transparent',
+                            color: isGlitched ? '#EF4444' : (isActive ? cellColor : 'rgba(255,255,255,0.01)'),
+                            textShadow: isActive ? `0 0 3px ${cellColor}` : 'none',
+                          }}
+                        >
+                          {isGlitched ? 'Ø' : (isActive ? vector : '')}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })()}
+          </>
+          )}
 
+          {!isMinimized && (
           <svg
             viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
             className="absolute inset-0 w-full h-full select-none"
@@ -8096,24 +8608,29 @@ export default function CovalentColor({
                   }
                 }
                 @keyframes disco-sweep-left {
-                  0% { transform: rotate(-15deg); }
-                  100% { transform: rotate(45deg); }
+                  0% { transform: rotate(-35deg) scaleX(0.8); }
+                  100% { transform: rotate(55deg) scaleX(1.2); }
                 }
                 @keyframes disco-sweep-right {
-                  0% { transform: rotate(15deg); }
-                  100% { transform: rotate(-45deg); }
+                  0% { transform: rotate(35deg) scaleX(1.2); }
+                  100% { transform: rotate(-55deg) scaleX(0.8); }
                 }
                 @keyframes disco-sweep-center {
-                  0% { transform: translateX(-50px) rotate(-10deg); }
-                  100% { transform: translateX(50px) rotate(10deg); }
+                  0% { transform: translateX(-80px) rotate(-25deg) scaleY(0.85); }
+                  100% { transform: translateX(80px) rotate(25deg) scaleY(1.15); }
                 }
                 @keyframes disco-sweep-center-right {
-                  0% { transform: translateX(50px) rotate(10deg); }
-                  100% { transform: translateX(-50px) rotate(-10deg); }
+                  0% { transform: translateX(80px) rotate(25deg) scaleY(1.15); }
+                  100% { transform: translateX(-80px) rotate(-25deg) scaleY(0.85); }
                 }
                 @keyframes disco-bulb {
-                  0% { transform: scale(0.6); opacity: 0.15; filter: blur(2px); }
-                  100% { transform: scale(1.4); opacity: 0.95; filter: blur(0px); }
+                  0% { transform: scale(0.5); opacity: 0.1; filter: blur(3px); }
+                  100% { transform: scale(1.6); opacity: 1.0; filter: blur(0.5px); }
+                }
+                @keyframes spotlight-opacity-shimmer {
+                  0% { opacity: 0.25; filter: blur(14px) saturate(0.8); }
+                  50% { opacity: 0.95; filter: blur(6px) saturate(1.8); }
+                  100% { opacity: 0.45; filter: blur(10px) saturate(1.1); }
                 }
                 .disco-sync-bg {
                   transition: background-color 0.1s ease-out, border-color 0.1s ease-out !important;
@@ -8165,6 +8682,21 @@ export default function CovalentColor({
             )}
 
             {/* Core projectable elements */}
+            {isDiscoActive && (
+              <circle
+                cx={centerX}
+                cy={centerY}
+                r={160 * scale}
+                className="pointer-events-none mix-blend-screen transition-all duration-300"
+                style={{
+                  fill: `var(--disco-color, #A855F7)`,
+                  opacity: `calc(0.12 * var(--disco-energy, 0) + 0.04)`,
+                  transform: `scale(calc(1.0 + var(--disco-energy, 0) * 0.12))`,
+                  transformOrigin: `${centerX}px ${centerY}px`,
+                  filter: `blur(calc(24px + var(--disco-energy, 0) * 16px))`,
+                }}
+              />
+            )}
             <g 
               id="covalent-projected-mesh"
               style={isDiscoActive ? {
@@ -8440,10 +8972,11 @@ export default function CovalentColor({
               )}
             </g>
           </svg>
+          )}
 
           {/* Victory Overlay - non-blocking HUD-style card */}
           <AnimatePresence>
-            {stats.pct === 100 && (
+            {(!isMinimized && stats.pct === 100) && (
               <motion.div
                 initial={{ opacity: 0, y: 30, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -8578,7 +9111,7 @@ export default function CovalentColor({
           </AnimatePresence>
 
           {/* Thermodynamic Downtime Guide & Interactive Tutor overlay (Bottom Left) */}
-          {downtimeMode && (
+          {(downtimeMode && !isMinimized) && (
             <div 
               onPointerDown={(e) => e.stopPropagation()}
               onPointerMove={(e) => e.stopPropagation()}
@@ -8690,6 +9223,7 @@ export default function CovalentColor({
           )}
 
         {/* ACCESSIBILITY CONGRUENCE HUD */}
+        {!isMinimized && (
         <div className={`w-[92%] max-w-[850px] bg-[#0E1012]/95 backdrop-blur-md border border-amber-500/25 rounded-lg p-3 sm:p-3.5 mb-16 sm:mb-20 z-10 shadow-[0_8px_32px_rgba(0,0,0,0.75)] flex flex-col sm:flex-row gap-3 font-mono transition-all duration-300 pointer-events-auto ${hoveredElement ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
           {/* HUD Left Info */}
           <div className="flex flex-col justify-between shrink-0 sm:w-44 border-b sm:border-b-0 sm:border-r border-[#2A2D30] pb-2 sm:pb-0 sm:pr-3">
@@ -8728,7 +9262,9 @@ export default function CovalentColor({
             )}
           </div>
         </div>
+        )}
         {/* BOTTOM: Glowing Color Crystal Palette Selector */}
+        {!isMinimized && (
         <div className={`absolute bottom-0 inset-x-0 backdrop-blur border-t p-3 flex flex-col md:flex-row items-center justify-between gap-3 z-10 font-mono transition-colors duration-700 ${
           overseerModeActive 
             ? 'bg-[#1C1215]/90 border-pink-500/20 text-pink-100 shadow-[0_-4px_30px_rgba(236,72,153,0.02)]' 
@@ -8819,11 +9355,13 @@ export default function CovalentColor({
             )}
           </AnimatePresence>
         </div>
+        )}
       </main>
 
       {/* CONFIGURATION PANEL (Right Drawer/Sidebar) */}
       <aside className={`
         fixed inset-y-0 right-0 z-30 w-[85%] sm:w-80 border-l flex flex-col p-4 font-mono overflow-y-auto max-h-full transition-all duration-300
+        ${isMinimized ? 'hidden lg:hidden pointer-events-none' : ''}
         ${isConfigOpen && !is0xSWMode ? 'translate-x-0' : 'translate-x-full'}
         lg:static lg:translate-x-0 lg:w-80 lg:shrink-0
         ${(!isConfigOpen || is0xSWMode) ? 'lg:hidden' : 'lg:flex'}
@@ -9142,6 +9680,82 @@ export default function CovalentColor({
                     <option value="off">Deactivated</option>
                   </select>
                 </div>
+              </div>
+
+              {/* MPEG Spotlight controls */}
+              <div className="pt-2 border-t border-purple-500/15 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[7.5px] font-bold text-purple-300 uppercase tracking-wider font-mono">MPEG Spotlight Overlay</span>
+                  <label className="relative inline-flex items-center cursor-pointer select-none">
+                    <input 
+                      type="checkbox" 
+                      checked={isMpegSpotlightActive}
+                      onChange={(e) => {
+                        const val = e.target.checked;
+                        setIsMpegSpotlightActive(val);
+                        onAddLog(`[MPEG LIGHTS] Spotlight overlay ${val ? 'enabled' : 'disabled'}.`, val ? "success" : "info");
+                      }}
+                      className="sr-only peer"
+                    />
+                    <div className="w-7 h-4 bg-zinc-850 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-500 peer-checked:after:bg-purple-300 after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-purple-950 peer-checked:border peer-checked:border-purple-500/40 border border-zinc-700"></div>
+                  </label>
+                </div>
+
+                {isMpegSpotlightActive && (
+                  <div className="space-y-2 pl-2 border-l border-purple-500/15">
+                    {/* Opacity slider */}
+                    <div className="space-y-0.5">
+                      <div className="flex justify-between items-center text-[7px] font-mono text-[#888]">
+                        <span>PROJECTION OPACITY</span>
+                        <span className="text-purple-400 font-bold">{(mpegSpotlightOpacity * 100).toFixed(0)}%</span>
+                      </div>
+                      <input 
+                        type="range"
+                        min="0.05"
+                        max="1.0"
+                        step="0.05"
+                        value={mpegSpotlightOpacity}
+                        onChange={(e) => setMpegSpotlightOpacity(parseFloat(e.target.value))}
+                        className="w-full accent-purple-400 h-1 bg-neutral-800 rounded-lg cursor-pointer"
+                      />
+                    </div>
+
+                    {/* Scale slider */}
+                    <div className="space-y-0.5">
+                      <div className="flex justify-between items-center text-[7px] font-mono text-[#888]">
+                        <span>PROJECTION SCALE (ZOOM)</span>
+                        <span className="text-purple-400 font-bold">{mpegSpotlightScale.toFixed(2)}x</span>
+                      </div>
+                      <input 
+                        type="range"
+                        min="0.5"
+                        max="2.5"
+                        step="0.05"
+                        value={mpegSpotlightScale}
+                        onChange={(e) => setMpegSpotlightScale(parseFloat(e.target.value))}
+                        className="w-full accent-purple-400 h-1 bg-neutral-800 rounded-lg cursor-pointer"
+                      />
+                    </div>
+
+                    {/* Glitch toggle */}
+                    <div className="flex items-center justify-between text-[7px] font-mono text-[#888]">
+                      <span>GLITCH / BITSTREAM JITTER</span>
+                      <label className="relative inline-flex items-center cursor-pointer select-none">
+                        <input 
+                          type="checkbox" 
+                          checked={isSpotlightGlitchActive}
+                          onChange={(e) => {
+                            const val = e.target.checked;
+                            setIsSpotlightGlitchActive(val);
+                            onAddLog(`[MPEG LIGHTS] Glitch/jitter mode ${val ? 'overdrive active' : 'deactivated'}.`, val ? "warning" : "info");
+                          }}
+                          className="sr-only peer"
+                        />
+                        <div className="w-6 h-3 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[1px] after:left-[1px] after:bg-zinc-500 peer-checked:after:bg-red-400 after:rounded-full after:h-2.5 after:w-2.5 after:transition-all peer-checked:bg-red-950 peer-checked:border peer-checked:border-red-500/50 border border-zinc-700"></div>
+                      </label>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Fun Be <> Auto-drive interactive prompt trigger */}

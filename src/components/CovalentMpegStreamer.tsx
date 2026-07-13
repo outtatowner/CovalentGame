@@ -1569,14 +1569,15 @@ export default function CovalentMpegStreamer({
                         className="relative flex items-center justify-center font-bold transition-all duration-100 rounded-[0.5px] overflow-hidden"
                         style={{
                           backgroundColor: mb.active ? `${mb.color}25` : '#050608',
-                          border: mb.active ? `1px solid ${mb.color}40` : '1px solid rgba(168,85,247,0.02)',
                           transform: (beCovalentMode && mb.active && mb.rotation) ? mb.rotation : undefined,
+                          borderTop: mb.active ? `1px solid ${mb.color}40` : '1px solid rgba(168,85,247,0.02)',
+                          borderLeft: mb.active ? `1px solid ${mb.color}40` : '1px solid rgba(168,85,247,0.02)',
                           borderRight: (beCovalentMode && selectedMatrixView === 'all' && (mb.id % 24) === 11) 
                             ? '1.5px solid rgba(236, 72, 153, 0.45)' 
-                            : undefined,
+                            : (mb.active ? `1px solid ${mb.color}40` : '1px solid rgba(168,85,247,0.02)'),
                           borderBottom: (beCovalentMode && selectedMatrixView === 'all' && Math.floor(mb.id / 24) === 11) 
                             ? '1.5px solid rgba(236, 72, 153, 0.45)' 
-                            : undefined,
+                            : (mb.active ? `1px solid ${mb.color}40` : '1px solid rgba(168,85,247,0.02)'),
                         }}
                       >
                         {/* Motion Vector Arrows / Sparkles */}

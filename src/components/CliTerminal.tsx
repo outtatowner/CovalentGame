@@ -77,6 +77,8 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, overseerMo
         return 'text-[#FFD700] font-bold';
       case 'input':
         return 'text-[#E0E0E0]';
+      case 'peer_message':
+        return 'text-[#8B5CF6] italic';
       default:
         return 'text-[#BBB]';
     }
@@ -95,6 +97,7 @@ export default function CliTerminal({ lines, onExecuteCommand, nodes, overseerMo
         <div className="flex items-center space-x-2">
           <Terminal className={`w-3.5 h-3.5 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`} />
           <span className="text-[10px] font-bold text-[#BBB] tracking-wider">COVALENT_DIRECT_SHELL v1.4.2</span>
+          <span className="text-[8px] px-1 bg-violet-950 text-violet-400 rounded">P2P:ACTIVE</span>
         </div>
         <div className="flex items-center space-x-1">
           <span className="w-1.5 h-1.5 rounded-sm bg-[#FF3131]"></span>

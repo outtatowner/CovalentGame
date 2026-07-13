@@ -30,6 +30,7 @@ import { playNote, getAudioContext, setGlobalMuted, isGlobalMuted } from '../lib
 interface GameLoadingScreenProps {
   onComplete: () => void;
   overseerModeActive?: boolean;
+  onDiscoLaunch?: () => void;
 }
 
 interface LoadingTask {
@@ -55,7 +56,7 @@ const LOCAL_TRACKS = [
   { name: 'The Null Frontier', file: 'the_null_frontier.mp3' }
 ];
 
-export default function GameLoadingScreen({ onComplete, overseerModeActive = true }: GameLoadingScreenProps) {
+export default function GameLoadingScreen({ onComplete, overseerModeActive = true, onDiscoLaunch }: GameLoadingScreenProps) {
   const [progress, setProgress] = useState<number>(0);
   const [isDone, setIsDone] = useState<boolean>(false);
   const [engaged, setEngaged] = useState<boolean>(false);
@@ -650,8 +651,6 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
                 <AnimatePresence mode="wait">
                   {isDone ? (
                     <div className="w-full flex gap-3">
-                      
-
                       <motion.button
                         initial={{ scale: 0.8, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
@@ -665,11 +664,27 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
                       >
                         🚀 ENGAGE NEURAL CORE
                       </motion.button>
+
+                      <motion.button
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.9, opacity: 0 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (audioRef.current) {
+                            audioRef.current.pause();
+                          }
+                          if (onDiscoLaunch) {
+                            onDiscoLaunch();
+                          }
+                        }}
+                        className="flex-1 py-2 font-black text-[11px] rounded-lg uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(236,72,153,0.35)] cursor-pointer transition-all bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white hover:shadow-[0_0_30px_rgba(236,72,153,0.55)] hover:brightness-110 active:scale-[0.98] border border-purple-400/40 animate-pulse"
+                      >
+                        🪩 ENGAGE DISCO REMIX
+                      </motion.button>
                     </div>
                   ) : (
                     <div className="w-full flex items-center justify-between">
-                      
-                      
                       <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 0.5 }}
@@ -677,6 +692,23 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
                       >
                         Syncing neural projections...
                       </motion.div>
+
+                      <motion.button
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (audioRef.current) {
+                            audioRef.current.pause();
+                          }
+                          if (onDiscoLaunch) {
+                            onDiscoLaunch();
+                          }
+                        }}
+                        className="py-1 px-3 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[9px] rounded uppercase flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-[0_0_12px_rgba(236,72,153,0.3)] hover:shadow-[0_0_20px_rgba(236,72,153,0.5)] border border-purple-400/30 animate-pulse"
+                      >
+                        <span>🪩 LAUNCH DISCO NOW</span>
+                      </motion.button>
                     </div>
                   )}
                 </AnimatePresence>
