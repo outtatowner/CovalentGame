@@ -286,6 +286,19 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
     }
   }, [isDone, overseerModeActive]);
 
+  // Cleanup: explicitly pause and clear the loading soundtrack on unmount
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        try {
+          audioRef.current.pause();
+        } catch (e) {
+          console.warn("Error pausing loading audio on unmount:", e);
+        }
+      }
+    };
+  }, []);
+
   const handleLaunch = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     // Pause loading screen music before entering the main game

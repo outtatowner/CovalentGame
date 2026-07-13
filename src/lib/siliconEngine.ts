@@ -100,6 +100,17 @@ export function handleSiliconAction(token: string, actionType: string, parameter
   const session = getOrCreateSession(token);
   const now = Date.now();
 
+  // 0. Identity Parity Check (Tautological Validation)
+  // Ensures Covalent Native Kernel Principle: self === self (1===1)
+  if (session.state !== session.state) {
+    return {
+      action_status: "TERMINATED",
+      engine_logs: "TOPOLOGICAL_PARITY_FRACTURE: Ontological fracture detected. Self identity mismatch.",
+      reward_delta: -5000,
+      invalid_move: true
+    };
+  }
+
   // 1. Rate-Limiting Check (50 requests/sec limit)
   session.requestTimestamps = session.requestTimestamps.filter(t => now - t < 1000);
   if (session.requestTimestamps.length >= 50) {

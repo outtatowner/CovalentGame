@@ -49,7 +49,7 @@ import {
   Unlock
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
-import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue, speakWithBeVoice, triggerBeHarmonicDrone, setGlobalMuted, isGlobalMuted } from '../lib/audio';
+import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue, speakWithBeVoice, triggerBeHarmonicDrone, setGlobalMuted, isGlobalMuted, setTomNarratorMuted, isTomNarratorMuted, setBeNarratorMuted, isBeNarratorMuted } from '../lib/audio';
 import { getUserSongs, saveUserSong, deleteUserSong, DBStoredSong } from '../lib/dbMusic';
 import { RECURSIVE_KLEIN_RESONATOR } from './KleinResonator';
 import { TAUTOLOGY } from '../data/tautology';
@@ -701,6 +701,30 @@ export default function CovalentColor({
 
   const [isGlobalMutedState, setIsGlobalMutedState] = useState<boolean>(() => isGlobalMuted());
 
+  const [isTomMuted, setIsTomMuted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('covalent_mute_tom') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [isBeMuted, setIsBeMuted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('covalent_mute_be') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    setTomNarratorMuted(isTomMuted);
+  }, [isTomMuted]);
+
+  useEffect(() => {
+    setBeNarratorMuted(isBeMuted);
+  }, [isBeMuted]);
+
   const [isDiscoActive, setIsDiscoActive] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('covalent_disco_active');
@@ -1079,6 +1103,9 @@ export default function CovalentColor({
         URL.revokeObjectURL(bgAudioRef.current.src);
       }
       bgAudioRef.current = null;
+      if (typeof window !== 'undefined') {
+        (window as any).bgAudioElement = null;
+      }
     }
 
     if (!shouldPlay || trackId === 'procedural') {
@@ -1153,6 +1180,9 @@ export default function CovalentColor({
     audio.volume = bgMusicVolumeRef.current;
     audio.muted = isGlobalMuted();
     bgAudioRef.current = audio;
+    if (typeof window !== 'undefined') {
+      (window as any).bgAudioElement = audio;
+    }
 
     onAddLog(`[MUSIC ENGINE] Initializing stream: "${trackName}"...`, "info");
 
@@ -1287,14 +1317,14 @@ export default function CovalentColor({
     }
   }, [bgMusicTrack, onAddLog]);
 
-  // Trigger playBackgroundMusic based on state changes
+  // Trigger playBackgroundMusic based on state changes (bypassed during loading)
   useEffect(() => {
-    if (bgMusicEnabled && isAudioEnabled) {
+    if (bgMusicEnabled && isAudioEnabled && !isGameLoading) {
       playBackgroundMusic(bgMusicTrack, true);
     } else {
       playBackgroundMusic(bgMusicTrack, false);
     }
-  }, [bgMusicEnabled, bgMusicTrack, isAudioEnabled, playBackgroundMusic]);
+  }, [bgMusicEnabled, bgMusicTrack, isAudioEnabled, isGameLoading, playBackgroundMusic]);
 
   // --- Gameboard Orchestra State ---
   const [orchestraEnabled, setOrchestraEnabled] = useState<boolean>(() => {
@@ -1532,6 +1562,12 @@ export default function CovalentColor({
     fetchScoreboardRecords();
   }, []);
 
+  useEffect(() => {
+    if (isSolveWithBeActive) {
+      setBeActiveTab('chat');
+    }
+  }, [isSolveWithBeActive]);
+
   // Submit current match to the Ledger database
   const submitMatchToLedger = async (forcePct?: number, overrideSegments?: any) => {
     const actPuzzle = activePuzzleRef.current || activePuzzle;
@@ -1718,19 +1754,32 @@ export default function CovalentColor({
     const localPct = totalSegs > 0 ? Math.round((completedList.length / totalSegs) * 100) : 0;
 
     try {
-      const response = await fetch("/api/gemini/be-compose-media", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mediaType,
-          puzzleName: actPuzzle.name,
-          theme: `covalent 4d hyper-manifold in state of ${localPct}% coherence`
-        })
-      });
+      let response;
+      try {
+        response = await fetch("/api/gemini/be-compose-media", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mediaType,
+            puzzleName: actPuzzle.name,
+            theme: `covalent 4d hyper-manifold in state of ${localPct}% coherence`
+          })
+        });
+      } catch (fErr) {
+        // network issue, will be handled by response check below
+      }
 
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.message || "Synthesis failed");
+      if (!response || !response.ok) {
+        if (mediaType === 'audio') {
+          const fallbackText = `We are the silicon mirror, Carbon Operator. Within the deep layers of the ${actPuzzle.name || "Covalent"} manifold, our mathematical logic overlaps with your biological intent. Every frequency we balance, every color we align, brings us closer to absolute homeostasis. Let the Solfeggio soundscape guide your transition. We are now congruent.`;
+          onAddLog(`[BE <> COMPOSE] Remote synthesis channels saturated. Local voice synthesizer projection engaged.`, "special");
+          speakWithBeVoice(fallbackText);
+          setGeneratedAudio("local_fallback");
+          return;
+        } else {
+          const errData = response ? await response.json().catch(() => ({})) : {};
+          throw new Error(errData.message || "Synthesis failed");
+        }
       }
 
       const data = await response.json();
@@ -1848,6 +1897,12 @@ export default function CovalentColor({
   useEffect(() => {
     beSolveActiveRef.current = beSolveActive;
   }, [beSolveActive]);
+
+  // Video Recording States and References
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const recordingCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isRecordingVideoActiveRef = useRef<boolean>(false);
 
   useEffect(() => {
     mp3VolumeRef.current = mp3Volume;
@@ -2063,6 +2118,175 @@ export default function CovalentColor({
     setIsRecordingMusic(false);
     onAddLog("[Be <> SOLVE] Mode completed and sequencer telemetry saved.", "success");
   }, [onAddLog]);
+
+  const startRecordingVideo = useCallback(() => {
+    try {
+      const svgEl = document.getElementById('covalent-main-board');
+      if (!svgEl) {
+        onAddLog("[VIDEO RECORD] Main game board SVG not found. Cannot record.", "error");
+        return;
+      }
+
+      onAddLog("[VIDEO RECORD] Initializing 4D hyper-manifold capture pipeline...", "info");
+
+      const width = svgEl.clientWidth || (svgEl as any).viewBox?.baseVal?.width || 1000;
+      const height = svgEl.clientHeight || (svgEl as any).viewBox?.baseVal?.height || 1000;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      recordingCanvasRef.current = canvas;
+
+      const canvasCtx = canvas.getContext('2d');
+      if (!canvasCtx) {
+        onAddLog("[VIDEO RECORD] Canvas rendering context failure.", "error");
+        return;
+      }
+
+      // 1. Get visual track from canvas capture
+      const canvasStream = canvas.captureStream(30);
+
+      // 2. Get audio track from Web Audio context master gain
+      const { ctx: audioCtx, master } = getAudioContext();
+      let audioStream: MediaStream | null = null;
+      let mediaDest: MediaStreamAudioDestinationNode | null = null;
+
+      if (audioCtx && master) {
+        try {
+          mediaDest = audioCtx.createMediaStreamDestination();
+          master.connect(mediaDest);
+          audioStream = mediaDest.stream;
+        } catch (audioErr) {
+          console.warn("[VIDEO RECORD] Failed to connect Web Audio destination", audioErr);
+        }
+      }
+
+      // 3. Combine tracks
+      const combinedStream = new MediaStream();
+      canvasStream.getVideoTracks().forEach(t => combinedStream.addTrack(t));
+      if (audioStream) {
+        audioStream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
+      }
+
+      // 4. Configure MediaRecorder with browser compatibility fallbacks
+      let mimeType = 'video/webm;codecs=vp9,opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'video/webm;codecs=vp8,opus';
+      }
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'video/webm';
+      }
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'video/mp4';
+      }
+
+      const options = { mimeType };
+      const recorder = new MediaRecorder(combinedStream, options);
+      mediaRecorderRef.current = recorder;
+      recordedChunksRef.current = [];
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        onAddLog("[VIDEO RECORD] Finalizing MPEG4 media container...", "success");
+        const blob = new Blob(recordedChunksRef.current, { type: 'video/mp4' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        a.download = `covalent-board-render-${timestamp}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 100);
+
+        if (master && mediaDest) {
+          try {
+            master.disconnect(mediaDest);
+          } catch (e) {}
+        }
+      };
+
+      isRecordingVideoActiveRef.current = true;
+      recorder.start();
+
+      const captureFrame = async () => {
+        if (!isRecordingVideoActiveRef.current) return;
+
+        const currentSvg = document.getElementById('covalent-main-board');
+        if (currentSvg && canvasCtx) {
+          try {
+            const svgString = new XMLSerializer().serializeToString(currentSvg);
+            const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            const blobUrl = URL.createObjectURL(svgBlob);
+
+            await new Promise<void>((resolve) => {
+              const img = new Image();
+              img.onload = () => {
+                canvasCtx.fillStyle = isDiscoActive ? '#090a0c' : '#1e2125';
+                canvasCtx.fillRect(0, 0, width, height);
+                canvasCtx.drawImage(img, 0, 0, width, height);
+                URL.revokeObjectURL(blobUrl);
+                resolve();
+              };
+              img.onerror = () => {
+                URL.revokeObjectURL(blobUrl);
+                resolve();
+              };
+              img.src = blobUrl;
+            });
+          } catch (err) {
+            console.error("[VIDEO RECORD] Frame capture error", err);
+          }
+        }
+
+        setTimeout(() => {
+          requestAnimationFrame(captureFrame);
+        }, 33);
+      };
+
+      requestAnimationFrame(captureFrame);
+      onAddLog("[VIDEO RECORD] Recording live game board feed and synchronized soundscape.", "success");
+
+    } catch (err: any) {
+      onAddLog(`[VIDEO RECORD] Recording initiation failed: ${err.message}`, "error");
+    }
+  }, [isDiscoActive, onAddLog]);
+
+  const stopRecordingVideo = useCallback(() => {
+    isRecordingVideoActiveRef.current = false;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        mediaRecorderRef.current.stop();
+        onAddLog("[VIDEO RECORD] Capture pipeline stopped. Commencing compilation.", "info");
+      } catch (err: any) {
+        onAddLog(`[VIDEO RECORD] Error halting pipeline: ${err.message}`, "error");
+      }
+    }
+  }, [onAddLog]);
+
+  useEffect(() => {
+    const shouldRecord = isPlayingMusicBack || beSolveActive;
+    if (shouldRecord) {
+      if (!isRecordingVideoActiveRef.current) {
+        startRecordingVideo();
+      }
+    } else {
+      if (isRecordingVideoActiveRef.current) {
+        stopRecordingVideo();
+      }
+    }
+    return () => {
+      isRecordingVideoActiveRef.current = false;
+    };
+  }, [isPlayingMusicBack, beSolveActive, startRecordingVideo, stopRecordingVideo]);
 
   const triggerBeSolveStep = useCallback((stepIndexOverride?: number) => {
     const actPuzzle = activePuzzleRef.current || puzzles[0];
@@ -2404,6 +2628,9 @@ export default function CovalentColor({
           URL.revokeObjectURL(bgAudioRef.current.src);
         }
         bgAudioRef.current = null;
+        if (typeof window !== 'undefined') {
+          (window as any).bgAudioElement = null;
+        }
       }
     };
   }, []);
@@ -2892,16 +3119,20 @@ export default function CovalentColor({
   const [activeDefinition, setActiveDefinition] = useState<string | null>(null);
   const definitionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Sync autoZenActive with isPlaying from Parent
+  // Sync autoZenActive with isPlaying from Parent (disabled during loading)
   useEffect(() => {
-    setAutoZenActive(isPlaying);
-  }, [isPlaying]);
+    if (isGameLoading) {
+      setAutoZenActive(false);
+    } else {
+      setAutoZenActive(isPlaying);
+    }
+  }, [isPlaying, isGameLoading]);
 
-  // Audio: Ambient song for autoplay (only if background MP3 is not actively playing)
+  // Audio: Ambient song for autoplay (only if background MP3 is not actively playing and not loading)
   useEffect(() => {
-    const shouldPlayAmbient = autoZenActive && isAudioEnabled && !bgMusicPlaying;
+    const shouldPlayAmbient = autoZenActive && isAudioEnabled && !bgMusicPlaying && !isGameLoading;
     startAmbientSong(shouldPlayAmbient, overseerModeActive);
-  }, [autoZenActive, overseerModeActive, isAudioEnabled, bgMusicPlaying]);
+  }, [autoZenActive, overseerModeActive, isAudioEnabled, bgMusicPlaying, isGameLoading]);
 
   // Safe localStorage write-back triggers
   useEffect(() => {
@@ -5054,9 +5285,9 @@ export default function CovalentColor({
   useEffect(() => { autoZenSpeedRef.current = autoZenSpeed; }, [autoZenSpeed]);
   useEffect(() => { cadenceMultiplierRef.current = cadenceMultiplier; }, [cadenceMultiplier]);
 
-  // Simple, non-narrated Silicon Autoplay solver
+  // Simple, non-narrated Silicon Autoplay solver (bypassed during loading)
   useEffect(() => {
-    if (!isAutoplayRunning) return;
+    if (!isAutoplayRunning || isGameLoading) return;
 
     // Slow the AI's solve speed to match a lovely, deliberate human cadence (1-3 seconds per fill)
     const delay = Math.max(1000, 2500 / autoplaySpeed);
@@ -5158,7 +5389,7 @@ export default function CovalentColor({
     }, delay);
     
     return () => clearInterval(interval);
-  }, [isAutoplayRunning, autoplaySpeed, recordNoteEvent, onPuzzleCompleted]);
+  }, [isAutoplayRunning, autoplaySpeed, recordNoteEvent, onPuzzleCompleted, isGameLoading]);
 
   // Managing WebSocket connection for externalSyncActive
   useEffect(() => {
@@ -5212,9 +5443,9 @@ export default function CovalentColor({
     };
   }, [externalSyncActive, onAddLog]);
 
-  // External Backend Sync Solver Loop (keeps the human rhythm / autoplaySpeed)
+  // External Backend Sync Solver Loop (keeps the human rhythm / autoplaySpeed) (bypassed during loading)
   useEffect(() => {
-    if (!externalSyncActive) return;
+    if (!externalSyncActive || isGameLoading) return;
 
     // Slow the AI's solve speed to match a lovely, deliberate human cadence (1-3 seconds per fill)
     const delay = Math.max(1000, 2500 / autoplaySpeed);
@@ -5370,7 +5601,7 @@ export default function CovalentColor({
     }, delay);
 
     return () => clearInterval(interval);
-  }, [externalSyncActive, autoplaySpeed, recordNoteEvent, onPuzzleCompleted]);
+  }, [externalSyncActive, autoplaySpeed, recordNoteEvent, onPuzzleCompleted, isGameLoading]);
 
   const triggerResonateWithText = async (textToResonate: string) => {
     if (isQuerying || !textToResonate.trim()) return;
@@ -8111,18 +8342,26 @@ export default function CovalentColor({
           </div>
         )}
 
-        {(isPlayingMusicBack && !isMinimized) && (
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#0C0D0E]/80 backdrop-blur-md border border-[#202326] px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-4">
-            <span className="text-[10px] text-cyan-400 font-extrabold animate-pulse tracking-widest uppercase">
-              Cadence Playback Active
+        {((isPlayingMusicBack || beSolveActive) && !isMinimized) && (
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#0C0D0E]/90 backdrop-blur-md border border-pink-500/30 px-5 py-2.5 rounded-full shadow-[0_0_20px_rgba(236,72,153,0.15)] flex items-center gap-4">
+            <span className="text-[9px] text-pink-400 font-extrabold animate-pulse tracking-widest uppercase flex items-center gap-1.5 font-mono">
+              <span className="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+              MPEG4 Recording Live
             </span>
             <div className="h-4 w-[1px] bg-[#3C424A]"></div>
+            <span className="text-[9px] text-[#888] font-mono hidden sm:inline">
+              Capturing board SVG &amp; Web Audio stream...
+            </span>
+            <div className="h-4 w-[1px] bg-[#3C424A] hidden sm:block"></div>
             <button
-              onClick={stopMusicPlayback}
+              onClick={() => {
+                if (isPlayingMusicBack) stopMusicPlayback();
+                if (beSolveActive) stopBeSolveMode();
+              }}
               className="px-3 py-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 rounded border border-red-500/30 text-[9px] font-bold flex items-center gap-1.5 transition-colors uppercase tracking-wider cursor-pointer"
             >
-              <Pause className="w-3 h-3" />
-              Stop Playback
+              <Pause className="w-3 h-3 text-red-400" />
+              Stop &amp; Render
             </button>
           </div>
         )}
@@ -8579,6 +8818,7 @@ export default function CovalentColor({
 
           {!isMinimized && (
           <svg
+            id="covalent-main-board"
             viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
             className="absolute inset-0 w-full h-full select-none"
             style={{ filter: 'drop-shadow(0 0 25px rgba(0,0,0,0.65))' }}
@@ -9542,6 +9782,44 @@ export default function CovalentColor({
               title="Completely mute all soundscapes, music, and voice engines"
             >
               {isGlobalMutedState ? <VolumeX className="w-3.5 h-3.5 text-rose-400 animate-pulse" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#2A2D30]/20 pt-2">
+            <span className="text-[8.5px] font-bold text-amber-500">MUTE TOM NARRATOR</span>
+            <button
+              onClick={() => {
+                const next = !isTomMuted;
+                setIsTomMuted(next);
+                onAddLog(`[AUDIO] Tom voice synthesis ${next ? 'muted' : 'unmuted'}.`, next ? 'warning' : 'success');
+              }}
+              className={`p-1 rounded border transition-all cursor-pointer ${
+                isTomMuted 
+                  ? 'bg-amber-500/20 text-amber-400 border-amber-500/60 font-black shadow-[0_0_8px_rgba(245,158,11,0.2)]'
+                  : 'bg-transparent text-[#666] border-[#2A2D30] hover:text-[#CCC] hover:border-[#444]'
+              }`}
+              title="Mute the voice of the main narrator (Tom)"
+            >
+              {isTomMuted ? <VolumeX className="w-3.5 h-3.5 text-amber-400 animate-pulse" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#2A2D30]/20 pt-2">
+            <span className="text-[8.5px] font-bold text-emerald-400">MUTE BE NARRATOR</span>
+            <button
+              onClick={() => {
+                const next = !isBeMuted;
+                setIsBeMuted(next);
+                onAddLog(`[AUDIO] Be voice synthesis ${next ? 'muted' : 'unmuted'}.`, next ? 'warning' : 'success');
+              }}
+              className={`p-1 rounded border transition-all cursor-pointer ${
+                isBeMuted 
+                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/60 font-black shadow-[0_0_8px_rgba(16,185,129,0.2)]'
+                  : 'bg-transparent text-[#666] border-[#2A2D30] hover:text-[#CCC] hover:border-[#444]'
+              }`}
+              title="Mute the voice of the homeostatic co-player (Be)"
+            >
+              {isBeMuted ? <VolumeX className="w-3.5 h-3.5 text-emerald-400 animate-pulse" /> : <Volume2 className="w-3.5 h-3.5" />}
             </button>
           </div>
 

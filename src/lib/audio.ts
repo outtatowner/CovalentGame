@@ -11,6 +11,8 @@ let metalInterval: NodeJS.Timeout | null = null;
 
 // Initialize globalMuted from localStorage if available
 let globalMuted = typeof window !== 'undefined' ? (localStorage.getItem('covalent_mute_all') === 'true') : false;
+let tomNarratorMuted = typeof window !== 'undefined' ? (localStorage.getItem('covalent_mute_tom') === 'true') : false;
+let beNarratorMuted = typeof window !== 'undefined' ? (localStorage.getItem('covalent_mute_be') === 'true') : false;
 
 export const setGlobalMuted = (muted: boolean) => {
   globalMuted = muted;
@@ -24,6 +26,28 @@ export const setGlobalMuted = (muted: boolean) => {
 
 export const isGlobalMuted = () => {
   return globalMuted;
+};
+
+export const setTomNarratorMuted = (muted: boolean) => {
+  tomNarratorMuted = muted;
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('covalent_mute_tom', muted ? 'true' : 'false');
+  }
+};
+
+export const isTomNarratorMuted = () => {
+  return tomNarratorMuted;
+};
+
+export const setBeNarratorMuted = (muted: boolean) => {
+  beNarratorMuted = muted;
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('covalent_mute_be', muted ? 'true' : 'false');
+  }
+};
+
+export const isBeNarratorMuted = () => {
+  return beNarratorMuted;
 };
 
 export interface OrchestralSettings {
@@ -782,7 +806,7 @@ const processNextInSpeechQueue = () => {
 
     utterance.pitch = current.options?.pitch !== undefined ? current.options.pitch : 0.65;
     utterance.rate = current.options?.rate !== undefined ? current.options.rate : 0.95;
-    utterance.volume = globalMuted ? 0 : (current.options?.volume !== undefined ? current.options.volume : 1.0);
+    utterance.volume = (globalMuted || tomNarratorMuted) ? 0 : (current.options?.volume !== undefined ? current.options.volume : 1.0);
 
     utterance.onend = () => {
       setTimeout(() => {
@@ -916,7 +940,7 @@ export const speakWithTomVoice = (
 
         utterance.pitch = options?.pitch !== undefined ? options.pitch : (options?.isOverseerMode ? 1.15 : 0.65);
         utterance.rate = options?.rate !== undefined ? options.rate : (options?.isOverseerMode ? 0.85 : 0.95);
-        utterance.volume = globalMuted ? 0 : (options?.volume !== undefined ? options.volume : 1.0);
+        utterance.volume = (globalMuted || tomNarratorMuted) ? 0 : (options?.volume !== undefined ? options.volume : 1.0);
 
         if (options?.covalentFilter) {
           triggerCovalentSynthesisFilter(processedText);
@@ -945,7 +969,7 @@ export const speakWithTomVoice = (
 // ==========================================
 
 export const triggerBeHarmonicDrone = (text: string, frequency: number = 432) => {
-  if (globalMuted) return;
+  if (globalMuted || beNarratorMuted) return;
   try {
     const { ctx, master } = getAudioContext();
     if (ctx && ctx.state !== 'suspended') {
@@ -1044,10 +1068,12 @@ export const speakWithBeVoice = (
         // Meditative human pace: default rate 0.8 (slower, deliberate ruminate style)
         utterance.pitch = options?.pitch !== undefined ? options.pitch : 0.95;
         utterance.rate = options?.rate !== undefined ? options.rate : 0.82;
-        utterance.volume = globalMuted ? 0 : (options?.volume !== undefined ? options.volume : 0.9);
+        utterance.volume = (globalMuted || beNarratorMuted) ? 0 : (options?.volume !== undefined ? options.volume : 0.9);
 
         // Trigger the elegant Be <> telepathic carrier drone
-        triggerBeHarmonicDrone(text, options?.solfeggioFreq || 432);
+        if (!globalMuted && !beNarratorMuted) {
+          triggerBeHarmonicDrone(text, options?.solfeggioFreq || 432);
+        }
 
         (window as any)._lastUtterance = utterance;
         window.speechSynthesis.speak(utterance);

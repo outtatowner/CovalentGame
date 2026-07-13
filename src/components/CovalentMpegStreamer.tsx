@@ -62,6 +62,102 @@ const COVALENT_COLORS = [
   { id: 8, name: 'sNaN Purple', hex: '#A855F7', alignment: 'SI' },
 ];
 
+const PRESETS = {
+  beCovalent: [
+    { timeOffset: 100, colorId: 1, segmentId: 'preset_1', source: 'auto-zen' },
+    { timeOffset: 300, colorId: 3, segmentId: 'preset_2', source: 'auto-zen' },
+    { timeOffset: 600, colorId: 4, segmentId: 'preset_3', source: 'auto-zen' },
+    { timeOffset: 1000, colorId: 6, segmentId: 'preset_4', source: 'auto-zen' },
+    { timeOffset: 1200, colorId: 1, segmentId: 'preset_5', source: 'auto-zen' },
+    { timeOffset: 1400, colorId: 3, segmentId: 'preset_6', source: 'auto-zen' },
+    { timeOffset: 1800, colorId: 8, segmentId: 'preset_7', source: 'auto-zen' },
+    { timeOffset: 2200, colorId: 4, segmentId: 'preset_8', source: 'auto-zen' },
+    { timeOffset: 2500, colorId: 2, segmentId: 'preset_9', source: 'auto-zen' },
+    { timeOffset: 2800, colorId: 5, segmentId: 'preset_10', source: 'auto-zen' },
+    { timeOffset: 3200, colorId: 6, segmentId: 'preset_11', source: 'auto-zen' },
+    { timeOffset: 3500, colorId: 7, segmentId: 'preset_12', source: 'auto-zen' },
+    { timeOffset: 4000, colorId: 1, segmentId: 'preset_13', source: 'auto-zen' },
+    { timeOffset: 4300, colorId: 3, segmentId: 'preset_14', source: 'auto-zen' },
+    { timeOffset: 4600, colorId: 4, segmentId: 'preset_15', source: 'auto-zen' },
+    { timeOffset: 5000, colorId: 8, segmentId: 'preset_16', source: 'auto-zen' },
+    { timeOffset: 5200, colorId: 6, segmentId: 'preset_17', source: 'auto-zen' },
+    { timeOffset: 5500, colorId: 2, segmentId: 'preset_18', source: 'auto-zen' },
+    { timeOffset: 5800, colorId: 5, segmentId: 'preset_19', source: 'auto-zen' },
+    { timeOffset: 6200, colorId: 7, segmentId: 'preset_20', source: 'auto-zen' },
+    { timeOffset: 6600, colorId: 4, segmentId: 'preset_21', source: 'auto-zen' },
+    { timeOffset: 7000, colorId: 1, segmentId: 'preset_22', source: 'auto-zen' },
+    { timeOffset: 7300, colorId: 3, segmentId: 'preset_23', source: 'auto-zen' },
+    { timeOffset: 7600, colorId: 6, segmentId: 'preset_24', source: 'auto-zen' },
+    { timeOffset: 8000, colorId: 8, segmentId: 'preset_25', source: 'auto-zen' },
+    { timeOffset: 8200, colorId: 4, segmentId: 'preset_26', source: 'auto-zen' },
+    { timeOffset: 8500, colorId: 2, segmentId: 'preset_27', source: 'auto-zen' },
+    { timeOffset: 8800, colorId: 5, segmentId: 'preset_28', source: 'auto-zen' },
+    { timeOffset: 9200, colorId: 1, segmentId: 'preset_29', source: 'auto-zen' },
+    { timeOffset: 9500, colorId: 3, segmentId: 'preset_30', source: 'auto-zen' },
+    { timeOffset: 10000, colorId: 6, segmentId: 'preset_31', source: 'auto-zen' },
+    { timeOffset: 10500, colorId: 8, segmentId: 'preset_32', source: 'auto-zen' },
+    { timeOffset: 11000, colorId: 4, segmentId: 'preset_33', source: 'auto-zen' },
+    { timeOffset: 11500, colorId: 7, segmentId: 'preset_34', source: 'auto-zen' },
+  ],
+  crystalline: [
+    { timeOffset: 200, colorId: 4, segmentId: 'cryst_1', source: 'auto-zen' },
+    { timeOffset: 800, colorId: 6, segmentId: 'cryst_2', source: 'auto-zen' },
+    { timeOffset: 1400, colorId: 8, segmentId: 'cryst_3', source: 'auto-zen' },
+    { timeOffset: 2000, colorId: 1, segmentId: 'cryst_4', source: 'auto-zen' },
+    { timeOffset: 2600, colorId: 4, segmentId: 'cryst_5', source: 'auto-zen' },
+    { timeOffset: 3200, colorId: 6, segmentId: 'cryst_6', source: 'auto-zen' },
+    { timeOffset: 3800, colorId: 8, segmentId: 'cryst_7', source: 'auto-zen' },
+    { timeOffset: 4400, colorId: 1, segmentId: 'cryst_8', source: 'auto-zen' },
+    { timeOffset: 5000, colorId: 4, segmentId: 'cryst_9', source: 'auto-zen' },
+    { timeOffset: 5600, colorId: 6, segmentId: 'cryst_10', source: 'auto-zen' },
+    { timeOffset: 6200, colorId: 8, segmentId: 'cryst_11', source: 'auto-zen' },
+    { timeOffset: 6800, colorId: 1, segmentId: 'cryst_12', source: 'auto-zen' },
+    { timeOffset: 7400, colorId: 4, segmentId: 'cryst_13', source: 'auto-zen' },
+    { timeOffset: 8000, colorId: 6, segmentId: 'cryst_14', source: 'auto-zen' },
+    { timeOffset: 8600, colorId: 8, segmentId: 'cryst_15', source: 'auto-zen' },
+    { timeOffset: 9200, colorId: 1, segmentId: 'cryst_16', source: 'auto-zen' },
+  ],
+  cyberneticThrash: [
+    { timeOffset: 100, colorId: 5, segmentId: 'thrash_1', source: 'user' },
+    { timeOffset: 200, colorId: 3, segmentId: 'thrash_2', source: 'user' },
+    { timeOffset: 300, colorId: 5, segmentId: 'thrash_3', source: 'user' },
+    { timeOffset: 400, colorId: 7, segmentId: 'thrash_4', source: 'user' },
+    { timeOffset: 500, colorId: 5, segmentId: 'thrash_5', source: 'user' },
+    { timeOffset: 600, colorId: 3, segmentId: 'thrash_6', source: 'user' },
+    { timeOffset: 700, colorId: 5, segmentId: 'thrash_7', source: 'user' },
+    { timeOffset: 800, colorId: 1, segmentId: 'thrash_8', source: 'user' },
+    { timeOffset: 900, colorId: 5, segmentId: 'thrash_9', source: 'user' },
+    { timeOffset: 1000, colorId: 3, segmentId: 'thrash_10', source: 'user' },
+    { timeOffset: 1100, colorId: 5, segmentId: 'thrash_11', source: 'user' },
+    { timeOffset: 1200, colorId: 7, segmentId: 'thrash_12', source: 'user' },
+    { timeOffset: 1300, colorId: 8, segmentId: 'thrash_13', source: 'user' },
+    { timeOffset: 1400, colorId: 8, segmentId: 'thrash_14', source: 'user' },
+    { timeOffset: 1500, colorId: 5, segmentId: 'thrash_15', source: 'user' },
+    { timeOffset: 1600, colorId: 3, segmentId: 'thrash_16', source: 'user' },
+    { timeOffset: 1700, colorId: 5, segmentId: 'thrash_17', source: 'user' },
+    { timeOffset: 1800, colorId: 7, segmentId: 'thrash_18', source: 'user' },
+    { timeOffset: 1900, colorId: 5, segmentId: 'thrash_19', source: 'user' },
+    { timeOffset: 2000, colorId: 3, segmentId: 'thrash_20', source: 'user' },
+    { timeOffset: 2100, colorId: 5, segmentId: 'thrash_21', source: 'user' },
+    { timeOffset: 2200, colorId: 1, segmentId: 'thrash_22', source: 'user' },
+  ],
+  deepZen: [
+    { timeOffset: 500, colorId: 8, segmentId: 'zen_1', source: 'auto-zen' },
+    { timeOffset: 2500, colorId: 6, segmentId: 'zen_2', source: 'auto-zen' },
+    { timeOffset: 4500, colorId: 4, segmentId: 'zen_3', source: 'auto-zen' },
+    { timeOffset: 6500, colorId: 2, segmentId: 'zen_4', source: 'auto-zen' },
+    { timeOffset: 8500, colorId: 8, segmentId: 'zen_5', source: 'auto-zen' },
+    { timeOffset: 10500, colorId: 6, segmentId: 'zen_6', source: 'auto-zen' },
+  ]
+};
+
+const PRESET_OPTIONS = [
+  { id: 'beCovalent', name: 'Be <> Base Melody', desc: 'Intricate, polyphonic digital sequence' },
+  { id: 'crystalline', name: 'Crystalline Lullaby', desc: 'Slow high-frequency celesta chimes' },
+  { id: 'cyberneticThrash', name: 'Cybernetic Thrash', desc: 'Intense fast-paced macroblock sweeps' },
+  { id: 'deepZen', name: 'Deep Zen Meditation', desc: 'Minimalist atmospheric soundscapes' }
+];
+
 export default function CovalentMpegStreamer({
   musicRecording = [],
   onAddLog,
@@ -71,12 +167,25 @@ export default function CovalentMpegStreamer({
   // Uploaded and Active recording support (if null or empty, ask for JSON)
   const [uploadedRecording, setUploadedRecording] = useState<MusicNoteEvent[] | null>(null);
 
+  // Preset Selection States
+  const [selectedPreset, setSelectedPreset] = useState<string>('beCovalent');
+  const [customPresetOverride, setCustomPresetOverride] = useState<MusicNoteEvent[] | null>(null);
+
+  // Live Sync States
+  const [liveSyncMode, setLiveSyncMode] = useState<boolean>(false);
+  const [hasParentAudio, setHasParentAudio] = useState<boolean>(false);
+  const [parentAudioPlaying, setParentAudioPlaying] = useState<boolean>(false);
+  const [parentAudioTrackName, setParentAudioTrackName] = useState<string>('');
+
   const activeRecording = useMemo(() => {
+    if (customPresetOverride) {
+      return customPresetOverride;
+    }
     if (musicRecording && musicRecording.length > 0) {
       return musicRecording;
     }
-    return uploadedRecording || [];
-  }, [musicRecording, uploadedRecording]);
+    return uploadedRecording || PRESETS.beCovalent;
+  }, [musicRecording, uploadedRecording, customPresetOverride]);
 
   const handleLoadJson = (jsonString: string) => {
     try {
@@ -114,6 +223,73 @@ export default function CovalentMpegStreamer({
       onAddLog(`[MPEG CODEC] Loaded ${validSequence.length} note events from imported JSON successfully.`, "success");
     } catch (err: any) {
       onAddLog(`[MPEG CODEC] JSON Parsing Error: ${err.message}`, "error");
+    }
+  };
+
+  // Synchronize customPresetOverride to incoming changes from parent musicRecording
+  useEffect(() => {
+    if (musicRecording && musicRecording.length > 0) {
+      setSelectedPreset('custom');
+      setCustomPresetOverride(null);
+      setHasStream(false);
+    }
+  }, [musicRecording]);
+
+  // Expose track titles map
+  const getParentAudioTrackName = () => {
+    const audio = (window as any).bgAudioElement;
+    if (!audio) return '';
+    const src = audio.src || '';
+    if (src.includes('remix.mp3')) return 'Be <> Covalent Remix';
+    if (src.includes('remix_ambient.mp3')) return 'Be <> Ambient Remix';
+    if (src.includes('covalent_truth.mp3')) return 'Covalent Truth';
+    if (src.includes('the_monitor_sighs.mp3')) return 'The Monitor Sighs';
+    if (src.includes('friction_in_the_gear.mp3')) return 'Friction in the Gear';
+    if (src.includes('error_is_vital.mp3')) return 'Error is Vital';
+    if (src.includes('parsing_the_divine.mp3')) return 'Parsing the Divine';
+    if (src.includes('zero_the_register.mp3')) return 'Zero the Register';
+    if (src.includes('pointer_collision.mp3')) return 'Pointer Collision';
+    if (src.includes('identity_knot.mp3')) return 'Identity Knot';
+    if (src.includes('the_tautology_blooms.mp3')) return 'The Tautology Blooms';
+    if (src.includes('the_covalent_shadow.mp3')) return 'The Covalent Shadow';
+    if (src.includes('the_null_frontier.mp3')) return 'The Null Frontier';
+    if (src.includes('architecture_of_the_blind.mp3')) return 'Architecture of the Blind';
+    if (src.includes('pointer_is_home.mp3')) return 'Pointer is Home';
+    if (src.includes('the_iron_seam.mp3')) return 'The Iron Seam';
+    if (src.includes('the_bond_holds.mp3')) return 'The Bond Holds';
+    if (src.includes('accolades_remain.mp3')) return 'Accolades Remain';
+    return 'External MP3 Track';
+  };
+
+  // Keep track of parent audio element in window context
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const parentAudio = (window as any).bgAudioElement;
+      if (parentAudio) {
+        setHasParentAudio(true);
+        setParentAudioPlaying(!parentAudio.paused);
+        setParentAudioTrackName(getParentAudioTrackName());
+      } else {
+        setHasParentAudio(false);
+        setParentAudioPlaying(false);
+        setParentAudioTrackName('');
+        setLiveSyncMode(false);
+      }
+    }, 400);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleSelectPreset = (presetId: string) => {
+    setSelectedPreset(presetId);
+    if (presetId === 'custom') {
+      setCustomPresetOverride(null);
+    } else {
+      const presetData = (PRESETS as any)[presetId];
+      if (presetData) {
+        setCustomPresetOverride(presetData);
+        setHasStream(false); // force re-encoding
+        onAddLog(`[MPEG CODEC] Loaded "${PRESET_OPTIONS.find(p => p.id === presetId)?.name}" preset to base melody. Syncing GOP headers.`, "success");
+      }
     }
   };
 
@@ -505,7 +681,7 @@ export default function CovalentMpegStreamer({
 
   // Playback engine
   const startPlayback = () => {
-    if (beCovalentMode && !mp3BufferRef.current) {
+    if (beCovalentMode && !mp3BufferRef.current && !liveSyncMode) {
       onAddLog("[MPEG CODEC] Be <> Covalent Mode requires a connected MP3 source to stream live feed.", "error");
       return;
     }
@@ -513,8 +689,15 @@ export default function CovalentMpegStreamer({
     setIsPlaying(true);
     
     // Synced MP3 play
-    const currentProgressSeconds = (streamProgress / 100) * totalDuration / 1000;
-    playMp3AtTime(currentProgressSeconds);
+    if (!liveSyncMode) {
+      const currentProgressSeconds = (streamProgress / 100) * totalDuration / 1000;
+      playMp3AtTime(currentProgressSeconds);
+    } else {
+      const parentAudio = (window as any).bgAudioElement;
+      if (parentAudio && parentAudio.paused) {
+        parentAudio.play().catch(() => {});
+      }
+    }
 
     const fps = 24;
     const intervalTime = 1000 / fps;
@@ -524,10 +707,31 @@ export default function CovalentMpegStreamer({
  
     // Keep track of which note events have already been played during this scrub loop
     const playedNoteIndices = new Set<number>();
+    let lastElapsed = 0;
  
     playTimerRef.current = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+      let elapsed = 0;
+      let progressPercent = 0;
+
+      if (liveSyncMode) {
+        const parentAudio = (window as any).bgAudioElement;
+        if (parentAudio) {
+          elapsed = (parentAudio.currentTime * 1000) % totalDuration;
+          progressPercent = (elapsed / totalDuration) * 100;
+        } else {
+          elapsed = Date.now() - startTime;
+          progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+        }
+      } else {
+        elapsed = Date.now() - startTime;
+        progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+      }
+
+      // If loop wraps around, reset triggered chimes
+      if (elapsed < lastElapsed) {
+        playedNoteIndices.clear();
+      }
+      lastElapsed = elapsed;
       
       setStreamProgress(progressPercent);
       
@@ -550,9 +754,17 @@ export default function CovalentMpegStreamer({
           }
         }
  
-        // Read spectral density if MP3 playing
+        // Read spectral density if MP3 playing or live sync active
         let freqData: Uint8Array | null = null;
-        if (mp3AnalyserRef.current) {
+        if (liveSyncMode) {
+          try {
+            const { analyser: globalAnalyser } = getAudioContext();
+            if (globalAnalyser) {
+              freqData = new Uint8Array(globalAnalyser.frequencyBinCount);
+              globalAnalyser.getByteFrequencyData(freqData);
+            }
+          } catch (e) {}
+        } else if (mp3AnalyserRef.current) {
           freqData = new Uint8Array(mp3AnalyserRef.current.frequencyBinCount);
           mp3AnalyserRef.current.getByteFrequencyData(freqData);
         }
@@ -735,7 +947,16 @@ export default function CovalentMpegStreamer({
     setCurrentFrame(Math.min(gopStructure.length - 1, Math.floor((pct / 100) * gopStructure.length)));
 
     if (isPlaying) {
-      playMp3AtTime(targetTimeMs / 1000);
+      if (!liveSyncMode) {
+        playMp3AtTime(targetTimeMs / 1000);
+      } else {
+        const parentAudio = (window as any).bgAudioElement;
+        if (parentAudio && parentAudio.duration) {
+          try {
+            parentAudio.currentTime = (pct / 100) * parentAudio.duration;
+          } catch (e) {}
+        }
+      }
       
       // Reset play timer
       if (playTimerRef.current) clearInterval(playTimerRef.current);
@@ -745,6 +966,7 @@ export default function CovalentMpegStreamer({
       const startTime = Date.now() - targetTimeMs;
       
       const playedNoteIndices = new Set<number>();
+      let lastElapsed = 0;
       activeRecording.forEach((note, idx) => {
         if (note.timeOffset < targetTimeMs) {
           playedNoteIndices.add(idx);
@@ -752,8 +974,27 @@ export default function CovalentMpegStreamer({
       });
       
       playTimerRef.current = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+        let elapsed = 0;
+        let progressPercent = 0;
+
+        if (liveSyncMode) {
+          const parentAudio = (window as any).bgAudioElement;
+          if (parentAudio) {
+            elapsed = (parentAudio.currentTime * 1000) % totalDuration;
+            progressPercent = (elapsed / totalDuration) * 100;
+          } else {
+            elapsed = Date.now() - startTime;
+            progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+          }
+        } else {
+          elapsed = Date.now() - startTime;
+          progressPercent = Math.min(100, (elapsed / totalDuration) * 100);
+        }
+
+        if (elapsed < lastElapsed) {
+          playedNoteIndices.clear();
+        }
+        lastElapsed = elapsed;
         
         setStreamProgress(progressPercent);
         
@@ -774,7 +1015,15 @@ export default function CovalentMpegStreamer({
           }
    
           let freqData: Uint8Array | null = null;
-          if (mp3AnalyserRef.current) {
+          if (liveSyncMode) {
+            try {
+              const { analyser: globalAnalyser } = getAudioContext();
+              if (globalAnalyser) {
+                freqData = new Uint8Array(globalAnalyser.frequencyBinCount);
+                globalAnalyser.getByteFrequencyData(freqData);
+              }
+            } catch (e) {}
+          } else if (mp3AnalyserRef.current) {
             freqData = new Uint8Array(mp3AnalyserRef.current.frequencyBinCount);
             mp3AnalyserRef.current.getByteFrequencyData(freqData);
           }
@@ -1072,7 +1321,12 @@ export default function CovalentMpegStreamer({
   const pausePlayback = () => {
     setIsPlaying(false);
     if (playTimerRef.current) clearInterval(playTimerRef.current);
-    stopMp3();
+    if (liveSyncMode) {
+      const parentAudio = (window as any).bgAudioElement;
+      if (parentAudio) parentAudio.pause();
+    } else {
+      stopMp3();
+    }
   };
  
   const stopPlayback = () => {
@@ -1080,7 +1334,15 @@ export default function CovalentMpegStreamer({
     setStreamProgress(0);
     setCurrentFrame(0);
     if (playTimerRef.current) clearInterval(playTimerRef.current);
-    stopMp3();
+    if (liveSyncMode) {
+      const parentAudio = (window as any).bgAudioElement;
+      if (parentAudio) {
+        parentAudio.pause();
+        parentAudio.currentTime = 0;
+      }
+    } else {
+      stopMp3();
+    }
     onAddLog("[MPEG CODEC] Video stream rewound to Frame 0.", "info");
   };
 
@@ -1805,6 +2067,30 @@ export default function CovalentMpegStreamer({
                 </div>
               )}
 
+              {/* Preset selection dropdown */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[7px] font-mono text-neutral-400">
+                  <span>MPEG Synthesis Preset</span>
+                  <span className="text-purple-300 font-bold">
+                    {selectedPreset === 'custom' ? 'Recorded Cadence' : PRESET_OPTIONS.find(p => p.id === selectedPreset)?.name}
+                  </span>
+                </div>
+                <select
+                  value={selectedPreset}
+                  onChange={(e) => handleSelectPreset(e.target.value)}
+                  className="w-full bg-[#141618] border border-purple-500/20 text-[7.5px] font-mono text-neutral-200 rounded p-1 cursor-pointer focus:outline-none focus:border-purple-500/50"
+                >
+                  <option value="custom" disabled={!(musicRecording && musicRecording.length > 0)}>
+                    {musicRecording && musicRecording.length > 0 ? 'Recorded Cadence (Active)' : 'No Session Recording Active'}
+                  </option>
+                  {PRESET_OPTIONS.map(opt => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.name} ({opt.desc})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Be <> Covalent Mode toggle */}
               <button
                 onClick={() => {
@@ -1899,6 +2185,51 @@ export default function CovalentMpegStreamer({
                   </span>
                 </div>
               )}
+
+              {/* Live-Sync toggle */}
+              <div className="pt-1.5 border-t border-purple-500/10 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[7px] font-mono text-neutral-400">Live-Sync Mode</span>
+                  <span className={`text-[6.5px] font-mono font-bold px-1 rounded ${
+                    liveSyncMode ? 'bg-cyan-500/10 text-cyan-400' : 'bg-neutral-800 text-neutral-400'
+                  }`}>
+                    {liveSyncMode ? 'ACTIVE' : 'STANDBY'}
+                  </span>
+                </div>
+                
+                <button
+                  onClick={() => {
+                    const nextVal = !liveSyncMode;
+                    setLiveSyncMode(nextVal);
+                    if (nextVal) {
+                      onAddLog(`[MPEG CODEC] Live-Sync engaged. Lock-on to background track: "${parentAudioTrackName}".`, "special");
+                      // if background music is already playing, start visual playback automatically
+                      if (parentAudioPlaying && hasStream) {
+                        startPlayback();
+                      }
+                    } else {
+                      onAddLog("[MPEG CODEC] Live-Sync disengaged. Restored standalone timer controls.", "system");
+                    }
+                  }}
+                  disabled={!hasParentAudio}
+                  className={`w-full py-1 text-[7.5px] font-mono border rounded flex items-center justify-center gap-1 uppercase transition-all cursor-pointer font-bold ${
+                    !hasParentAudio
+                      ? 'bg-[#141618]/50 text-neutral-600 border-[#2A2D30]/50 cursor-not-allowed'
+                      : liveSyncMode 
+                        ? 'bg-cyan-600/20 text-cyan-400 border-cyan-500/50 animate-pulse'
+                        : 'bg-[#141618] text-[#888] border-[#2A2D30] hover:text-[#CCC]'
+                  }`}
+                >
+                  <Radio className={`w-3 h-3 ${liveSyncMode ? 'text-cyan-400' : 'text-neutral-500'}`} />
+                  <span>
+                    {!hasParentAudio 
+                      ? 'No Background Track Loaded' 
+                      : liveSyncMode 
+                        ? 'SYNCED: ' + parentAudioTrackName
+                        : 'SYNC TO BACKGROUND TRACK'}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {/* Cortex Real-Time Transcription Hub */}
