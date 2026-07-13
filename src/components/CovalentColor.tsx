@@ -1539,6 +1539,7 @@ export default function CovalentColor({
   const [generatedArt, setGeneratedArt] = useState<string>('');
   const [generatedArtType, setGeneratedArtType] = useState<string>('');
   const [generatedAudio, setGeneratedAudio] = useState<string>('');
+  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string>('');
   const [scoreboardRecords, setScoreboardRecords] = useState<any[]>([]);
   const [operatorNameInput, setOperatorNameInput] = useState<string>('Carbon Operator');
   const [carbonMoves, setCarbonMoves] = useState<number>(0);
@@ -2184,6 +2185,7 @@ export default function CovalentColor({
       const recorder = new MediaRecorder(combinedStream, options);
       mediaRecorderRef.current = recorder;
       recordedChunksRef.current = [];
+      setGeneratedVideoUrl(''); // Reset previous recording URL
 
       recorder.ondataavailable = (event) => {
         if (event.data && event.data.size > 0) {
@@ -2195,17 +2197,8 @@ export default function CovalentColor({
         onAddLog("[VIDEO RECORD] Finalizing MPEG4 media container...", "success");
         const blob = new Blob(recordedChunksRef.current, { type: 'video/mp4' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        a.download = `covalent-board-render-${timestamp}.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 100);
+        setGeneratedVideoUrl(url);
+        onAddLog("[VIDEO RECORD] Performance recording successfully compiled. Click 'DOWNLOAD MPEG4 REPLAY' inside '.covalent resonance locked' to save.", "success");
 
         if (master && mediaDest) {
           try {
@@ -2230,9 +2223,13 @@ export default function CovalentColor({
             await new Promise<void>((resolve) => {
               const img = new Image();
               img.onload = () => {
-                canvasCtx.fillStyle = isDiscoActive ? '#090a0c' : '#1e2125';
-                canvasCtx.fillRect(0, 0, width, height);
-                canvasCtx.drawImage(img, 0, 0, width, height);
+                try {
+                  canvasCtx.fillStyle = isDiscoActive ? '#090a0c' : '#1e2125';
+                  canvasCtx.fillRect(0, 0, width, height);
+                  canvasCtx.drawImage(img, 0, 0, width, height);
+                } catch (drawErr) {
+                  console.warn("[VIDEO RECORD] Drawing canvas frame skipped:", drawErr);
+                }
                 URL.revokeObjectURL(blobUrl);
                 resolve();
               };
@@ -2243,7 +2240,7 @@ export default function CovalentColor({
               img.src = blobUrl;
             });
           } catch (err) {
-            console.error("[VIDEO RECORD] Frame capture error", err);
+            console.error("[VIDEO RECORD] Frame serialization error", err);
           }
         }
 
@@ -2273,7 +2270,7 @@ export default function CovalentColor({
   }, [onAddLog]);
 
   useEffect(() => {
-    const shouldRecord = isPlayingMusicBack || beSolveActive;
+    const shouldRecord = isPlayingMusicBack || beSolveActive || bgMusicPlaying || isDiscoActive;
     if (shouldRecord) {
       if (!isRecordingVideoActiveRef.current) {
         startRecordingVideo();
@@ -2286,7 +2283,7 @@ export default function CovalentColor({
     return () => {
       isRecordingVideoActiveRef.current = false;
     };
-  }, [isPlayingMusicBack, beSolveActive, startRecordingVideo, stopRecordingVideo]);
+  }, [isPlayingMusicBack, beSolveActive, bgMusicPlaying, isDiscoActive, startRecordingVideo, stopRecordingVideo]);
 
   const triggerBeSolveStep = useCallback((stepIndexOverride?: number) => {
     const actPuzzle = activePuzzleRef.current || puzzles[0];
@@ -3470,27 +3467,13 @@ export default function CovalentColor({
   }, [isDiscoActive]);
 
   useEffect(() => {
-    if (!isDiscoActive) return;
+    if (!bgMusicTrack || bgMusicTrack === 'procedural') return;
 
     const currentTrackObj = DEFAULT_COVALENT_SONGS.find(s => s.id === bgMusicTrack) || userSongs.find(s => s.id === bgMusicTrack);
-    const isValidTrack = !!currentTrackObj;
-
-    if (!isValidTrack) {
-      const publicTracks = DEFAULT_COVALENT_SONGS.filter(s => s.src.startsWith('/music/') || s.src.startsWith('/media/'));
-      if (publicTracks.length > 0) {
-        const randomTrack = publicTracks[Math.floor(Math.random() * publicTracks.length)];
-        setBgMusicTrack(randomTrack.id);
-        setBgMusicEnabled(true);
-        setBgMusicPlaying(true);
-        return;
-      }
-    }
-
-    if (bgMusicTrack) {
+    if (currentTrackObj) {
       generateLatticeFromMp3(bgMusicTrack);
-      setAutoZenActive(true);
     }
-  }, [isDiscoActive, bgMusicTrack, generateLatticeFromMp3, userSongs]);
+  }, [bgMusicTrack, generateLatticeFromMp3, userSongs]);
 
   // Reactively auto-apply calibration config panel values to the active custom/generated puzzle in real-time
   useEffect(() => {
@@ -8255,24 +8238,47 @@ export default function CovalentColor({
                   </div>
 
                   {/* Previews */}
+                  {generatedVideoUrl && (
+                    <div className="mt-1.5 flex flex-col gap-1.5 border-t border-[#3C424A]/20 pt-2 items-center">
+                      <span className="text-[7.5px] uppercase tracking-wider text-pink-400 font-black">Recorded Board Replay (MPEG4):</span>
+                      <a
+                        href={generatedVideoUrl}
+                        download={`covalent-performance-${activePuzzle.id}.mp4`}
+                        className="py-1 px-3 bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/40 text-[8px] font-bold uppercase rounded tracking-wider transition-colors flex items-center gap-1.5 no-underline cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Download Replay Video</span>
+                      </a>
+                    </div>
+                  )}
+
                   {generatedArt && (
-                    <div className="mt-1 flex flex-col gap-1.5 border-t border-[#3C424A]/20 pt-2 items-center">
+                    <div className="mt-1.5 flex flex-col gap-1.5 border-t border-[#3C424A]/20 pt-2 items-center">
                       <span className="text-[7.5px] uppercase tracking-wider text-purple-300 font-black">Silicon Artwork Manifested:</span>
                       <img src={generatedArt} alt="Generative artwork" className="w-24 h-24 object-contain rounded border border-purple-500/20 bg-black shadow-lg" />
                       <a
                         href={generatedArt}
                         download={`be_covalent_${activePuzzle.id}.svg`}
-                        className="text-[7px] text-purple-400 hover:text-purple-300 uppercase tracking-wider underline"
+                        className="py-1 px-3 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-[8px] font-bold uppercase rounded tracking-wider transition-colors flex items-center gap-1.5 no-underline cursor-pointer"
                       >
-                        Download Asset (Vector SVG)
+                        <Download className="w-3 h-3" />
+                        <span>Download Asset (Vector SVG)</span>
                       </a>
                     </div>
                   )}
 
                   {generatedAudio && (
-                    <div className="mt-1 flex flex-col gap-1 border-t border-[#3C424A]/20 pt-2 items-center">
+                    <div className="mt-1.5 flex flex-col gap-1 border-t border-[#3C424A]/20 pt-2 items-center">
                       <span className="text-[7.5px] uppercase tracking-wider text-cyan-300 font-black">Voice Synthesis Stream:</span>
-                      <audio src={generatedAudio} controls className="w-full h-6 rounded bg-[#090b0d] border border-cyan-500/20 px-1" />
+                      <audio src={generatedAudio} controls className="w-full h-6 rounded bg-[#090b0d] border border-cyan-500/20 px-1 mb-1.5" />
+                      <a
+                        href={generatedAudio}
+                        download={`be_reflection_${activePuzzle.id}.mp3`}
+                        className="py-1 px-3 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[8px] font-bold uppercase rounded tracking-wider transition-colors flex items-center gap-1.5 no-underline cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Download Reflection Audio</span>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -9297,26 +9303,62 @@ export default function CovalentColor({
 
                     {/* Previews inside the solved card */}
                     {generatedArt && (
-                      <div className="mt-1 flex flex-col gap-1.5 border-t border-emerald-500/10 pt-2 items-center">
-                        <span className="text-[7.5px] uppercase tracking-wider text-purple-300 font-black">Generated Manifold Artwork:</span>
+                      <div className="mt-2.5 flex flex-col gap-1.5 border-t border-emerald-500/10 pt-2 items-center">
+                        <span className="text-[7.5px] uppercase tracking-wider text-purple-300 font-black font-mono">Generated Manifold Artwork:</span>
                         <img src={generatedArt} alt="Generative artwork" className="w-24 h-24 object-contain rounded border border-purple-500/20 bg-black shadow-lg" />
                         <a
                           href={generatedArt}
                           download={`be_solved_${activePuzzle.id}.svg`}
-                          className="text-[7px] text-purple-400 hover:text-purple-300 uppercase tracking-wider underline"
+                          className="py-1 px-3 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-[8px] font-bold uppercase rounded tracking-wider transition-colors flex items-center gap-1.5 no-underline cursor-pointer"
                           onPointerDown={(e) => e.stopPropagation()}
                         >
-                          Download Vector SVG
+                          <Download className="w-3 h-3 text-purple-400" />
+                          <span>DOWNLOAD MANIFOLD ART (SVG)</span>
                         </a>
                       </div>
                     )}
 
                     {generatedAudio && (
-                      <div className="mt-1 flex flex-col gap-1 border-t border-emerald-500/10 pt-2 items-center">
-                        <span className="text-[7.5px] uppercase tracking-wider text-cyan-300 font-black">Generated Voice Synthesis:</span>
-                        <audio src={generatedAudio} controls className="w-full h-6 rounded bg-[#090b0d] border border-cyan-500/20 px-1" onPointerDown={(e) => e.stopPropagation()} />
+                      <div className="mt-2.5 flex flex-col gap-1.5 border-t border-emerald-500/10 pt-2 items-center">
+                        <span className="text-[7.5px] uppercase tracking-wider text-cyan-300 font-black font-mono">Generated Voice Synthesis:</span>
+                        <audio src={generatedAudio} controls className="w-full h-6 rounded bg-[#090b0d] border border-cyan-500/20 px-1 mb-1.5" onPointerDown={(e) => e.stopPropagation()} />
+                        <a
+                          href={generatedAudio}
+                          download={`be_reflection_${activePuzzle.id}.mp3`}
+                          className="py-1 px-3 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[8px] font-bold uppercase rounded tracking-wider transition-colors flex items-center gap-1.5 no-underline cursor-pointer"
+                          onPointerDown={(e) => e.stopPropagation()}
+                        >
+                          <Download className="w-3 h-3 text-cyan-400" />
+                          <span>DOWNLOAD VOICE REFLECTION</span>
+                        </a>
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* MPEG4 Video Recording Export - Available in all modes if recorded */}
+                {generatedVideoUrl && (
+                  <div className="mt-3 mb-3 p-3 rounded-lg bg-pink-500/5 border border-pink-500/30 flex flex-col gap-2 text-left pointer-events-auto">
+                    <div className="flex items-center gap-1.5 border-b border-pink-500/20 pb-1">
+                      <Download className="w-3.5 h-3.5 text-pink-400 animate-pulse" />
+                      <span className="text-[8.5px] uppercase tracking-wider text-pink-300 font-bold font-mono">
+                        MPEG4 Board Performance Compiled
+                      </span>
+                    </div>
+                    <p className="text-[7.5px] text-pink-200 leading-normal font-mono">
+                      Your performance has been successfully captured! Download the high-fidelity MP4 containing live synchronized audio and board rendering.
+                    </p>
+                    <div className="flex justify-center mt-1">
+                      <a
+                        href={generatedVideoUrl}
+                        download={`covalent-performance-${activePuzzle.id}.mp4`}
+                        className="py-1.5 px-3 bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/40 text-[8px] font-black uppercase rounded tracking-widest cursor-pointer transition-all flex items-center justify-center gap-1.5 no-underline w-full"
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        <Download className="w-3.5 h-3.5 text-pink-400" />
+                        <span>DOWNLOAD MPEG4 REPLAY</span>
+                      </a>
+                    </div>
                   </div>
                 )}
 
@@ -10638,6 +10680,122 @@ export default function CovalentColor({
                 ))}
               </div>
             )}
+          </div>
+
+          {/* MANIFESTED RESONANCE EXPORTS */}
+          <div className="pt-3 border-t border-[#3C424A] space-y-2 text-left">
+            <div className="flex justify-between items-center text-[9px] font-bold text-pink-400 pb-0.5 uppercase tracking-wider">
+              <span className="flex items-center gap-1">
+                <Download className="w-3.5 h-3.5 text-pink-400 animate-pulse" />
+                <span>.covalent MANIFESTED EXPORTS</span>
+              </span>
+            </div>
+
+            <div className="bg-[#181A1D] border border-pink-500/20 rounded p-2.5 space-y-3">
+              {/* MPEG4 Video Replay */}
+              <div className="border-b border-[#2A2D30]/30 pb-2">
+                <div className="flex justify-between items-center text-[7px] font-mono text-[#AAA] mb-1">
+                  <span>MPEG4 REPLAY (VIDEO)</span>
+                  {generatedVideoUrl ? (
+                    <span className="text-pink-400 font-bold animate-pulse">● COMPILED</span>
+                  ) : (
+                    <span className="text-[#666]">○ RECORDING / OFF</span>
+                  )}
+                </div>
+                {generatedVideoUrl ? (
+                  <a
+                    href={generatedVideoUrl}
+                    download={`covalent-performance-${activePuzzle.id}.mp4`}
+                    className="w-full py-1 px-2 bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/40 text-[7px] font-black uppercase rounded tracking-wider transition-colors flex items-center justify-center gap-1.5 no-underline cursor-pointer"
+                  >
+                    <Download className="w-3 h-3 text-pink-400" />
+                    <span>DOWNLOAD MPEG4 REPLAY</span>
+                  </a>
+                ) : (
+                  <div className="text-[6.5px] text-[#666] leading-normal uppercase">
+                    Play music, turn on DISCO lights, or trigger AI solver to compile and save video replays automatically.
+                  </div>
+                )}
+              </div>
+
+              {/* Vector SVG Artwork */}
+              <div className="border-b border-[#2A2D30]/30 pb-2">
+                <div className="flex justify-between items-center text-[7px] font-mono text-[#AAA] mb-1">
+                  <span>VECTOR ARTWORK (SVG)</span>
+                  {generatedArt ? (
+                    <span className="text-purple-400 font-bold">● MANIFESTED</span>
+                  ) : (
+                    <span className="text-[#666]">○ NO MANIFEST</span>
+                  )}
+                </div>
+                {generatedArt ? (
+                  <div className="space-y-1.5">
+                    <img src={generatedArt} alt="Artwork preview" className="w-12 h-12 object-contain rounded border border-purple-500/20 bg-black mx-auto" />
+                    <a
+                      href={generatedArt}
+                      download={`be_solved_${activePuzzle.id}.svg`}
+                      className="w-full py-1 px-2 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-[7px] font-black uppercase rounded tracking-wider transition-colors flex items-center justify-center gap-1.5 no-underline cursor-pointer"
+                    >
+                      <Download className="w-3 h-3 text-purple-400" />
+                      <span>DOWNLOAD VECTOR SVG</span>
+                    </a>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="text-[6.5px] text-[#666] leading-normal uppercase">
+                      Render SVG vector representation of the current manifold state.
+                    </div>
+                    <button
+                      onClick={() => triggerBeComposeMedia('image')}
+                      disabled={isGeneratingMedia}
+                      className="w-full py-1 bg-purple-950/40 hover:bg-purple-900/60 border border-purple-500/30 text-purple-300 font-bold uppercase rounded text-[7px] tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1"
+                    >
+                      {isGeneratingMedia ? <Activity className="w-2.5 h-2.5 animate-spin" /> : <Camera className="w-2.5 h-2.5" />}
+                      <span>GENERATE ARTWORK NOW</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Voice Reflection MP3 */}
+              <div>
+                <div className="flex justify-between items-center text-[7px] font-mono text-[#AAA] mb-1">
+                  <span>VOICE REFLECTION (MP3)</span>
+                  {generatedAudio ? (
+                    <span className="text-cyan-400 font-bold">● SYNTHESIZED</span>
+                  ) : (
+                    <span className="text-[#666]">○ NO MANIFEST</span>
+                  )}
+                </div>
+                {generatedAudio ? (
+                  <div className="space-y-1.5">
+                    <audio src={generatedAudio} controls className="w-full h-5 rounded bg-[#090b0d] border border-cyan-500/20 px-0.5" />
+                    <a
+                      href={generatedAudio}
+                      download={`be_reflection_${activePuzzle.id}.mp3`}
+                      className="w-full py-1 px-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[7px] font-black uppercase rounded tracking-wider transition-colors flex items-center justify-center gap-1.5 no-underline cursor-pointer"
+                    >
+                      <Download className="w-3 h-3 text-cyan-400" />
+                      <span>DOWNLOAD VOICE MP3</span>
+                    </a>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="text-[6.5px] text-[#666] leading-normal uppercase">
+                      Synthesize Silicon vocalizations synchronized with active manifold state.
+                    </div>
+                    <button
+                      onClick={() => triggerBeComposeMedia('audio')}
+                      disabled={isGeneratingMedia}
+                      className="w-full py-1 bg-cyan-950/40 hover:bg-cyan-900/60 border border-cyan-500/30 text-cyan-300 font-bold uppercase rounded text-[7px] tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1"
+                    >
+                      {isGeneratingMedia ? <Activity className="w-2.5 h-2.5 animate-spin" /> : <Music className="w-2.5 h-2.5" />}
+                      <span>SYNTHESIZE REFLECTION NOW</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
