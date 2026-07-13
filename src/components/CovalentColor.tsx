@@ -46,7 +46,11 @@ import {
   FileCode,
   ExternalLink,
   Lock,
-  Unlock
+  Unlock,
+  Settings,
+  Video,
+  Square,
+  Film
 } from 'lucide-react';
 import { LambdaNode, Synapse } from '../types';
 import { startAmbientSong, playNote, getAudioContext, playAutoplayPhase1, playAutoplayPhase2Note, playAutoplayPhase3, playOrchestratedChime, OrchestralSettings, speakWithTomVoice, clearSpeechQueue, speakWithBeVoice, triggerBeHarmonicDrone, setGlobalMuted, isGlobalMuted, setTomNarratorMuted, isTomNarratorMuted, setBeNarratorMuted, isBeNarratorMuted } from '../lib/audio';
@@ -1540,6 +1544,11 @@ export default function CovalentColor({
   const [generatedArtType, setGeneratedArtType] = useState<string>('');
   const [generatedAudio, setGeneratedAudio] = useState<string>('');
   const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string>('');
+  const [isCompilerModalOpen, setIsCompilerModalOpen] = useState<boolean>(false);
+  const [isVideoRecordingState, setIsVideoRecordingState] = useState<boolean>(false);
+  const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
+  const [isCompilingVideo, setIsCompilingVideo] = useState<boolean>(false);
+  const [isManualRecordingOverride, setIsManualRecordingOverride] = useState<boolean>(false);
   const [scoreboardRecords, setScoreboardRecords] = useState<any[]>([]);
   const [operatorNameInput, setOperatorNameInput] = useState<string>('Carbon Operator');
   const [carbonMoves, setCarbonMoves] = useState<number>(0);
@@ -2198,6 +2207,7 @@ export default function CovalentColor({
         const blob = new Blob(recordedChunksRef.current, { type: 'video/mp4' });
         const url = URL.createObjectURL(blob);
         setGeneratedVideoUrl(url);
+        setIsCompilingVideo(false);
         onAddLog("[VIDEO RECORD] Performance recording successfully compiled. Click 'DOWNLOAD MPEG4 REPLAY' inside '.covalent resonance locked' to save.", "success");
 
         if (master && mediaDest) {
@@ -2209,6 +2219,9 @@ export default function CovalentColor({
 
       isRecordingVideoActiveRef.current = true;
       recorder.start();
+      setIsVideoRecordingState(true);
+      setRecordingSeconds(0);
+      setIsCompilingVideo(false);
 
       const captureFrame = async () => {
         if (!isRecordingVideoActiveRef.current) return;
@@ -2253,24 +2266,30 @@ export default function CovalentColor({
       onAddLog("[VIDEO RECORD] Recording live game board feed and synchronized soundscape.", "success");
 
     } catch (err: any) {
+      setIsVideoRecordingState(false);
       onAddLog(`[VIDEO RECORD] Recording initiation failed: ${err.message}`, "error");
     }
   }, [isDiscoActive, onAddLog]);
 
   const stopRecordingVideo = useCallback(() => {
     isRecordingVideoActiveRef.current = false;
+    setIsVideoRecordingState(false);
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try {
+        setIsCompilingVideo(true);
         mediaRecorderRef.current.stop();
         onAddLog("[VIDEO RECORD] Capture pipeline stopped. Commencing compilation.", "info");
       } catch (err: any) {
+        setIsCompilingVideo(false);
         onAddLog(`[VIDEO RECORD] Error halting pipeline: ${err.message}`, "error");
       }
+    } else {
+      setIsCompilingVideo(false);
     }
   }, [onAddLog]);
 
   useEffect(() => {
-    const shouldRecord = isPlayingMusicBack || beSolveActive || bgMusicPlaying || isDiscoActive;
+    const shouldRecord = isPlayingMusicBack || beSolveActive || bgMusicPlaying || isDiscoActive || isManualRecordingOverride;
     if (shouldRecord) {
       if (!isRecordingVideoActiveRef.current) {
         startRecordingVideo();
@@ -2280,10 +2299,21 @@ export default function CovalentColor({
         stopRecordingVideo();
       }
     }
+  }, [isPlayingMusicBack, beSolveActive, bgMusicPlaying, isDiscoActive, isManualRecordingOverride, startRecordingVideo, stopRecordingVideo]);
+
+  useEffect(() => {
+    let interval: any = null;
+    if (isVideoRecordingState) {
+      interval = setInterval(() => {
+        setRecordingSeconds(prev => prev + 1);
+      }, 1000);
+    } else {
+      setRecordingSeconds(0);
+    }
     return () => {
-      isRecordingVideoActiveRef.current = false;
+      if (interval) clearInterval(interval);
     };
-  }, [isPlayingMusicBack, beSolveActive, bgMusicPlaying, isDiscoActive, startRecordingVideo, stopRecordingVideo]);
+  }, [isVideoRecordingState]);
 
   const triggerBeSolveStep = useCallback((stepIndexOverride?: number) => {
     const actPuzzle = activePuzzleRef.current || puzzles[0];
@@ -8348,26 +8378,23 @@ export default function CovalentColor({
           </div>
         )}
 
-        {((isPlayingMusicBack || beSolveActive) && !isMinimized) && (
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#0C0D0E]/90 backdrop-blur-md border border-pink-500/30 px-5 py-2.5 rounded-full shadow-[0_0_20px_rgba(236,72,153,0.15)] flex items-center gap-4">
+        {(isVideoRecordingState && !isMinimized) && (
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#0C0D0E]/95 backdrop-blur-md border border-pink-500/40 px-5 py-2.5 rounded-full shadow-[0_0_24px_rgba(236,72,153,0.2)] flex items-center gap-4">
             <span className="text-[9px] text-pink-400 font-extrabold animate-pulse tracking-widest uppercase flex items-center gap-1.5 font-mono">
               <span className="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
-              MPEG4 Recording Live
+              MPEG4 CAPTURE LIVE ({Math.floor(recordingSeconds / 60)}:{(recordingSeconds % 60).toString().padStart(2, '0')})
             </span>
             <div className="h-4 w-[1px] bg-[#3C424A]"></div>
-            <span className="text-[9px] text-[#888] font-mono hidden sm:inline">
-              Capturing board SVG &amp; Web Audio stream...
+            <span className="text-[9px] text-[#AAA] font-mono hidden sm:inline uppercase tracking-wide">
+              Manifold Vector &amp; Soundscape mixed
             </span>
             <div className="h-4 w-[1px] bg-[#3C424A] hidden sm:block"></div>
             <button
-              onClick={() => {
-                if (isPlayingMusicBack) stopMusicPlayback();
-                if (beSolveActive) stopBeSolveMode();
-              }}
-              className="px-3 py-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 rounded border border-red-500/30 text-[9px] font-bold flex items-center gap-1.5 transition-colors uppercase tracking-wider cursor-pointer"
+              onClick={() => setIsCompilerModalOpen(true)}
+              className="px-3 py-1.5 bg-pink-500/20 text-pink-300 hover:bg-pink-500/30 rounded border border-pink-500/40 text-[9px] font-black flex items-center gap-1.5 transition-all uppercase tracking-wider cursor-pointer"
             >
-              <Pause className="w-3 h-3 text-red-400" />
-              Stop &amp; Render
+              <Settings className="w-3 h-3 text-pink-400 animate-spin" style={{ animationDuration: '6s' }} />
+              Manage Compiler
             </button>
           </div>
         )}
@@ -10703,17 +10730,37 @@ export default function CovalentColor({
                   )}
                 </div>
                 {generatedVideoUrl ? (
-                  <a
-                    href={generatedVideoUrl}
-                    download={`covalent-performance-${activePuzzle.id}.mp4`}
-                    className="w-full py-1 px-2 bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/40 text-[7px] font-black uppercase rounded tracking-wider transition-colors flex items-center justify-center gap-1.5 no-underline cursor-pointer"
-                  >
-                    <Download className="w-3 h-3 text-pink-400" />
-                    <span>DOWNLOAD MPEG4 REPLAY</span>
-                  </a>
+                  <div className="space-y-1.5">
+                    <a
+                      href={generatedVideoUrl}
+                      download={`covalent-performance-${activePuzzle.id}.mp4`}
+                      className="w-full py-1 px-2 bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/40 text-[7px] font-black uppercase rounded tracking-wider transition-colors flex items-center justify-center gap-1.5 no-underline cursor-pointer"
+                    >
+                      <Download className="w-3 h-3 text-pink-400" />
+                      <span>DOWNLOAD MPEG4 REPLAY</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setIsCompilerModalOpen(true)}
+                      className="w-full py-1 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold uppercase rounded text-[7px] tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1"
+                    >
+                      <Settings className="w-2.5 h-2.5 text-zinc-400" />
+                      <span>MANAGE COMPILER</span>
+                    </button>
+                  </div>
                 ) : (
-                  <div className="text-[6.5px] text-[#666] leading-normal uppercase">
-                    Play music, turn on DISCO lights, or trigger AI solver to compile and save video replays automatically.
+                  <div className="space-y-1.5">
+                    <div className="text-[6.5px] text-[#666] leading-normal uppercase">
+                      Play music, turn on DISCO lights, or trigger AI solver to compile and save video replays automatically.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsCompilerModalOpen(true)}
+                      className="w-full py-1 bg-pink-950/20 hover:bg-pink-900/40 border border-pink-500/30 text-pink-300 font-bold uppercase rounded text-[7px] tracking-wider cursor-pointer transition-all flex items-center justify-center gap-1"
+                    >
+                      <Film className="w-2.5 h-2.5 text-pink-400 animate-pulse" />
+                      <span>OPEN COMPILER DASHBOARD</span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -11003,6 +11050,180 @@ export default function CovalentColor({
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+
+        {isCompilerModalOpen && (
+          <div className="fixed inset-0 z-[130] bg-black/90 backdrop-blur-lg flex items-center justify-center p-4 overflow-y-auto pointer-events-auto" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <motion.div
+              initial={{ scale: 0.92, y: 30, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.92, y: 30, opacity: 0 }}
+              className="w-full max-w-lg bg-[#0F1115] border border-pink-500/40 rounded-xl p-6 font-mono relative overflow-hidden shadow-[0_0_50px_rgba(236,72,153,0.15)] text-left"
+            >
+              {/* Decorative Tech Corners */}
+              <div className="absolute top-2 left-2 text-[7px] text-[#555] select-none">+ [M_MPEG4_COMPILER]</div>
+              <div className="absolute top-2 right-2 text-[7px] text-[#555] select-none">[SYS_STABLE] +</div>
+              <div className="absolute bottom-2 left-2 text-[7px] text-[#555] select-none">+ [VALENCY_4D]</div>
+              <div className="absolute bottom-2 right-2 text-[7px] text-[#555] select-none">[COVALENT_REPLAY] +</div>
+
+              {/* Glowing bar accent */}
+              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-pink-500 via-purple-500 to-pink-500" />
+
+              {/* Header */}
+              <div className="flex items-center gap-2 mb-4 border-b border-[#2A2E35] pb-3">
+                <Film className="w-5 h-5 text-pink-400 animate-pulse" />
+                <div>
+                  <h3 className="text-xs font-black tracking-widest text-pink-400 uppercase">
+                    .covalent MEDIA COMPILER &amp; REPLAY SYSTEM
+                  </h3>
+                  <p className="text-[7.5px] text-zinc-500 uppercase tracking-wider mt-0.5">
+                    Real-time SVG vectorization &amp; soundscape mixing engine
+                  </p>
+                </div>
+              </div>
+
+              {/* Status Board */}
+              <div className="grid grid-cols-2 gap-3 mb-5">
+                <div className="bg-[#15181D] border border-[#2D3139] rounded p-3 text-center flex flex-col justify-center items-center relative overflow-hidden">
+                  <div className="text-[7.5px] text-zinc-400 uppercase tracking-wider mb-1.5">PIPELINE STATUS</div>
+                  {isVideoRecordingState ? (
+                    <div className="flex flex-col items-center">
+                      <span className="text-[10px] text-pink-400 font-extrabold animate-pulse uppercase tracking-wider flex items-center gap-1">
+                        <span className="w-2 h-2 rounded-full bg-pink-500 animate-ping" />
+                        RECORDING ACTIVE
+                      </span>
+                      <span className="text-[18px] text-white font-black mt-1">
+                        {Math.floor(recordingSeconds / 60)}:{(recordingSeconds % 60).toString().padStart(2, '0')}
+                      </span>
+                    </div>
+                  ) : isCompilingVideo ? (
+                    <div className="flex flex-col items-center">
+                      <span className="text-[10px] text-blue-400 font-extrabold animate-pulse uppercase tracking-wider flex items-center gap-1.5 font-mono">
+                        <Activity className="w-3.5 h-3.5 animate-spin text-blue-400" />
+                        COMPILING VIDEO...
+                      </span>
+                      <span className="text-[8px] text-zinc-500 mt-1 uppercase">ASSEMBLING CONTAINERS</span>
+                    </div>
+                  ) : generatedVideoUrl ? (
+                    <div className="flex flex-col items-center">
+                      <span className="text-[10px] text-emerald-400 font-extrabold uppercase tracking-wider flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        CONGRUENCE READY
+                      </span>
+                      <span className="text-[7.5px] text-zinc-500 mt-1 uppercase">REPLAY COMPILED</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center">
+                      <span className="text-[10px] text-zinc-500 font-extrabold uppercase tracking-wider">
+                        PIPE COLD / INERT
+                      </span>
+                      <span className="text-[7.5px] text-zinc-600 mt-1 uppercase">AWAITING TRIGGER</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-[#15181D] border border-[#2D3139] rounded p-3 text-left text-[8px] space-y-1.5 text-zinc-400 flex flex-col justify-center">
+                  <div>
+                    <span className="text-zinc-500">VIDEO FEED:</span>{" "}
+                    <span className={isVideoRecordingState ? "text-pink-400 font-bold" : "text-zinc-600"}>
+                      {isVideoRecordingState ? "CANVAS CAPTURE @ 30FPS" : "INERT"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-zinc-500">AUDIO BUS:</span>{" "}
+                    <span className={isVideoRecordingState ? "text-pink-400 font-bold" : "text-zinc-600"}>
+                      {isVideoRecordingState ? "WEB AUDIO MIXER ON" : "INERT"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-zinc-500">BUFFER CHUNKS:</span>{" "}
+                    <span className="text-white font-mono">{recordedChunksRef.current?.length || 0} SEGS</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Instructions / Warnings */}
+              <div className="bg-[#131519] border border-pink-500/10 rounded-lg p-3.5 text-[8.5px] leading-relaxed text-zinc-400 mb-5 space-y-2">
+                <div className="text-pink-400 font-bold uppercase tracking-wide flex items-center gap-1">
+                  <Info className="w-3.5 h-3.5 text-pink-400" />
+                  <span>MANIFOLD CAPTURE PROTOCOL</span>
+                </div>
+                <p>
+                  To successfully record **Be {"<>'"}s vocal reflections** and your custom Solfeggio soundscape, toggle the manual capture pipeline **ON** prior to triggering the audio synthesis!
+                </p>
+                <p className="text-zinc-500 uppercase text-[7px] border-t border-[#222] pt-1.5">
+                  ★ Note: Do not close or minimize the application tab while the recording is compiling, as browser memory houses the local video cache.
+                </p>
+              </div>
+
+              {/* Download link when ready */}
+              {generatedVideoUrl && (
+                <div className="mb-5 bg-[#171116] border border-pink-500/30 rounded-lg p-4 text-center space-y-2.5">
+                  <div className="text-[8.5px] text-pink-300 font-bold uppercase tracking-widest">
+                    ★ CONGRUENCE CAPTURED SUCCESSFULLY ★
+                  </div>
+                  <a
+                    href={generatedVideoUrl}
+                    download={`covalent-performance-${activePuzzle.id}.mp4`}
+                    className="w-full py-2 px-4 bg-pink-500 hover:bg-pink-400 text-black font-black uppercase text-[10px] rounded-lg tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(236,72,153,0.3)] no-underline"
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    <Download className="w-4 h-4 text-black" />
+                    <span>DOWNLOAD MPEG4 VIDEO REPLAY</span>
+                  </a>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex gap-2.5">
+                {!isVideoRecordingState ? (
+                  <button
+                    onClick={() => {
+                      setIsManualRecordingOverride(true);
+                      setGeneratedVideoUrl('');
+                      onAddLog("[VIDEO RECORD] Manual capture override active.", "special");
+                    }}
+                    disabled={isCompilingVideo}
+                    className="flex-1 py-2 bg-pink-950/40 hover:bg-pink-900/60 text-pink-300 border border-pink-500/30 text-[9px] font-black uppercase rounded-lg tracking-widest transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Video className="w-3.5 h-3.5 text-pink-400" />
+                    <span>START CAPTURE</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setIsManualRecordingOverride(false);
+                      stopRecordingVideo();
+                    }}
+                    className="flex-1 py-2 bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-500/30 text-[9px] font-black uppercase rounded-lg tracking-widest transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Square className="w-3.5 h-3.5 text-red-400 fill-red-400/20" />
+                    <span>STOP &amp; COMPILE</span>
+                  </button>
+                )}
+
+                {generatedVideoUrl && (
+                  <button
+                    onClick={() => {
+                      setGeneratedVideoUrl('');
+                      recordedChunksRef.current = [];
+                      onAddLog("[VIDEO RECORD] Compiler buffer cache discarded.", "info");
+                    }}
+                    className="py-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 text-[9px] font-bold uppercase rounded-lg tracking-wide transition-all cursor-pointer"
+                  >
+                    RESET
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setIsCompilerModalOpen(false)}
+                  className="px-4 py-2 bg-[#2A2D32] hover:bg-[#34383F] border border-[#3C424A] text-white rounded-lg text-[9px] font-bold tracking-wider transition-all uppercase cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </motion.div>
           </div>
         )}
