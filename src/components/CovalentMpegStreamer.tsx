@@ -250,10 +250,11 @@ export default function CovalentMpegStreamer({
       }
 
       // 4. Configure MediaRecorder
-      let mimeType = 'video/webm;codecs=vp9,opus';
+      let mimeType = 'video/mp4';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/mp4;codecs=avc1,mp4a.40.2';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp9,opus';
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
-      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/mp4';
 
       setStudioVideoExtension(mimeType.includes('mp4') ? 'mp4' : 'webm');
 
@@ -270,7 +271,8 @@ export default function CovalentMpegStreamer({
 
       recorder.onstop = () => {
         onAddLog("[STUDIO RECORD] Finalizing MPEG container compilation...", "success");
-        const blob = new Blob(studioRecordedChunksRef.current, { type: mimeType.includes('mp4') ? 'video/mp4' : 'video/webm' });
+        const finalType = mimeType.includes('mp4') ? 'video/mp4' : 'video/webm';
+        const blob = new Blob(studioRecordedChunksRef.current, { type: finalType });
         const url = URL.createObjectURL(blob);
         setStudioVideoUrl(url);
         setIsCompilingStudioVideo(false);
