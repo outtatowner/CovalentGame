@@ -1545,6 +1545,7 @@ export default function CovalentColor({
   const [generatedAudio, setGeneratedAudio] = useState<string>('');
   const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string>('');
   const [isCompilerModalOpen, setIsCompilerModalOpen] = useState<boolean>(false);
+  const [compilerProgress, setCompilerProgress] = useState<number>(0);
   const [isVideoRecordingState, setIsVideoRecordingState] = useState<boolean>(false);
   const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
   const [isCompilingVideo, setIsCompilingVideo] = useState<boolean>(false);
@@ -2206,9 +2207,20 @@ export default function CovalentColor({
         onAddLog("[VIDEO RECORD] Finalizing MPEG4 media container...", "success");
         const blob = new Blob(recordedChunksRef.current, { type: 'video/mp4' });
         const url = URL.createObjectURL(blob);
-        setGeneratedVideoUrl(url);
-        setIsCompilingVideo(false);
-        onAddLog("[VIDEO RECORD] Performance recording successfully compiled. Click 'DOWNLOAD MPEG4 REPLAY' inside '.covalent resonance locked' to save.", "success");
+        
+        setCompilerProgress(0);
+        let progress = 0;
+        const interval = setInterval(() => {
+          progress += 5;
+          setCompilerProgress(progress);
+          if (progress >= 100) {
+            clearInterval(interval);
+            setGeneratedVideoUrl(url);
+            setIsCompilingVideo(false);
+            setCompilerProgress(100);
+            onAddLog("[VIDEO RECORD] Performance recording successfully compiled. Click 'DOWNLOAD MPEG4 REPLAY' inside '.covalent resonance locked' to save.", "success");
+          }
+        }, 100);
 
         if (master && mediaDest) {
           try {
@@ -11099,12 +11111,21 @@ export default function CovalentColor({
                       </span>
                     </div>
                   ) : isCompilingVideo ? (
-                    <div className="flex flex-col items-center">
-                      <span className="text-[10px] text-blue-400 font-extrabold animate-pulse uppercase tracking-wider flex items-center gap-1.5 font-mono">
+                    <div className="flex flex-col items-center w-full">
+                      <span className="text-[10px] text-blue-400 font-extrabold uppercase tracking-wider flex items-center gap-1.5 font-mono mb-2">
                         <Activity className="w-3.5 h-3.5 animate-spin text-blue-400" />
                         COMPILING VIDEO...
                       </span>
-                      <span className="text-[8px] text-zinc-500 mt-1 uppercase">ASSEMBLING CONTAINERS</span>
+                      <div className="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden mb-1">
+                        <div 
+                          className="h-full bg-blue-500 transition-all duration-100 ease-out"
+                          style={{ width: `${compilerProgress}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between w-full">
+                        <span className="text-[8px] text-zinc-500 uppercase">ASSEMBLING CONTAINERS</span>
+                        <span className="text-[8px] text-blue-400 font-mono font-bold">{compilerProgress}%</span>
+                      </div>
                     </div>
                   ) : generatedVideoUrl ? (
                     <div className="flex flex-col items-center">

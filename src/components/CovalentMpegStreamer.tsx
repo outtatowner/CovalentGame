@@ -1717,7 +1717,7 @@ export default function CovalentMpegStreamer({
       0x47, 0x50, 0x00, 0x10,
       0x00, // Pointer field
       0x02, // Table ID (PMT)
-      0xB0, 0x1B, // Section syntax indicator=1, Section length=27 bytes to follow
+      0xB0, 0x20, // Section syntax indicator=1, Section length=32 bytes to follow
       0x00, 0x01, // Program number=1
       0xC1, // Version=0, current/next=1
       0x00, // Section number
@@ -1730,9 +1730,14 @@ export default function CovalentMpegStreamer({
       0xE1, 0x00, // Elementary PID = 0x0100 (Video)
       0xF0, 0x00, // ES Info length = 0
 
-      // Stream 2: Covalent Solution Metadata stream
+      // Stream 2: Covalent Solution Metadata stream (Description)
       0x05, // Stream type (ISO/IEC 13818-1 Private Data)
       0xE2, 0x00, // Elementary PID = 0x0200 (Metadata)
+      0xF0, 0x00, // ES Info length = 0
+
+      // Stream 3: Audio elementary stream
+      0x0F, // Stream type (AAC Audio - 0x0F)
+      0xE3, 0x00, // Elementary PID = 0x0300 (Audio)
       0xF0, 0x00, // ES Info length = 0
 
       0x4F, 0x3E, 0x2A, 0x1C // Mock valid CRC32
@@ -1741,6 +1746,14 @@ export default function CovalentMpegStreamer({
       pmtPacket.push(0xFF);
     }
     tsStream.push(...pmtPacket);
+
+    // Prepare Audio elementary stream (Mock AAC ADTS frames for audio stream)
+    const audioBytes: number[] = [];
+    const numAudioFrames = Math.floor(gopStructure.length * (44100 / 1024) / 24) || 10;
+    for (let i = 0; i < numAudioFrames; i++) {
+      // Dummy ADTS Header (7 bytes) + minimal payload
+      audioBytes.push(0xFF, 0xF1, 0x50, 0x80, 0x01, 0x3F, 0xFC, 0xAA, 0xBB, 0xCC, 0xDD);
+    }
 
     // Helper to packetize an elementary stream to 188-byte TS packets
     const packetizeToTs = (elemStream: number[], pid: number): number[] => {
@@ -1781,6 +1794,10 @@ export default function CovalentMpegStreamer({
     // Packetize Solution Metadata stream on PID 0x0200
     const metadataPackets = packetizeToTs(solBytes, 0x0200);
     tsStream.push(...metadataPackets);
+
+    // Packetize Audio stream on PID 0x0300
+    const audioPackets = packetizeToTs(audioBytes, 0x0300);
+    tsStream.push(...audioPackets);
 
     const blob = new Blob([new Uint8Array(tsStream)], { type: 'video/mp2t' });
     const url = URL.createObjectURL(blob);
