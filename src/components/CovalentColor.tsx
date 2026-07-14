@@ -6076,7 +6076,7 @@ export default function CovalentColor({
           }}
         />
       )}
-      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode) ? 'fixed inset-0 z-[100]' : 'relative flex-1 h-full'}`}>
+      <div className={`flex flex-row bg-[#181A1D] text-[#E0E0E0] select-none min-h-0 overflow-hidden ${(is0xSWMode || isScreenMode) ? 'fixed top-12 bottom-6 sm:top-16 sm:bottom-8 left-0 right-0 z-40' : 'relative flex-1 h-full'}`}>
       {/* STATUS PANEL (Left Drawer/Sidebar) */}
       <aside 
         onMouseEnter={() => handleMouseEnter('neuralCore')}
@@ -8849,13 +8849,13 @@ export default function CovalentColor({
           </>
           )}
 
-          {!isMinimized && (
-          <svg
-            id="covalent-main-board"
-            viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
-            className="absolute inset-0 w-full h-full select-none"
-            style={{ filter: 'drop-shadow(0 0 25px rgba(0,0,0,0.65))' }}
-          >
+          <div className={isMinimized ? "absolute left-[-9999px] top-[-9999px] w-[1000px] h-[1000px] pointer-events-none opacity-0" : "absolute inset-0 w-full h-full"}>
+            <svg
+              id="covalent-main-board"
+              viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
+              className="w-full h-full select-none"
+              style={{ filter: 'drop-shadow(0 0 25px rgba(0,0,0,0.65))' }}
+            >
             {/* SVG Filters */}
             <defs>
               <filter id="c-glow-filter" x="-25%" y="-25%" width="150%" height="150%">
@@ -9244,8 +9244,8 @@ export default function CovalentColor({
                 </g>
               )}
             </g>
-          </svg>
-          )}
+            </svg>
+          </div>
 
           {/* Victory Overlay - non-blocking HUD-style card */}
           <AnimatePresence>

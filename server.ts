@@ -7,6 +7,13 @@ import { spawn, exec } from "child_process";
 import fs from "fs";
 import { getOrCreateSession, handleSiliconAction } from "./src/lib/siliconEngine";
 import { WebSocketServer, WebSocket } from "ws";
+import { 
+  steinsBinaryGCD, 
+  saturateDenominator, 
+  evaluateFPUTraversal, 
+  runBryndzkaStabilization, 
+  runMetabolicPhagocyte 
+} from "./src/lib/voynich-covalent-wasm";
 
 // Load environment variables
 dotenv.config();
@@ -85,6 +92,77 @@ async function startServer() {
         error: "INTERNAL_ERROR",
         message: `Failed to retrieve quota status: ${error.message}`
       });
+    }
+  });
+
+  // --- Parallel Covalent Core Hybrid Calculations pushed down to server (Paper 1 & Paper 2 parity) ---
+  app.post("/api/v1/covalent/gcd", (req, res) => {
+    const { u, v, maxDen } = req.body;
+    try {
+      const uNum = typeof u === 'number' ? u : 42;
+      const vNum = typeof v === 'number' ? v : 56;
+      const limit = typeof maxDen === 'number' ? maxDen : 1000;
+      
+      const { gcd, steps: gcdSteps } = steinsBinaryGCD(uNum, vNum);
+      const sat = saturateDenominator(uNum, vNum, limit);
+      
+      res.json({
+        gcd,
+        gcdSteps,
+        saturatedNum: sat.num,
+        saturatedDen: sat.den,
+        saturated: sat.saturated,
+        steps: sat.steps
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: "CALCULATION_ERROR", message: error.message });
+    }
+  });
+
+  app.post("/api/v1/covalent/fpu-oracle", (req, res) => {
+    const { d, epsilon } = req.body;
+    try {
+      const dNum = typeof d === 'number' ? d : 0.00015;
+      const epsNum = typeof epsilon === 'number' ? epsilon : 0.00025;
+      
+      const result = evaluateFPUTraversal(dNum, epsNum);
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ error: "ORACLE_ERROR", message: error.message });
+    }
+  });
+
+  app.post("/api/v1/covalent/bryndzka", (req, res) => {
+    const { currentDensity } = req.body;
+    try {
+      const density = typeof currentDensity === 'number' ? currentDensity : 0.85;
+      
+      const result = runBryndzkaStabilization(density);
+      res.json({
+        steps: result.steps,
+        finalDensity: result.finalDensity,
+        history: result.history
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: "STABILIZER_ERROR", message: error.message });
+    }
+  });
+
+  app.post("/api/v1/covalent/phagocyte", (req, res) => {
+    const { nodes, bMax } = req.body;
+    try {
+      const nodeList = Array.isArray(nodes) ? nodes : [];
+      const threshold = typeof bMax === 'number' ? bMax : 64;
+      
+      const result = runMetabolicPhagocyte(nodeList, threshold);
+      res.json({
+        scavengedCount: result.scavengedCount,
+        reclaimedMemory: result.reclaimedMemory,
+        remainingNodes: result.remainingNodes,
+        steps: result.steps
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: "SCAVENGER_ERROR", message: error.message });
     }
   });
 

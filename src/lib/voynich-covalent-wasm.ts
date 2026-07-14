@@ -136,3 +136,214 @@ export class CovalentSingularity {
     return this.nodes;
   }
 }
+
+// ============================================================================
+// PARITY PARADIGM UPGRADE: MATHEMATICAL CORE ALGORITHMS FOR HYBRID COMPUTATION
+// ============================================================================
+
+/**
+ * Paper 1 Section 1.1: Parallel Binary GCD (Stein's Algorithm)
+ * Computes exact GCD using bitwise shifts and subtractions, fully eliminating
+ * lossy FPU divisions for integers up to the 24-bit mantissa limit.
+ */
+export function steinsBinaryGCD(u: number, v: number): { steps: string[]; gcd: number } {
+  u = Math.abs(Math.round(u));
+  v = Math.abs(Math.round(v));
+  const steps: string[] = [];
+  
+  steps.push(`Stein's algorithm initialized: u = ${u}, v = ${v}`);
+  if (u === 0) {
+    steps.push(`u is 0, returning v (${v})`);
+    return { steps, gcd: v };
+  }
+  if (v === 0) {
+    steps.push(`v is 0, returning u (${u})`);
+    return { steps, gcd: u };
+  }
+
+  let shift = 0;
+  while (((u | v) & 1) === 0) {
+    u >>>= 1;
+    v >>>= 1;
+    shift++;
+    steps.push(`Bitwise reduction: Both even. Factoring out 2. u = ${u}, v = ${v}, shift factor = 2^${shift}`);
+  }
+
+  while ((u & 1) === 0) {
+    u >>>= 1;
+    steps.push(`u is even, shifting right: u = ${u}`);
+  }
+
+  do {
+    while ((v & 1) === 0) {
+      v >>>= 1;
+      steps.push(`v is even, shifting right: v = ${v}`);
+    }
+
+    if (u > v) {
+      const temp = u;
+      u = v;
+      v = temp;
+      steps.push(`Pivot: u > v. Swapping register contents: u = ${u}, v = ${v}`);
+    }
+
+    const prevV = v;
+    v = v - u;
+    steps.push(`Subtract: v = ${prevV} - ${u} = ${v}`);
+  } while (v !== 0);
+
+  const gcd = u << shift;
+  steps.push(`Congruent resolution: GCD result = u << shift = ${u} << ${shift} = ${gcd}`);
+  return { steps, gcd };
+}
+
+/**
+ * Paper 1 Section 1.1: Denominator Saturation
+ * Bounds the denominator of rational coordinates to prevent computational overflow
+ * while preserving geometric projection proportions.
+ */
+export function saturateDenominator(num: number, den: number, maxDen: number): { num: number; den: number; saturated: boolean; steps: string[] } {
+  const steps: string[] = [];
+  steps.push(`Evaluating denominator saturation for fraction: ${num} / ${den} (Limit: ${maxDen})`);
+  
+  const { gcd, steps: gcdSteps } = steinsBinaryGCD(num, den);
+  gcdSteps.forEach(s => steps.push(`  [Stein GCD] ${s}`));
+  
+  let n = Math.round(num / gcd);
+  let d = Math.round(den / gcd);
+  steps.push(`Reduced canonical form: ${n} / ${d}`);
+  
+  let saturated = false;
+  if (d > maxDen) {
+    saturated = true;
+    steps.push(`OVERFLOW DETECTED: Denominator ${d} exceeds threshold limit of ${maxDen}!`);
+    const ratio = maxDen / d;
+    n = Math.round(n * ratio);
+    d = maxDen;
+    steps.push(`SATURATED APPROXIMATION: Normalized fraction to ${n} / ${d} (~${(n / d).toFixed(5)})`);
+  } else {
+    steps.push(`TOLERANCE SAFE: Denominator is within boundary bounds.`);
+  }
+  
+  return { num: n, den: d, saturated, steps };
+}
+
+/**
+ * Paper 1 Section 5: FPU Traversal Oracle Shim
+ * Evaluates the boundary proximity (d) versus precision drift limit (epsilon)
+ * to decide whether to run fast floating-point hardware or trigger exact rational fallback.
+ */
+export function evaluateFPUTraversal(d: number, epsilon: number): {
+  fallback: boolean;
+  method: string;
+  errorPotential: number;
+  steps: string[];
+} {
+  const steps: string[] = [];
+  const errorPotential = Math.max(0, (epsilon - d) / epsilon);
+  steps.push(`Checking Traversal Oracle proximity: Distance d = ${d.toFixed(6)}, Drift Limit ε = ${epsilon.toFixed(6)}`);
+  
+  if (d <= epsilon) {
+    steps.push(`WARNING: Boundary distance d (${d.toFixed(6)}) is less than or equal to precision drift zone ε (${epsilon.toFixed(6)}).`);
+    steps.push(`Potential floating-point precision error is ${(errorPotential * 100).toFixed(1)}%.`);
+    steps.push(`FALLBACK TRIGGERED: Standard FPU traversal rejected to prevent sNaN trap loops.`);
+    steps.push(`METHOD CHANGED: Activating Exact Rational Intersection Pipeline (Stein's binary GCD).`);
+    return {
+      fallback: true,
+      method: "Exact Rational Fallback Shim",
+      errorPotential,
+      steps
+    };
+  } else {
+    steps.push(`COHERENT SUBSTRATE: Distance d (${d.toFixed(6)}) is safely above drift zone ε (${epsilon.toFixed(6)}).`);
+    steps.push(`METHOD VALIDATED: Executing fast native FPU hardware traversal path.`);
+    return {
+      fallback: false,
+      method: "Fast Native FPU Path",
+      errorPotential: 0,
+      steps
+    };
+  }
+}
+
+/**
+ * Paper 2 Section 3: Bryndzka Golden Ratio Recurrence Density Stabilizer
+ * Restricts density/growth using the recurrence relation: P_{n+1} = P_n * Φ^-2
+ * to prevent cognitive overload and visually stabilize the layout around 0.382.
+ */
+export function runBryndzkaStabilization(currentDensity: number): {
+  history: number[];
+  steps: string[];
+  finalDensity: number;
+} {
+  const steps: string[] = [];
+  const history: number[] = [currentDensity];
+  const PHI_INV_SQ = 0.381966; // Golden Ratio squared inverse (Φ^-2)
+  
+  steps.push(`Bryndzka density stabilizer active. Initial structural density: ${currentDensity.toFixed(4)}`);
+  steps.push(`Target Homeostatic Attractor point (Φ^-2): ${PHI_INV_SQ.toFixed(4)}`);
+  
+  let p = currentDensity;
+  for (let step = 1; step <= 5; step++) {
+    const diff = p - PHI_INV_SQ;
+    if (Math.abs(diff) < 0.001) {
+      steps.push(`Iteration ${step}: Stable at absolute homeostatic limit: ${p.toFixed(5)}`);
+      break;
+    }
+    // Damping factor scaling based on Φ^-2
+    p = p - diff * (1 - PHI_INV_SQ);
+    history.push(p);
+    steps.push(`Iteration ${step}: Recurrence applied. Density -> ${p.toFixed(5)} (Deviation: ${Math.abs(p - PHI_INV_SQ).toFixed(5)})`);
+  }
+  
+  return { history, steps, finalDensity: p };
+}
+
+/**
+ * Paper 2 Section 4: Metabolic Phagocyte Scavenger (Pμ)
+ * Constantly evaluates the user's cognitive graph, digesting and recycling
+ * orphaned, redundant, or overcomplex layout elements to keep memory and CPU linear.
+ */
+export interface ComplexityNode {
+  id: string;
+  name: string;
+  complexity: number; // in relative register/memory cell weight
+  orphaned: boolean;
+  age: number; // ticks/seconds since last active use
+}
+
+export function runMetabolicPhagocyte(nodes: ComplexityNode[], bMax: number): {
+  scavengedCount: number;
+  reclaimedMemory: number;
+  remainingNodes: ComplexityNode[];
+  steps: string[];
+} {
+  const steps: string[] = [];
+  let reclaimedMemory = 0;
+  let scavengedCount = 0;
+  steps.push(`Metabolic Phagocyte scavenger (Pμ) initialized. Register threshold Bmax = ${bMax}.`);
+  
+  const remainingNodes: ComplexityNode[] = [];
+  
+  for (const node of nodes) {
+    if (node.orphaned) {
+      steps.push(`[DISESTABLISH] Orphaned node '${node.name}' identified (Age: ${node.age}s). Phagocyte digesting cell to reclaim ${node.complexity} registers.`);
+      reclaimedMemory += node.complexity;
+      scavengedCount++;
+    } else if (node.complexity > bMax) {
+      steps.push(`[REDUCE] High-complexity node '${node.name}' (${node.complexity} registers) exceeds Bmax limit.`);
+      steps.push(`  Saturating and projecting coordinates onto stable prime base signature.`);
+      const reducedComplexity = bMax;
+      reclaimedMemory += (node.complexity - reducedComplexity);
+      remainingNodes.push({
+        ...node,
+        complexity: reducedComplexity
+      });
+    } else {
+      remainingNodes.push(node);
+    }
+  }
+  
+  steps.push(`Scavenger cycle complete. Recycled ${scavengedCount} elements. Total registers returned to pool: ${reclaimedMemory}.`);
+  return { scavengedCount, reclaimedMemory, remainingNodes, steps };
+}

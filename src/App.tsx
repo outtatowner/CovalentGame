@@ -1948,7 +1948,7 @@ export default function App() {
               isGameMode 
                 ? 'absolute inset-0 z-50 flex flex-col' 
                 : (adminTab === 'lattice' 
-                    ? 'flex-1 flex flex-col p-4 overflow-hidden h-[calc(100vh-4rem)] relative z-10' 
+                    ? 'flex-1 flex flex-col p-4 overflow-hidden h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] relative z-10' 
                     : (isSolveWithBeActive 
                         ? 'absolute inset-0 z-40 flex flex-col pointer-events-none' 
                         : 'hidden'))
@@ -2552,7 +2552,7 @@ export default function App() {
               )}
 
               {adminTab === 'projection' && (
-                <div className="h-[calc(100vh-4rem)]">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)]">
                   <ProjectionManifoldView
                     nodes={nodes}
                     synapses={synapses}
@@ -2569,7 +2569,7 @@ export default function App() {
               )}
 
               {adminTab === 'carbon' && (
-                <div className="h-[calc(100vh-4rem)]">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)]">
                   <CarbonContinuumView
                     nodes={nodes}
                     synapses={synapses}
@@ -2590,7 +2590,7 @@ export default function App() {
               )}
 
               {adminTab === 'wasm' && (
-                <div className="h-[calc(100vh-4rem)]">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)]">
                   <BContinuumDashboard
                     onSelectNode={handleSelectNode}
                     selectedNodeId={selectedNodeId}
@@ -2602,7 +2602,7 @@ export default function App() {
               )}
 
               {adminTab === 'terminal' && (
-                <div className="h-[calc(100vh-4rem)] p-4 flex flex-col">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] p-4 flex flex-col">
                   <UIAnnotationWrapper
                     id="cli-terminal-panel"
                     title="Command Shell CLI"
@@ -2630,13 +2630,13 @@ export default function App() {
               )}
 
               {adminTab === 'mixer' && (
-                <div className="h-[calc(100vh-4rem)]">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)]">
                   <LiveAudioMixer overseerModeActive={overseerModeActive} onAddLog={addTerminalLog} />
                 </div>
               )}
 
               {adminTab === 'mpeg' && (
-                <div className="h-[calc(100vh-4rem)] p-4 overflow-y-auto">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] p-4 overflow-y-auto">
                   <CovalentMpegStreamer
                     musicRecording={syncedMusicRecording}
                     onAddLog={addTerminalLog}
@@ -2653,7 +2653,7 @@ export default function App() {
               )}
 
               {adminTab === 'rtfm' && (
-                <div className="h-[calc(100vh-4rem)]">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)]">
                   <CompendiumRtfm
                     activeConceptId={selectedCompendiumConceptId}
                     onSelectConcept={(id) => setSelectedCompendiumConceptId(id)}
@@ -2662,31 +2662,31 @@ export default function App() {
               )}
 
               {adminTab === 'benchmark' && (
-                <div className="h-[calc(100vh-4rem)] overflow-hidden">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] overflow-hidden">
                   <BenchmarkWorkloadView overseerModeActive={overseerModeActive} />
                 </div>
               )}
 
               {adminTab === 'tutor' && (
-                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] overflow-hidden flex flex-col">
                   <CovalentTutor nodes={nodes} synapses={synapses} onAddLog={addTerminalLog} />
                 </div>
               )}
 
               {adminTab === 'kinetic' && (
-                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] overflow-hidden flex flex-col">
                   <JakubKineticLounge overseerModeActive={overseerModeActive} />
                 </div>
               )}
 
               {adminTab === 'botanical' && (
-                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] overflow-hidden flex flex-col">
                   <MelissaBotanicalMesh overseerModeActive={overseerModeActive} />
                 </div>
               )}
 
               {adminTab === 'swarm' && (
-                <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] overflow-hidden flex flex-col">
                   <AuroraLupineSwarm overseerModeActive={overseerModeActive} />
                 </div>
               )}

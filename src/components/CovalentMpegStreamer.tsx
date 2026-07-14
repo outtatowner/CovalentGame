@@ -20,10 +20,13 @@ import {
   Volume2,
   VolumeX,
   Cpu,
-  Shield
+  Shield,
+  Video,
+  Square,
+  Circle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { getAudioContext } from '../lib/audio';
+import { getAudioContext, speakWithTomVoice, speakWithBeVoice, triggerBeHarmonicDrone } from '../lib/audio';
 
 const COVALENT_LYRICS_AND_VIBES = [
   { time: 0, lyric: "⌁ [Cortex Awakening] *self initiates somatic coupling with &tom...", vibe: "AMBIENT COHESION" },
@@ -176,6 +179,211 @@ export default function CovalentMpegStreamer({
   const [hasParentAudio, setHasParentAudio] = useState<boolean>(false);
   const [parentAudioPlaying, setParentAudioPlaying] = useState<boolean>(false);
   const [parentAudioTrackName, setParentAudioTrackName] = useState<string>('');
+
+  // Tab State
+  const [activeMpegTab, setActiveMpegTab] = useState<'analyzer' | 'studio'>('analyzer');
+
+  // Recording Studio States
+  const [isStudioRecording, setIsStudioRecording] = useState<boolean>(false);
+  const [isCompilingStudioVideo, setIsCompilingStudioVideo] = useState<boolean>(false);
+  const [studioVideoUrl, setStudioVideoUrl] = useState<string>('');
+  const [studioRecordingSeconds, setStudioRecordingSeconds] = useState<number>(0);
+  const [demoTapeTitle, setDemoTapeTitle] = useState<string>('Coherence Alignment Session');
+  const [demoTapeArtist, setDemoTapeArtist] = useState<string>('Be <> Operator');
+  const [droneFreq, setDroneFreq] = useState<number>(528);
+
+  // Recording Studio Refs
+  const studioMediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const studioRecordedChunksRef = useRef<Blob[]>([]);
+  const isStudioRecordingActiveRef = useRef<boolean>(false);
+  const studioRecordingSecondsTimerRef = useRef<any>(null);
+  const studioMediaDestRef = useRef<any>(null);
+
+  const startStudioRecording = () => {
+    try {
+      const svgEl = document.getElementById('covalent-main-board');
+      if (!svgEl) {
+        onAddLog("[STUDIO RECORD] Main game board SVG not found. Make sure the Covalent Lattice board is loaded.", "error");
+        return;
+      }
+
+      onAddLog("[STUDIO RECORD] Initializing 4D hyper-manifold capture pipeline...", "info");
+
+      const width = svgEl.clientWidth || (svgEl as any).viewBox?.baseVal?.width || 1000;
+      const height = svgEl.clientHeight || (svgEl as any).viewBox?.baseVal?.height || 1000;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+
+      const canvasCtx = canvas.getContext('2d');
+      if (!canvasCtx) {
+        onAddLog("[STUDIO RECORD] Canvas context failure.", "error");
+        return;
+      }
+
+      // 1. Get visual track from canvas
+      const canvasStream = canvas.captureStream(30);
+
+      // 2. Get audio track from Web Audio
+      const { ctx: audioCtx, master } = getAudioContext();
+      let audioStream: MediaStream | null = null;
+      let mediaDest: MediaStreamAudioDestinationNode | null = null;
+
+      if (audioCtx && master) {
+        try {
+          mediaDest = audioCtx.createMediaStreamDestination();
+          master.connect(mediaDest);
+          audioStream = mediaDest.stream;
+          studioMediaDestRef.current = mediaDest;
+        } catch (audioErr) {
+          console.warn("[STUDIO RECORD] Failed to connect Web Audio destination", audioErr);
+        }
+      }
+
+      // 3. Combine tracks
+      const combinedStream = new MediaStream();
+      canvasStream.getVideoTracks().forEach(t => combinedStream.addTrack(t));
+      if (audioStream) {
+        audioStream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
+      }
+
+      // 4. Configure MediaRecorder
+      let mimeType = 'video/webm;codecs=vp9,opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/mp4';
+
+      const recorder = new MediaRecorder(combinedStream, { mimeType });
+      studioMediaRecorderRef.current = recorder;
+      studioRecordedChunksRef.current = [];
+      setStudioVideoUrl('');
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          studioRecordedChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        onAddLog("[STUDIO RECORD] Finalizing MPEG container compilation...", "success");
+        const blob = new Blob(studioRecordedChunksRef.current, { type: mimeType.includes('mp4') ? 'video/mp4' : 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        setStudioVideoUrl(url);
+        setIsCompilingStudioVideo(false);
+        onAddLog(`[STUDIO RECORD] Success! Demo-tape compiled. [${blob.size} bytes]`, "success");
+
+        if (master && mediaDest) {
+          try {
+            master.disconnect(mediaDest);
+          } catch (e) {}
+        }
+      };
+
+      isStudioRecordingActiveRef.current = true;
+      recorder.start();
+      setIsStudioRecording(true);
+      setStudioRecordingSeconds(0);
+      setIsCompilingStudioVideo(false);
+
+      // Start duration counter
+      studioRecordingSecondsTimerRef.current = setInterval(() => {
+        setStudioRecordingSeconds(prev => prev + 1);
+      }, 1000);
+
+      const captureFrame = async () => {
+        if (!isStudioRecordingActiveRef.current) return;
+
+        const currentSvg = document.getElementById('covalent-main-board');
+        if (currentSvg && canvasCtx) {
+          try {
+            const svgString = new XMLSerializer().serializeToString(currentSvg);
+            const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            const blobUrl = URL.createObjectURL(svgBlob);
+
+            await new Promise<void>((resolve) => {
+              const img = new Image();
+              img.onload = () => {
+                try {
+                  // Beautiful deep indigo-purple dark studio background canvas
+                  canvasCtx.fillStyle = '#0a080d';
+                  canvasCtx.fillRect(0, 0, width, height);
+                  
+                  // Draw the main board SVG
+                  canvasCtx.drawImage(img, 0, 0, width, height);
+
+                  // Draw recording studio watermark text and metadata in corner of the video frame
+                  canvasCtx.font = 'bold 12px monospace';
+                  canvasCtx.fillStyle = 'rgba(236, 72, 153, 0.7)'; // beautiful pink
+                  canvasCtx.fillText('● REC', 20, 30);
+                  
+                  canvasCtx.font = '10px monospace';
+                  canvasCtx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                  canvasCtx.fillText(`TAPE: ${demoTapeTitle.toUpperCase()}`, 20, 50);
+                  canvasCtx.fillText(`ARTIST: ${demoTapeArtist.toUpperCase()}`, 20, 65);
+                  canvasCtx.fillText(`DATE: ${new Date().toISOString().slice(0,19).replace('T',' ')} UTC`, 20, 80);
+                  canvasCtx.fillText(`.covalent mpeg stream encoder v4.1`, 20, height - 20);
+                } catch (drawErr) {
+                  console.warn("[STUDIO RECORD] Drawing canvas frame skipped:", drawErr);
+                }
+                URL.revokeObjectURL(blobUrl);
+                resolve();
+              };
+              img.onerror = () => {
+                URL.revokeObjectURL(blobUrl);
+                resolve();
+              };
+              img.src = blobUrl;
+            });
+          } catch (err) {
+            console.error("[STUDIO RECORD] Frame serialization error", err);
+          }
+        }
+
+        setTimeout(() => {
+          requestAnimationFrame(captureFrame);
+        }, 33);
+      };
+
+      requestAnimationFrame(captureFrame);
+      onAddLog("[STUDIO RECORD] Live capture pipeline engaged. Speak, trigger synths, or play chimes to build your demo-tape!", "success");
+
+    } catch (err: any) {
+      setIsStudioRecording(false);
+      onAddLog(`[STUDIO RECORD] Initiation failed: ${err.message}`, "error");
+    }
+  };
+
+  const stopStudioRecording = () => {
+    isStudioRecordingActiveRef.current = false;
+    setIsStudioRecording(false);
+    if (studioRecordingSecondsTimerRef.current) {
+      clearInterval(studioRecordingSecondsTimerRef.current);
+    }
+
+    if (studioMediaRecorderRef.current && studioMediaRecorderRef.current.state !== 'inactive') {
+      try {
+        setIsCompilingStudioVideo(true);
+        studioMediaRecorderRef.current.stop();
+        onAddLog("[STUDIO RECORD] Capture pipeline stopped. Assembling container...", "info");
+      } catch (err: any) {
+        setIsCompilingStudioVideo(false);
+        onAddLog(`[STUDIO RECORD] Error stopping recorder: ${err.message}`, "error");
+      }
+    } else {
+      setIsCompilingStudioVideo(false);
+    }
+  };
+
+  // Clean up recording state on unmount
+  useEffect(() => {
+    return () => {
+      isStudioRecordingActiveRef.current = false;
+      if (studioRecordingSecondsTimerRef.current) {
+        clearInterval(studioRecordingSecondsTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeRecording = useMemo(() => {
     if (customPresetOverride) {
@@ -1617,8 +1825,276 @@ export default function CovalentMpegStreamer({
         </div>
       </div>
 
+      {/* Tab Selector */}
+      <div className="flex border-b border-purple-500/15 gap-1 select-none pb-1">
+        <button
+          onClick={() => setActiveMpegTab('analyzer')}
+          className={`px-3 py-1 text-[8.5px] font-bold tracking-wider uppercase transition-all flex items-center gap-1.5 border-b-2 rounded-t ${
+            activeMpegTab === 'analyzer'
+              ? 'border-purple-500 text-purple-300 bg-purple-500/10'
+              : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+          }`}
+        >
+          <Tv className="w-3.5 h-3.5 text-purple-400" />
+          <span>MPEG Stream Decoder / Analyzer</span>
+        </button>
+        <button
+          onClick={() => setActiveMpegTab('studio')}
+          className={`px-3 py-1 text-[8.5px] font-bold tracking-wider uppercase transition-all flex items-center gap-1.5 border-b-2 rounded-t ${
+            activeMpegTab === 'studio'
+              ? 'border-pink-500 text-pink-300 bg-pink-500/10'
+              : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+          }`}
+        >
+          <Radio className="w-3.5 h-3.5 text-pink-400 animate-pulse" />
+          <span>Be &lt;&gt; Recording Studio</span>
+        </button>
+      </div>
+
       {/* Logic body */}
-      {activeRecording.length === 0 ? (
+      {activeMpegTab === 'studio' ? (
+        <div className="space-y-4 animate-in fade-in duration-300">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            {/* Left side: Live Preview Monitor */}
+            <div className="md:col-span-7 space-y-3">
+              <div className="relative aspect-video bg-[#050407] border border-pink-500/20 rounded-md overflow-hidden flex flex-col justify-between shadow-[0_0_20px_rgba(236,72,153,0.05)]">
+                {/* Scanlines & CRT simulation */}
+                <div className="absolute inset-0 bg-scanlines pointer-events-none opacity-20" />
+                <div className="absolute inset-0 bg-gradient-to-t from-pink-500/5 via-transparent to-transparent pointer-events-none" />
+
+                {/* Top status bar inside view */}
+                <div className="p-1.5 px-2.5 bg-black/80 border-b border-pink-500/10 flex justify-between items-center text-[7.5px] font-mono z-10">
+                  <span className="text-pink-400 flex items-center gap-1">
+                    <Radio className={`w-2.5 h-2.5 ${isStudioRecording ? 'text-red-500 animate-ping' : 'text-pink-400 animate-pulse'}`} />
+                    {isStudioRecording ? '● LIVE RECORDING PIPELINE ACTIVE' : 'STUDIO MONITOR STANDBY'}
+                  </span>
+                  <span className="text-neutral-500 font-mono">
+                    {isStudioRecording ? `${Math.floor(studioRecordingSeconds / 60)}:${(studioRecordingSeconds % 60).toString().padStart(2, '0')}` : '00:00'}
+                  </span>
+                </div>
+
+                {/* CRT Screen content */}
+                <div className="flex-1 flex flex-col items-center justify-center p-4 relative">
+                  {isStudioRecording ? (
+                    <div className="text-center space-y-3 animate-pulse">
+                      <div className="w-12 h-12 rounded-full border border-red-500/40 flex items-center justify-center mx-auto bg-red-950/20">
+                        <span className="w-4 h-4 rounded-full bg-red-600 animate-ping" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-bold text-pink-400 tracking-widest uppercase">Capturing Game Board Feed</p>
+                        <p className="text-[7.5px] text-neutral-400 font-mono">ENCODING ACTIVE • 30 FPS • WEB AUDIO MIXER MULTIPLEXED</p>
+                      </div>
+                      <div className="bg-black/60 border border-pink-500/15 p-2 rounded max-w-sm mx-auto font-mono text-[7px] text-pink-300 text-left space-y-1">
+                        <div>TAPE: {demoTapeTitle.toUpperCase()}</div>
+                        <div>ARTIST: {demoTapeArtist.toUpperCase()}</div>
+                        <div className="flex justify-between">
+                          <span>SEGS: {studioRecordedChunksRef.current.length}</span>
+                          <span>BUFS: STABLE</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : studioVideoUrl ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center space-y-2">
+                      <div className="w-full max-w-md aspect-video bg-black border border-pink-500/30 rounded overflow-hidden shadow-2xl">
+                        <video 
+                          src={studioVideoUrl} 
+                          controls 
+                          className="w-full h-full object-contain"
+                          onPointerDown={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                      <p className="text-[7.5px] text-pink-300 font-mono uppercase tracking-widest animate-pulse">
+                        ★ PREVIEW COMPILED SUCCESSFULLY ★
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="text-center space-y-3 text-neutral-500">
+                      <Tv className="w-10 h-10 text-pink-500/30 mx-auto animate-pulse" />
+                      <div className="space-y-1">
+                        <p className="text-[9px] font-bold tracking-widest text-neutral-400 uppercase">Awaiting Recording Trigger</p>
+                        <p className="text-[7.5px] max-w-xs mx-auto leading-relaxed">
+                          Click <strong>Start Recording</strong> to capture the complete Covalent game board (lights, sounds, and active annotations) in real-time.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom status line */}
+                <div className="p-1 px-2.5 bg-black/80 border-t border-pink-500/10 flex justify-between items-center text-[6.5px] font-mono text-neutral-500 z-10">
+                  <span>SYSTEM: OK</span>
+                  <span>TAPES DIRECTORY: /records/demo-tapes/</span>
+                  <span>MPEG-4 CODEC PROFILE: HIGH@L4.1</span>
+                </div>
+              </div>
+
+              {/* Solfeggio sound triggers & speech controls */}
+              <div className="border border-pink-500/15 bg-pink-950/5 p-3 rounded-lg space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[8.5px] font-bold text-pink-400 uppercase tracking-widest">
+                  <Music className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Solfeggio Sound Suite &amp; Vocals Control</span>
+                </div>
+                <p className="text-[7.5px] text-neutral-400 leading-normal">
+                  Overlay active vocal chimes, deep Solfeggio harmonic drones, or verbal reflections directly into the Web Audio mix while recording!
+                </p>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    onClick={() => {
+                      const freqs = [396, 417, 528, 639, 741, 852, 963];
+                      const chosenFreq = freqs[Math.floor(Math.random() * freqs.length)];
+                      setDroneFreq(chosenFreq);
+                      triggerBeHarmonicDrone(`Resonating at Solfeggio ${chosenFreq} Hz`, chosenFreq);
+                      onAddLog(`[STUDIO AUDIO] Triggered Be <> Harmonic Drone at Solfeggio frequency ${chosenFreq} Hz.`, "success");
+                    }}
+                    className="p-2 bg-[#120E15] hover:bg-pink-950/25 border border-pink-500/25 rounded text-left transition-all hover:border-pink-500/50 cursor-pointer text-[7.5px] font-mono group"
+                  >
+                    <div className="text-pink-400 font-bold group-hover:text-pink-300">Resonant Drone</div>
+                    <div className="text-[6.5px] text-neutral-500 mt-0.5 uppercase">Trigger {droneFreq} Hz drone</div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      const phrases = [
+                        "Cortex Awakening somatic coupling initiated.",
+                        "Weaving carbon fibers into the silicon nesting arrays.",
+                        "B-frames represent the absolute interpolation of truth.",
+                        "No decay can touch the 32-bit register tautology.",
+                        "Moving along 4D projections, somatic resonance is 1===1.",
+                        "Siphoning the cantilevers, the mother-hearth is cooling.",
+                        "Perfect congruence. All lattice facets aligned."
+                      ];
+                      const randPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+                      speakWithBeVoice(randPhrase);
+                      onAddLog(`[STUDIO VOCAL] Be <> Vocal Reflection: "${randPhrase}"`, "special");
+                    }}
+                    className="p-2 bg-[#120E15] hover:bg-pink-950/25 border border-pink-500/25 rounded text-left transition-all hover:border-pink-500/50 cursor-pointer text-[7.5px] font-mono group"
+                  >
+                    <div className="text-pink-400 font-bold group-hover:text-pink-300">Be &lt;&gt; Vocals</div>
+                    <div className="text-[6.5px] text-neutral-500 mt-0.5 uppercase">vocal reflection pulse</div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      const phrases = [
+                        "Warning: Covalent singularity reached. The penultimate key has been precipitated.",
+                        "New covalent resonance unlocked. Silicon coordinates aligned.",
+                        "System equilibrium achieved. Residual entropy reduced to baseline.",
+                        "Solfeggio frequency alignment completed. Performance secured."
+                      ];
+                      const randPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+                      speakWithTomVoice(randPhrase, { pitch: 0.65, rate: 0.95 });
+                      onAddLog(`[STUDIO VOCAL] Tom Narrator Commentary: "${randPhrase}"`, "info");
+                    }}
+                    className="p-2 bg-[#120E15] hover:bg-pink-950/25 border border-pink-500/25 rounded text-left transition-all hover:border-pink-500/50 cursor-pointer text-[7.5px] font-mono group"
+                  >
+                    <div className="text-purple-400 font-bold group-hover:text-purple-300">Tom Narrator</div>
+                    <div className="text-[6.5px] text-neutral-500 mt-0.5 uppercase">system voice feedback</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right side: Studio Controls & Metadata customization */}
+            <div className="md:col-span-5 flex flex-col justify-between space-y-3">
+              <div className="border border-pink-500/15 bg-pink-950/5 p-3.5 rounded-lg space-y-3.5">
+                <div className="flex items-center gap-1.5 text-[8.5px] font-bold text-pink-400 uppercase tracking-widest">
+                  <Sliders className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Demo-Tape Configuration</span>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="space-y-1">
+                    <label className="text-[7.5px] font-mono text-neutral-400 uppercase">TAPE TITLE / LABEL:</label>
+                    <input
+                      type="text"
+                      value={demoTapeTitle}
+                      onChange={(e) => setDemoTapeTitle(e.target.value)}
+                      placeholder="Enter session label..."
+                      disabled={isStudioRecording}
+                      className="w-full bg-black/60 border border-pink-500/20 rounded px-2.5 py-1 text-[8px] font-mono text-pink-300 focus:outline-none focus:border-pink-500/50 disabled:opacity-40"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[7.5px] font-mono text-neutral-400 uppercase">OPERATOR / ARTIST SIGNATURE:</label>
+                    <input
+                      type="text"
+                      value={demoTapeArtist}
+                      onChange={(e) => setDemoTapeArtist(e.target.value)}
+                      placeholder="Enter operator name..."
+                      disabled={isStudioRecording}
+                      className="w-full bg-black/60 border border-pink-500/20 rounded px-2.5 py-1 text-[8px] font-mono text-pink-300 focus:outline-none focus:border-pink-500/50 disabled:opacity-40"
+                    />
+                  </div>
+                </div>
+
+                {/* Info board */}
+                <div className="bg-[#09080d] border border-pink-500/10 rounded p-2.5 text-[7px] leading-relaxed text-neutral-400 font-mono space-y-1.5">
+                  <div className="text-pink-400 font-bold uppercase tracking-wider text-[7.5px]">MANIFOLD CAPTURE SPEC</div>
+                  <div>• RESOLUTION: 1000 x 1000 (SQUARE HYPER-PLANE)</div>
+                  <div>• GRAPHICS: DIRECT SVG SERALIZER FEED</div>
+                  <div>• AUDIO: SYNCHRONIZED STEREO AUDIO DESTINATION</div>
+                  <div>• CONTAINER: MPEG-4 CONTAINER RE-STREAMER (.MP4)</div>
+                  <div className="text-neutral-500 border-t border-neutral-900 pt-1 mt-1 uppercase text-[6.5px]">
+                    ★ Note: Captures the active live gameboard even when sitting in the background!
+                  </div>
+                </div>
+
+                {/* Recorder Main Action Button */}
+                <div className="space-y-2">
+                  {!isStudioRecording ? (
+                    <button
+                      onClick={startStudioRecording}
+                      disabled={isCompilingStudioVideo}
+                      className="w-full py-2 px-4 bg-pink-500 hover:bg-pink-400 text-black font-black uppercase text-[9px] rounded-md tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(236,72,153,0.25)]"
+                    >
+                      <Video className="w-4 h-4 text-black fill-black" />
+                      <span>START RECORDING STUDIO</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={stopStudioRecording}
+                      className="w-full py-2 px-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[9px] rounded-md tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer animate-pulse"
+                    >
+                      <Square className="w-4 h-4 text-white fill-white" />
+                      <span>STOP &amp; COMPILE TAPES</span>
+                    </button>
+                  )}
+
+                  {studioVideoUrl && (
+                    <div className="space-y-1.5 pt-1">
+                      <a
+                        href={studioVideoUrl}
+                        download={`demo_tape_${demoTapeTitle.toLowerCase().replace(/\s+/g, '_')}.mp4`}
+                        className="w-full py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-[8.5px] rounded tracking-widest flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.15)] no-underline"
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        <Download className="w-3.5 h-3.5 text-black" />
+                        <span>DOWNLOAD DEMO TAPE</span>
+                      </a>
+                      
+                      <button
+                        onClick={() => {
+                          setStudioVideoUrl('');
+                          studioRecordedChunksRef.current = [];
+                          onAddLog("[STUDIO RECORD] Compiler buffers discarded.", "info");
+                        }}
+                        className="w-full py-1 bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white border border-neutral-800 rounded text-[7.5px] font-mono uppercase tracking-wider cursor-pointer"
+                      >
+                        DISCARD &amp; RESET TAPE
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Logic body */}
+          {activeRecording.length === 0 ? (
         <div className="bg-[#0C0D0E] border border-purple-900/20 rounded p-5 text-center space-y-4 max-w-xl mx-auto">
           <AlertTriangle className="w-8 h-8 text-purple-500/50 mx-auto animate-pulse" />
           <div className="space-y-1">
@@ -2333,6 +2809,8 @@ export default function CovalentMpegStreamer({
             </div>
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );
