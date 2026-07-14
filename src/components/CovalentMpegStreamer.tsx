@@ -191,6 +191,7 @@ export default function CovalentMpegStreamer({
   const [demoTapeTitle, setDemoTapeTitle] = useState<string>('Coherence Alignment Session');
   const [demoTapeArtist, setDemoTapeArtist] = useState<string>('Be <> Operator');
   const [droneFreq, setDroneFreq] = useState<number>(528);
+  const [studioVideoExtension, setStudioVideoExtension] = useState<string>('webm');
 
   // Recording Studio Refs
   const studioMediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -253,6 +254,8 @@ export default function CovalentMpegStreamer({
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/mp4';
+
+      setStudioVideoExtension(mimeType.includes('mp4') ? 'mp4' : 'webm');
 
       const recorder = new MediaRecorder(combinedStream, { mimeType });
       studioMediaRecorderRef.current = recorder;
@@ -2052,7 +2055,7 @@ export default function CovalentMpegStreamer({
                   <div>• RESOLUTION: 1000 x 1000 (SQUARE HYPER-PLANE)</div>
                   <div>• GRAPHICS: DIRECT SVG SERALIZER FEED</div>
                   <div>• AUDIO: SYNCHRONIZED STEREO AUDIO DESTINATION</div>
-                  <div>• CONTAINER: MPEG-4 CONTAINER RE-STREAMER (.MP4)</div>
+                  <div>• CONTAINER: MULTI-FORMAT CONTAINER (.WEBM / .MP4)</div>
                   <div className="text-neutral-500 border-t border-neutral-900 pt-1 mt-1 uppercase text-[6.5px]">
                     ★ Note: Captures the active live gameboard even when sitting in the background!
                   </div>
@@ -2083,7 +2086,7 @@ export default function CovalentMpegStreamer({
                     <div className="space-y-1.5 pt-1">
                       <a
                         href={studioVideoUrl}
-                        download={`demo_tape_${demoTapeTitle.toLowerCase().replace(/\s+/g, '_')}.mp4`}
+                        download={`demo_tape_${demoTapeTitle.toLowerCase().replace(/\s+/g, '_')}.${studioVideoExtension}`}
                         className="w-full py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-[8.5px] rounded tracking-widest flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.15)] no-underline"
                         onPointerDown={(e) => e.stopPropagation()}
                       >
