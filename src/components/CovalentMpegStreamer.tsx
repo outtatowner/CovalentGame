@@ -1717,7 +1717,7 @@ export default function CovalentMpegStreamer({
       0x47, 0x50, 0x00, 0x10,
       0x00, // Pointer field
       0x02, // Table ID (PMT)
-      0xB0, 0x20, // Section syntax indicator=1, Section length=32 bytes to follow
+      0xB0, 0x1C, // Section syntax indicator=1, Section length=28 bytes to follow
       0x00, 0x01, // Program number=1
       0xC1, // Version=0, current/next=1
       0x00, // Section number

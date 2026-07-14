@@ -11162,6 +11162,18 @@ export default function CovalentColor({
                     <span className="text-zinc-500">BUFFER CHUNKS:</span>{" "}
                     <span className="text-white font-mono">{recordedChunksRef.current?.length || 0} SEGS</span>
                   </div>
+                  <div>
+                    <span className="text-zinc-500">EST. PAYLOAD:</span>{" "}
+                    <span className="text-pink-300 font-mono font-bold">
+                      {((recordedChunksRef.current?.reduce((acc, chunk) => acc + chunk.size, 0) || 0) / 1024 / 1024).toFixed(2)} MB
+                    </span>
+                  </div>
+                  {isCompilingVideo && (
+                    <div>
+                      <span className="text-zinc-500">MUXING TARGET:</span>{" "}
+                      <span className="text-blue-400 font-mono uppercase text-[7.5px] font-bold">MPEG-4 CONGRUENT TS</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
