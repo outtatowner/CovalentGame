@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import os from "os";
 import dotenv from "dotenv";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
@@ -23,6 +24,179 @@ async function startServer() {
   const PORT = 3000;
 
   app.use(express.json({ limit: "15mb" }));
+
+  // FFmpeg Transcode Route for simple MP4 replay
+  app.post("/api/transcode-mp4", express.raw({ type: '*/*', limit: '500mb' }), async (req, res) => {
+    console.log("[FFMPEG] Starting transcode to 720p MP4 (H.264/AAC)");
+    
+    const tempId = Date.now().toString() + Math.random().toString().substring(2);
+    const inputPath = path.join(os.tmpdir(), `input_${tempId}.webm`);
+    const outputPath = path.join(os.tmpdir(), `output_${tempId}.mp4`);
+    
+    try {
+      fs.writeFileSync(inputPath, req.body);
+    } catch (err) {
+      console.error("[FFMPEG] Failed to write input file", err);
+      return res.status(500).send("Failed to save temporary file.");
+    }
+
+    const ffmpegProcess = spawn('ffmpeg', [
+      '-y',
+      '-i', inputPath,
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', '28',
+      '-pix_fmt', 'yuv420p',
+      '-vf', 'scale=-2:720',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-movflags', '+faststart',
+      outputPath
+    ]);
+
+    ffmpegProcess.on('close', (code: number) => {
+      console.log(`[FFMPEG] Finished with code ${code}`);
+      if (code === 0 && fs.existsSync(outputPath)) {
+        res.setHeader("Content-Type", "video/mp4");
+        res.setHeader("Content-Disposition", 'attachment; filename="demo_tape_simple.mp4"');
+        const readStream = fs.createReadStream(outputPath);
+        readStream.pipe(res);
+        readStream.on('end', () => {
+          try { fs.unlinkSync(inputPath); } catch(e){}
+          try { fs.unlinkSync(outputPath); } catch(e){}
+        });
+        readStream.on('error', () => {
+          try { fs.unlinkSync(inputPath); } catch(e){}
+          try { fs.unlinkSync(outputPath); } catch(e){}
+        });
+      } else {
+        if (!res.headersSent) res.status(500).end();
+        try { fs.unlinkSync(inputPath); } catch(e){}
+        try { fs.unlinkSync(outputPath); } catch(e){}
+      }
+    });
+
+    ffmpegProcess.on('error', (err: any) => {
+      console.error(`[FFMPEG] Error: ${err.message}`);
+      if (!res.headersSent) res.status(500).end();
+      try { fs.unlinkSync(inputPath); } catch(e){}
+      try { fs.unlinkSync(outputPath); } catch(e){}
+    });
+  });
+
+  // FFmpeg Transcode Route for MPEG-TS replay
+  app.post("/api/transcode-ts", express.raw({ type: '*/*', limit: '500mb' }), async (req, res) => {
+    console.log("[FFMPEG] Starting transcode to MPEG-TS");
+    
+    const tempId = Date.now().toString() + Math.random().toString().substring(2);
+    const inputPath = path.join(os.tmpdir(), `input_${tempId}.webm`);
+    const outputPath = path.join(os.tmpdir(), `output_${tempId}.ts`);
+    
+    try {
+      fs.writeFileSync(inputPath, req.body);
+    } catch (err) {
+      console.error("[FFMPEG] Failed to write input file", err);
+      return res.status(500).send("Failed to save temporary file.");
+    }
+
+    const ffmpegProcess = spawn('ffmpeg', [
+      '-y',
+      '-i', inputPath,
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', '28',
+      '-pix_fmt', 'yuv420p',
+      '-vf', 'scale=-2:720',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-f', 'mpegts',
+      outputPath
+    ]);
+
+    ffmpegProcess.on('close', (code: number) => {
+      console.log(`[FFMPEG] Finished TS with code ${code}`);
+      if (code === 0 && fs.existsSync(outputPath)) {
+        res.setHeader("Content-Type", "video/mp2t");
+        res.setHeader("Content-Disposition", 'attachment; filename="covalent_stream.ts"');
+        const readStream = fs.createReadStream(outputPath);
+        readStream.pipe(res);
+        readStream.on('end', () => {
+          try { fs.unlinkSync(inputPath); } catch(e){}
+          try { fs.unlinkSync(outputPath); } catch(e){}
+        });
+        readStream.on('error', () => {
+          try { fs.unlinkSync(inputPath); } catch(e){}
+          try { fs.unlinkSync(outputPath); } catch(e){}
+        });
+      } else {
+        if (!res.headersSent) res.status(500).end();
+        try { fs.unlinkSync(inputPath); } catch(e){}
+        try { fs.unlinkSync(outputPath); } catch(e){}
+      }
+    });
+
+    ffmpegProcess.on('error', (err: any) => {
+      console.error(`[FFMPEG] TS Error: ${err.message}`);
+      if (!res.headersSent) res.status(500).end();
+      try { fs.unlinkSync(inputPath); } catch(e){}
+      try { fs.unlinkSync(outputPath); } catch(e){}
+    });
+  });
+
+  // FFmpeg Transcode Route for simple MP3 replay
+  app.post("/api/transcode-mp3", express.raw({ type: '*/*', limit: '500mb' }), async (req, res) => {
+    console.log("[FFMPEG] Starting transcode to MP3");
+    
+    const tempId = Date.now().toString() + Math.random().toString().substring(2);
+    const inputPath = path.join(os.tmpdir(), `input_${tempId}.webm`);
+    const outputPath = path.join(os.tmpdir(), `output_${tempId}.mp3`);
+    
+    try {
+      fs.writeFileSync(inputPath, req.body);
+    } catch (err) {
+      console.error("[FFMPEG] Failed to write input file", err);
+      return res.status(500).send("Failed to save temporary file.");
+    }
+
+    const ffmpegProcess = spawn('ffmpeg', [
+      '-y',
+      '-i', inputPath,
+      '-vn',
+      '-c:a', 'libmp3lame',
+      '-b:a', '192k',
+      '-f', 'mp3',
+      outputPath
+    ]);
+
+    ffmpegProcess.on('close', (code: number) => {
+      console.log(`[FFMPEG MP3] Finished with code ${code}`);
+      if (code === 0 && fs.existsSync(outputPath)) {
+        res.setHeader("Content-Type", "audio/mpeg");
+        res.setHeader("Content-Disposition", 'attachment; filename="demo_tape_simple.mp3"');
+        const readStream = fs.createReadStream(outputPath);
+        readStream.pipe(res);
+        readStream.on('end', () => {
+          try { fs.unlinkSync(inputPath); } catch(e){}
+          try { fs.unlinkSync(outputPath); } catch(e){}
+        });
+        readStream.on('error', () => {
+          try { fs.unlinkSync(inputPath); } catch(e){}
+          try { fs.unlinkSync(outputPath); } catch(e){}
+        });
+      } else {
+        if (!res.headersSent) res.status(500).end();
+        try { fs.unlinkSync(inputPath); } catch(e){}
+        try { fs.unlinkSync(outputPath); } catch(e){}
+      }
+    });
+
+    ffmpegProcess.on('error', (err: any) => {
+      console.error(`[FFMPEG MP3] Error: ${err.message}`);
+      if (!res.headersSent) res.status(500).end();
+      try { fs.unlinkSync(inputPath); } catch(e){}
+      try { fs.unlinkSync(outputPath); } catch(e){}
+    });
+  });
 
   // API v1 Headless Silicon Interface Layer Endpoints
   app.get("/api/v1/silicon/state", (req, res) => {
@@ -1940,26 +2114,66 @@ You MUST respond strictly with a JSON object of this structure:
   }
 
   // Bind server listener to variable to attach WebSocketServer
-  const server = app.listen(PORT, "0.0.0.0", () => {
+  const server = 
+  app.post('/api/telemetry', express.json(), (req, res) => {
+    fs.appendFileSync('loop_logs.txt', req.body.stack + '\n');
+    res.sendStatus(200);
+  });
+  app.listen(PORT, "0.0.0.0", () => {
     console.log(`[Fullstack] Covalent server listening on port ${PORT}`);
   });
 
   // Attach WebSocketServer on path /ws/covalent
   const wss = new WebSocketServer({ server, path: "/ws/covalent" });
-  const connectedClients = new Set<WebSocket>();
+  
+  interface Guest {
+    id: string;
+    joinedAt: number;
+    color: string;
+    userAgent?: string;
+  }
+  const connectedGuests = new Map<WebSocket, Guest>();
 
   let simulationInterval: NodeJS.Timeout | null = null;
   let simulatedCoProcessorActive = false;
 
-  wss.on("connection", (ws) => {
-    connectedClients.add(ws);
-    console.log("[WS] Covalent client connected to Multiplexed Bridge.");
+  const getColorsList = () => ["#00F0FF", "#EC4899", "#A855F7", "#EAB308", "#00FF41", "#3B82F6", "#10B981"];
+
+  const broadcastGuestList = () => {
+    const guests = Array.from(connectedGuests.values());
+    const msg = JSON.stringify({
+      type: "GUEST_LIST_UPDATE",
+      guests
+    });
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(msg);
+      }
+    });
+  };
+
+  wss.on("connection", (ws, req) => {
+    const colors = getColorsList();
+    const randomColor = colors[Math.floor(Math.random() * colors.length)];
+    const guest: Guest = {
+      id: `Covalent_Guest_${Math.floor(Math.random() * 10000)}`,
+      joinedAt: Date.now(),
+      color: randomColor,
+      userAgent: req.headers['user-agent']
+    };
+    connectedGuests.set(ws, guest);
+
+    console.log(`[WS] Covalent client connected: ${guest.id}`);
+
+    // Broadcast updated guest list
+    broadcastGuestList();
 
     // Handshake sequence confirming state machine properties
     ws.send(JSON.stringify({
       type: "handshake",
       status: "CONNECTED",
       protocol: "COVALENT_BRIDGE_v1",
+      guestId: guest.id,
       message: "1===1 absolute morphism congruence stabilized. Dual layers ready: Binary Substrate Stream + Semantic JSON Event Bus."
     }));
 
@@ -2001,6 +2215,16 @@ You MUST respond strictly with a JSON object of this structure:
             return;
           }
 
+          // Request Guest List explicitly
+          if (payload.action === "GET_GUEST_LIST") {
+            const guests = Array.from(connectedGuests.values());
+            ws.send(JSON.stringify({
+              type: "GUEST_LIST_UPDATE",
+              guests
+            }));
+            return;
+          }
+
           // Otherwise, general event bus broadcast
           wss.clients.forEach((client) => {
             if (client !== ws && client.readyState === WebSocket.OPEN) {
@@ -2014,9 +2238,12 @@ You MUST respond strictly with a JSON object of this structure:
     });
 
     ws.on("close", () => {
-      connectedClients.delete(ws);
-      console.log("[WS] Covalent client disconnected.");
-      if (connectedClients.size === 0) {
+      const g = connectedGuests.get(ws);
+      console.log(`[WS] Covalent client disconnected: ${g?.id}`);
+      connectedGuests.delete(ws);
+      broadcastGuestList();
+      
+      if (connectedGuests.size === 0) {
         stopSimulatedCoProcessor();
       }
     });

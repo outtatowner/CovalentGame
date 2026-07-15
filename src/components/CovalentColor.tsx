@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import * as htmlToImage from 'html-to-image';
 import { 
   Sparkles, 
   Volume2, 
@@ -2238,36 +2239,21 @@ export default function CovalentColor({
       const captureFrame = async () => {
         if (!isRecordingVideoActiveRef.current) return;
 
-        const currentSvg = document.getElementById('covalent-main-board');
-        if (currentSvg && canvasCtx) {
+        // Use the entire game board instead of just the SVG to capture background, puzzle, torches, etc
+        const stageNode = document.getElementById('covalent-lattice-stage');
+        if (stageNode && canvasCtx) {
           try {
-            const svgString = new XMLSerializer().serializeToString(currentSvg);
-            const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-            const blobUrl = URL.createObjectURL(svgBlob);
-
-            await new Promise<void>((resolve) => {
-              const img = new Image();
-              img.onload = () => {
-                try {
-                  canvasCtx.fillStyle = isDiscoActive ? '#090a0c' : '#1e2125';
-                  canvasCtx.fillRect(0, 0, width, height);
-                  canvasCtx.drawImage(img, 0, 0, width, height);
-                } catch (drawErr) {
-                  console.warn("[VIDEO RECORD] Drawing canvas frame skipped:", drawErr);
-                }
-                URL.revokeObjectURL(blobUrl);
-                resolve();
-              };
-              img.onerror = () => {
-                URL.revokeObjectURL(blobUrl);
-                resolve();
-              };
-              img.src = blobUrl;
+            // Use html-to-image to perfect rasterize the DOM at 1x resolution to maintain performance
+            const domCanvas = await htmlToImage.toCanvas(stageNode, {
+              backgroundColor: isDiscoActive ? '#090a0c' : '#1e2125',
+              pixelRatio: 1
             });
+            canvasCtx.drawImage(domCanvas, 0, 0, width, height);
           } catch (err) {
-            console.error("[VIDEO RECORD] Frame serialization error", err);
+            console.error("[VIDEO RECORD] html-to-image capture error", err);
           }
         }
+
 
         setTimeout(() => {
           requestAnimationFrame(captureFrame);
@@ -2301,7 +2287,7 @@ export default function CovalentColor({
   }, [onAddLog]);
 
   useEffect(() => {
-    const shouldRecord = isPlayingMusicBack || beSolveActive || bgMusicPlaying || isDiscoActive || isManualRecordingOverride;
+    const shouldRecord = beSolveActive || isManualRecordingOverride;
     if (shouldRecord) {
       if (!isRecordingVideoActiveRef.current) {
         startRecordingVideo();
@@ -10174,6 +10160,24 @@ export default function CovalentColor({
               }`}
             >
               {isDualSignalMuxed ? <Sliders className="w-3.5 h-3.5 text-amber-400" /> : <Sliders className="w-3.5 h-3.5 text-gray-500" />}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#2A2D30]/20 pt-2 pb-2">
+            <span className="text-[8.5px] font-bold text-red-400">MANUAL REC OVERRIDE</span>
+            <button
+              onClick={() => {
+                const nextVal = !isManualRecordingOverride;
+                setIsManualRecordingOverride(nextVal);
+                onAddLog(nextVal ? "[MPEG CAPTURE] Manual recording override activated." : "[MPEG CAPTURE] Manual recording stopped.", "system");
+              }}
+              className={`py-1 px-2 rounded border transition-all cursor-pointer text-[8px] font-bold tracking-wider ${
+                isManualRecordingOverride 
+                  ? 'bg-red-500/20 text-red-400 border-red-500/40 animate-pulse'
+                  : 'bg-transparent text-[#666] border-[#2A2D30] hover:text-[#CCC]'
+              }`}
+            >
+              {isManualRecordingOverride ? '● STOP REC' : '● START REC'}
             </button>
           </div>
 

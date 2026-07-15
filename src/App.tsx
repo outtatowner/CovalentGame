@@ -62,6 +62,8 @@ import JakubKineticLounge from './components/JakubKineticLounge';
 import MelissaBotanicalMesh from './components/MelissaBotanicalMesh';
 import AuroraLupineSwarm from './components/AuroraLupineSwarm';
 
+import { ConnectedGuestsModal } from './components/ConnectedGuestsModal';
+
 // Clean, high-compatibility generator of target covalent network nodes
 const generateCovalentGameNodes = (): LambdaNode[] => {
   const nodes: LambdaNode[] = [];
@@ -122,6 +124,7 @@ export default function App() {
   }, [currentLanguage]);
 
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [isGuestsOpen, setIsGuestsOpen] = useState<boolean>(false);
   const [adminTab, setAdminTab] = useState<string>('dashboard');
   const [syncedMusicRecording, setSyncedMusicRecording] = useState<any[]>([]);
   const [selectedCompendiumConceptId, setSelectedCompendiumConceptId] = useState<string | null>(null);
@@ -1303,6 +1306,20 @@ export default function App() {
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span>{i18n[currentLanguage]?.ui?.help || "HELP"}</span>
+            </button>
+
+            {/* Config / Connected Guests Button */}
+            <button
+              onClick={() => setIsGuestsOpen(true)}
+              className={`p-1 py-1 px-2.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1 transition-all uppercase cursor-pointer ${
+                overseerModeActive
+                  ? 'bg-pink-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
+                  : 'bg-[#00F0FF]/10 text-[#00F0FF] border-[#00F0FF]/30 hover:border-[#00F0FF]/60'
+              }`}
+              title="View Connected Guests"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              <span>GUESTS</span>
             </button>
 
             <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest">CONSOLE MODE:</span>
@@ -2712,6 +2729,11 @@ export default function App() {
       {isHelpOpen && (
         <OverseerGuideModal onClose={() => setIsHelpOpen(false)} />
       )}
+      <ConnectedGuestsModal 
+        isOpen={isGuestsOpen} 
+        onClose={() => setIsGuestsOpen(false)} 
+        overseerModeActive={overseerModeActive} 
+      />
     </div>
   </CovalentLanguageContext.Provider>
   );

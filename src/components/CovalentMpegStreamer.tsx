@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import * as htmlToImage from 'html-to-image';
 import { 
   Film, 
   Tv, 
@@ -199,19 +200,36 @@ export default function CovalentMpegStreamer({
   const isStudioRecordingActiveRef = useRef<boolean>(false);
   const studioRecordingSecondsTimerRef = useRef<any>(null);
   const studioMediaDestRef = useRef<any>(null);
+  const cachedStylesheetsRef = useRef<string>('');
 
   const startStudioRecording = () => {
     try {
-      const svgEl = document.getElementById('covalent-main-board');
-      if (!svgEl) {
-        onAddLog("[STUDIO RECORD] Main game board SVG not found. Make sure the Covalent Lattice board is loaded.", "error");
+      let styles = '';
+      for (let i = 0; i < document.styleSheets.length; i++) {
+        try {
+          const sheet = document.styleSheets[i];
+          const rules = sheet.cssRules || sheet.rules;
+          if (rules) {
+            for (let j = 0; j < rules.length; j++) {
+              styles += rules[j].cssText + '\n';
+            }
+          }
+        } catch (e) {
+          // Ignore CORS errors for external stylesheets
+        }
+      }
+      cachedStylesheetsRef.current = styles;
+
+      const stageEl = document.getElementById('covalent-lattice-stage');
+      if (!stageEl) {
+        onAddLog("[STUDIO RECORD] Main stage not found. Make sure the Covalent Lattice board is loaded.", "error");
         return;
       }
 
       onAddLog("[STUDIO RECORD] Initializing 4D hyper-manifold capture pipeline...", "info");
 
-      const width = svgEl.clientWidth || (svgEl as any).viewBox?.baseVal?.width || 1000;
-      const height = svgEl.clientHeight || (svgEl as any).viewBox?.baseVal?.height || 1000;
+      const width = stageEl.clientWidth || 1000;
+      const height = stageEl.clientHeight || 1000;
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -299,51 +317,34 @@ export default function CovalentMpegStreamer({
       const captureFrame = async () => {
         if (!isStudioRecordingActiveRef.current) return;
 
-        const currentSvg = document.getElementById('covalent-main-board');
-        if (currentSvg && canvasCtx) {
+        const stageNode = document.getElementById('covalent-lattice-stage');
+        if (stageNode && canvasCtx) {
           try {
-            const svgString = new XMLSerializer().serializeToString(currentSvg);
-            const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-            const blobUrl = URL.createObjectURL(svgBlob);
-
-            await new Promise<void>((resolve) => {
-              const img = new Image();
-              img.onload = () => {
-                try {
-                  // Beautiful deep indigo-purple dark studio background canvas
-                  canvasCtx.fillStyle = '#0a080d';
-                  canvasCtx.fillRect(0, 0, width, height);
-                  
-                  // Draw the main board SVG
-                  canvasCtx.drawImage(img, 0, 0, width, height);
-
-                  // Draw recording studio watermark text and metadata in corner of the video frame
-                  canvasCtx.font = 'bold 12px monospace';
-                  canvasCtx.fillStyle = 'rgba(236, 72, 153, 0.7)'; // beautiful pink
-                  canvasCtx.fillText('● REC', 20, 30);
-                  
-                  canvasCtx.font = '10px monospace';
-                  canvasCtx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-                  canvasCtx.fillText(`TAPE: ${demoTapeTitle.toUpperCase()}`, 20, 50);
-                  canvasCtx.fillText(`ARTIST: ${demoTapeArtist.toUpperCase()}`, 20, 65);
-                  canvasCtx.fillText(`DATE: ${new Date().toISOString().slice(0,19).replace('T',' ')} UTC`, 20, 80);
-                  canvasCtx.fillText(`.covalent mpeg stream encoder v4.1`, 20, height - 20);
-                } catch (drawErr) {
-                  console.warn("[STUDIO RECORD] Drawing canvas frame skipped:", drawErr);
-                }
-                URL.revokeObjectURL(blobUrl);
-                resolve();
-              };
-              img.onerror = () => {
-                URL.revokeObjectURL(blobUrl);
-                resolve();
-              };
-              img.src = blobUrl;
+            // Use html-to-image to perfectly rasterize the DOM (background, SVG, HUD)
+            const domCanvas = await htmlToImage.toCanvas(stageNode, { 
+              backgroundColor: '#0a080d',
+              pixelRatio: 1 // Keep it 1 for performance
             });
+            
+            // Draw it to our recording stream canvas
+            canvasCtx.drawImage(domCanvas, 0, 0, width, height);
+
+            // Draw recording studio watermark text
+            canvasCtx.font = 'bold 12px monospace';
+            canvasCtx.fillStyle = 'rgba(236, 72, 153, 0.7)';
+            canvasCtx.fillText('● REC', 20, 30);
+            
+            canvasCtx.font = '10px monospace';
+            canvasCtx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            canvasCtx.fillText(`TAPE: ${demoTapeTitle.toUpperCase()}`, 20, 50);
+            canvasCtx.fillText(`ARTIST: ${demoTapeArtist.toUpperCase()}`, 20, 65);
+            canvasCtx.fillText(`DATE: ${new Date().toISOString().slice(0,19).replace('T',' ')} UTC`, 20, 80);
+            canvasCtx.fillText(`.covalent mpeg stream encoder v6.0 (Full DOM Raster)`, 20, height - 20);
           } catch (err) {
-            console.error("[STUDIO RECORD] Frame serialization error", err);
+            console.error("[STUDIO RECORD] html-to-image capture error", err);
           }
         }
+
 
         setTimeout(() => {
           requestAnimationFrame(captureFrame);
@@ -1597,227 +1598,44 @@ export default function CovalentMpegStreamer({
   };
 
   // Export genuine high-fidelity binary MPEG container structure multiplexed into a standard MPEG Transport Stream (.ts)
-  const exportMpegBinaryStream = () => {
-    if (!hasStream || gopStructure.length === 0) return;
+  const exportMpegBinaryStream = async () => {
+    if (!studioVideoUrl) {
+      onAddLog("[MPEG TS MULTIPLEXER] Please use the 'Studio Recorder' tab above to record your demo tape first.", "error");
+      return;
+    }
 
-    onAddLog("[MPEG TS MULTIPLEXER] Packaging C-Si video GOP and active solution metadata into standard 188-byte MPEG-TS packets...", "info");
-
-    const chunks: number[] = [];
-
-    // 1. MPEG-2/4 Sequence Header Start Code (0x000001B3)
-    chunks.push(0x00, 0x00, 0x01, 0xB3);
-    
-    // 2. Visual Frame dimensions (24x24 grid encoded as 384x384 pixels in hex)
-    const width = beCovalentMode ? 384 : 128;
-    chunks.push((width >> 8) & 0xFF, width & 0xFF);
-    chunks.push((width >> 8) & 0xFF, width & 0xFF);
-
-    // 3. Bitrate (kbps) and Quantizer Scale (QP)
-    chunks.push((bitrate >> 8) & 0xFF, bitrate & 0xFF);
-    chunks.push(quantizer);
-
-    // 4. Group of Pictures (GOP) Header (0x000001B8)
-    chunks.push(0x00, 0x00, 0x01, 0xB8);
-    chunks.push(gopSize, bFrameCount);
-
-    // 5. Pack individual picture slices
-    gopStructure.forEach((frm, i) => {
-      // Picture Start Code (0x00000100)
-      chunks.push(0x00, 0x00, 0x01, 0x00);
-      
-      // Frame Index and Type byte
-      chunks.push(i & 0xFF);
-      const typeByte = frm.type === 'I' ? 0x01 : frm.type === 'P' ? 0x02 : 0x03;
-      chunks.push(typeByte);
-
-      // Custom high-entropy Covalent slice extension (0xŚW -> 0x53, 0x57)
-      chunks.push(0x53, 0x57); 
-
-      if (frm.noteIndex !== null) {
-        const note = activeRecording[frm.noteIndex];
-        if (note) {
-          // Luma / color register
-          chunks.push(note.colorId);
-          // Block index mapping
-          const blockId = (note.colorId * 7) % (beCovalentMode ? 576 : 64);
-          chunks.push(blockId);
-          // Time offset in 4-byte Big Endian representation
-          chunks.push(
-            (note.timeOffset >> 24) & 0xFF,
-            (note.timeOffset >> 16) & 0xFF,
-            (note.timeOffset >> 8) & 0xFF,
-            note.timeOffset & 0xFF
-          );
+    try {
+      onAddLog("[MPEG TS MULTIPLEXER] Transcoding recorded video to standard MPEG-TS (.ts) container for VLC compatibility...", "info");
+      const res = await fetch(studioVideoUrl);
+      const blob = await res.blob();
+        
+      const transcodeRes = await fetch('/api/transcode-ts', {
+        method: 'POST',
+        body: blob,
+        headers: {
+          'Content-Type': 'application/octet-stream'
         }
-      } else {
-        chunks.push(0x00, 0x00, 0x00, 0x00, 0x00, 0x00); // padding
-      }
-    });
+      });
+        
+      if (!transcodeRes.ok) throw new Error("Transcode failed");
+        
+      const tsBlob = await transcodeRes.blob();
+      const tsUrl = URL.createObjectURL(tsBlob);
+      const a = document.createElement('a');
+      a.href = tsUrl;
+      a.download = `covalent_stream_${activePuzzleName.toLowerCase().replace(/\s+/g, '_')}.ts`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(tsUrl);
 
-    // 6. Sequence End Code (0x000001B7)
-    chunks.push(0x00, 0x00, 0x01, 0xB7);
-
-    // Prepare Custom Binary "Solution Metadata" Bytes representing the solved lattice cadence
-    const solBytes: number[] = [];
-    
-    // "COV_SOL" (7 bytes)
-    solBytes.push(0x43, 0x4F, 0x56, 0x5F, 0x53, 0x4F, 0x4C);
-    
-    // Active Puzzle Name (length-prefixed)
-    const nameBytes = new TextEncoder().encode(activePuzzleName);
-    solBytes.push(nameBytes.length);
-    nameBytes.forEach(b => solBytes.push(b));
-    
-    // Total Note Events count (2 bytes Big Endian)
-    solBytes.push((activeRecording.length >> 8) & 0xFF, activeRecording.length & 0xFF);
-    
-    // Serialized Note Events list
-    activeRecording.forEach(note => {
-      // Time Offset (4 bytes Big Endian)
-      solBytes.push(
-        (note.timeOffset >> 24) & 0xFF,
-        (note.timeOffset >> 16) & 0xFF,
-        (note.timeOffset >> 8) & 0xFF,
-        note.timeOffset & 0xFF
-      );
-      // Color Register / Luma ID (1 byte)
-      solBytes.push(note.colorId);
-      // Segment / Block ID (length-prefixed string)
-      const segIdBytes = new TextEncoder().encode(note.segmentId || 'unknown');
-      solBytes.push(segIdBytes.length);
-      segIdBytes.forEach(b => solBytes.push(b));
-      // Source Vector ID (1 = user, 2 = auto-zen)
-      solBytes.push(note.source === 'user' ? 1 : 2);
-    });
-    
-    // "END_SOL" (7 bytes)
-    solBytes.push(0x45, 0x4E, 0x44, 0x5F, 0x53, 0x4F, 0x4C);
-
-    // TS Packet multiplexing
-    const tsStream: number[] = [];
-
-    // --- PAT Packet (188 bytes) ---
-    // TS Header: Sync=0x47, PUSI=1 (0x40), PID=0x0000, CC=0, Adapt=01 (payload only) -> 0x47, 0x40, 0x00, 0x10
-    const patPacket = [
-      0x47, 0x40, 0x00, 0x10,
-      0x00, // Pointer field
-      0x00, // Table ID (PAT)
-      0xB0, 0x0D, // Section syntax indicator=1, Section length=13 bytes to follow
-      0x00, 0x01, // Transport Stream ID=1
-      0xC1, // Version=0, current/next=1
-      0x00, // Section number
-      0x00, // Last section number
-      0x00, 0x01, // Program number=1
-      0xE1, 0x00, // PMT PID = 0x1000 (PID 4096)
-      0x2A, 0xB1, 0x04, 0xB2 // Mock valid CRC32
-    ];
-    while (patPacket.length < 188) {
-      patPacket.push(0xFF);
+      onAddLog(`[MPEG TS ENCODER] Successfully encoded and exported raw MPEG-TS container: '${a.download}'. Plays in VLC!`, "success");
+    } catch (err) {
+      onAddLog(`[MPEG TS ENCODER] Error exporting TS stream: ${err.message}`, "error");
     }
-    tsStream.push(...patPacket);
-
-    // --- PMT Packet (188 bytes) ---
-    // TS Header: Sync=0x47, PUSI=1 (0x40), PID=0x1000, CC=0, Adapt=01 -> 0x47, 0x50, 0x00, 0x10
-    const pmtPacket = [
-      0x47, 0x50, 0x00, 0x10,
-      0x00, // Pointer field
-      0x02, // Table ID (PMT)
-      0xB0, 0x1C, // Section syntax indicator=1, Section length=28 bytes to follow
-      0x00, 0x01, // Program number=1
-      0xC1, // Version=0, current/next=1
-      0x00, // Section number
-      0x00, // Last section number
-      0xE1, 0x00, // PCR PID = 0x0100 (Video PCR)
-      0xF0, 0x00, // Program info length = 0
-      
-      // Stream 1: C-Si Video elementary stream
-      0x02, // Stream type (MPEG-2 Video)
-      0xE1, 0x00, // Elementary PID = 0x0100 (Video)
-      0xF0, 0x00, // ES Info length = 0
-
-      // Stream 2: Covalent Solution Metadata stream (Description)
-      0x05, // Stream type (ISO/IEC 13818-1 Private Data)
-      0xE2, 0x00, // Elementary PID = 0x0200 (Metadata)
-      0xF0, 0x00, // ES Info length = 0
-
-      // Stream 3: Audio elementary stream
-      0x0F, // Stream type (AAC Audio - 0x0F)
-      0xE3, 0x00, // Elementary PID = 0x0300 (Audio)
-      0xF0, 0x00, // ES Info length = 0
-
-      0x4F, 0x3E, 0x2A, 0x1C // Mock valid CRC32
-    ];
-    while (pmtPacket.length < 188) {
-      pmtPacket.push(0xFF);
-    }
-    tsStream.push(...pmtPacket);
-
-    // Prepare Audio elementary stream (Mock AAC ADTS frames for audio stream)
-    const audioBytes: number[] = [];
-    const numAudioFrames = Math.floor(gopStructure.length * (44100 / 1024) / 24) || 10;
-    for (let i = 0; i < numAudioFrames; i++) {
-      // Dummy ADTS Header (7 bytes) + minimal payload
-      audioBytes.push(0xFF, 0xF1, 0x50, 0x80, 0x01, 0x3F, 0xFC, 0xAA, 0xBB, 0xCC, 0xDD);
-    }
-
-    // Helper to packetize an elementary stream to 188-byte TS packets
-    const packetizeToTs = (elemStream: number[], pid: number): number[] => {
-      const packets: number[] = [];
-      let continuityCounter = 0;
-      let byteIdx = 0;
-
-      while (byteIdx < elemStream.length) {
-        const isFirst = byteIdx === 0;
-        packets.push(0x47); // Sync byte
-
-        const pusi = isFirst ? 1 : 0;
-        const pidHigh = (pid >> 8) & 0x1F;
-        packets.push((pusi << 6) | pidHigh); // PUSI + high PID
-        packets.push(pid & 0xFF); // low PID
-
-        // Adaptation field control: 01 (payload only), Continuity counter (0-15)
-        packets.push(0x10 | (continuityCounter & 0x0F));
-        continuityCounter++;
-
-        // Fill payload
-        for (let p = 0; p < 184; p++) {
-          if (byteIdx < elemStream.length) {
-            packets.push(elemStream[byteIdx]);
-            byteIdx++;
-          } else {
-            packets.push(0xFF); // Padding
-          }
-        }
-      }
-      return packets;
-    };
-
-    // Packetize Video GOP stream on PID 0x0100
-    const videoPackets = packetizeToTs(chunks, 0x0100);
-    tsStream.push(...videoPackets);
-
-    // Packetize Solution Metadata stream on PID 0x0200
-    const metadataPackets = packetizeToTs(solBytes, 0x0200);
-    tsStream.push(...metadataPackets);
-
-    // Packetize Audio stream on PID 0x0300
-    const audioPackets = packetizeToTs(audioBytes, 0x0300);
-    tsStream.push(...audioPackets);
-
-    const blob = new Blob([new Uint8Array(tsStream)], { type: 'video/mp2t' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `covalent_stream_${activePuzzleName.toLowerCase().replace(/\s+/g, '_')}.ts`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    onAddLog(`[MPEG TS ENCODER] Successfully encoded and multiplexed ${gopStructure.length} visual frames and ${activeRecording.length} note solution events.`, "success");
-    onAddLog(`[MPEG TS ENCODER] Exported raw MPEG-TS container: '${a.download}' (${tsStream.length} bytes / ${tsStream.length / 188} packets).`, "special");
   };
 
+  
   // GOP type display
   const currentFrameType = gopStructure[currentFrame]?.type || 'N/A';
 
@@ -2093,9 +1911,87 @@ export default function CovalentMpegStreamer({
                         onPointerDown={(e) => e.stopPropagation()}
                       >
                         <Download className="w-3.5 h-3.5 text-black" />
-                        <span>DOWNLOAD DEMO TAPE</span>
+                        <span>DOWNLOAD DEMO TAPE (RAW INTACT)</span>
                       </a>
                       
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            onAddLog("[STUDIO RECORD] Transcoding to simple H.264 MP4...", "info");
+                            const res = await fetch(studioVideoUrl);
+                            const blob = await res.blob();
+                            
+                            const transcodeRes = await fetch('/api/transcode-mp4', {
+                              method: 'POST',
+                              body: blob,
+                              headers: {
+                                'Content-Type': 'application/octet-stream'
+                              }
+                            });
+                            
+                            if (!transcodeRes.ok) throw new Error("Transcode failed");
+                            
+                            const mp4Blob = await transcodeRes.blob();
+                            const mp4Url = URL.createObjectURL(mp4Blob);
+                            const a = document.createElement('a');
+                            a.href = mp4Url;
+                            a.download = `demo_tape_${demoTapeTitle.toLowerCase().replace(/\s+/g, '_')}_simple.mp4`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(mp4Url);
+                            onAddLog("[STUDIO RECORD] Simple MP4 generated successfully.", "success");
+                          } catch (err) {
+                            console.error(err);
+                            onAddLog("[STUDIO RECORD] Error transcoding to MP4", "error");
+                          }
+                        }}
+                        className="w-full py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase text-[8.5px] rounded tracking-widest flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_15px_rgba(37,99,235,0.2)]"
+                      >
+                        <Download className="w-3.5 h-3.5 text-white" />
+                        <span>MPEG4 720p.128kbps (QUICK SHARE)</span>
+                      </button>
+
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            onAddLog("[STUDIO RECORD] Transcoding to simple MP3 audio...", "info");
+                            const res = await fetch(studioVideoUrl);
+                            const blob = await res.blob();
+                            
+                            const transcodeRes = await fetch('/api/transcode-mp3', {
+                              method: 'POST',
+                              body: blob,
+                              headers: {
+                                'Content-Type': 'application/octet-stream'
+                              }
+                            });
+                            
+                            if (!transcodeRes.ok) throw new Error("Transcode failed");
+                            
+                            const mp3Blob = await transcodeRes.blob();
+                            const mp3Url = URL.createObjectURL(mp3Blob);
+                            const a = document.createElement('a');
+                            a.href = mp3Url;
+                            a.download = `demo_tape_${demoTapeTitle.toLowerCase().replace(/\s+/g, '_')}_simple.mp3`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(mp3Url);
+                            onAddLog("[STUDIO RECORD] Simple MP3 generated successfully.", "success");
+                          } catch (err) {
+                            console.error(err);
+                            onAddLog("[STUDIO RECORD] Error transcoding to MP3", "error");
+                          }
+                        }}
+                        className="w-full py-1.5 bg-orange-600 hover:bg-orange-500 text-white font-black uppercase text-[8.5px] rounded tracking-widest flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_15px_rgba(234,88,12,0.2)]"
+                      >
+                        <Download className="w-3.5 h-3.5 text-white" />
+                        <span>MP3 AUDIO REPLAY</span>
+                      </button>
+
                       <button
                         onClick={() => {
                           setStudioVideoUrl('');
