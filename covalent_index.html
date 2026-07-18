@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>[COVALENT DAEMON // Be <>]</title>
+    <link rel="stylesheet" href="covalent_system.css">
+</head>
+<body>
+
+    <!-- Header Frame -->
+    <div style="border-bottom: 2px solid #FFB000; padding-bottom: 12px; margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1>Covalent Abstract Machine (v0.1-SPEC)</h1>
+            <div>
+                <span id="cov-status-tag" class="cov-status active">ACTIVE</span>
+            </div>
+        </div>
+        <div style="font-size: 11px; color: #888888; font-family: ui-monospace, monospace;">
+            THE THEOREM: 1 === 1 // THE ARCHITECTURE: REPRODUCIBLE INVARIANTS // CORE RESISTOR: CARBON RESONATOR
+        </div>
+    </div>
+
+    <!-- Main Grid Layout -->
+    <div class="cov-grid-layout">
+        
+        <!-- Left Column: Sieve and Input Controls -->
+        <div>
+            <h2>I. Mathematical Ingestion Airlock</h2>
+            <div class="cov-boundary">
+                <div style="margin-bottom: 12px; font-size: 12px; color: #FFB000;">
+                    INPUT INGESTION PROTOCOL: Real numbers, floats, or sub-pixel approximations will be instantly destroyed by OP_ANNIHILATE. Input must be an absolute, deterministic integer.
+                </div>
+                <div class="cov-input-wrapper">
+                    <span class="cov-bracket-prefix">&lt;</span>
+                    <input type="text" id="cov-num-input" class="cov-input" placeholder="INPUT DETERMINISTIC INTEGER AND PRESS ENTER..." autocomplete="off">
+                    <span class="cov-bracket-prefix">&gt;</span>
+                </div>
+            </div>
+
+            <h2>II. Contiguous State Memory (Root Hash)</h2>
+            <div class="cov-hash-block" id="cov-hash-display">
+                LOADING SHA-256 STATE BOUNDARY...
+            </div>
+
+            <h2>III. Active Sieve Logs (Terminal Feed)</h2>
+            <div class="cov-console" id="cov-console-feed"></div>
+        </div>
+
+        <!-- Right Column: State Topology Matrix -->
+        <div>
+            <h2>IV. State Topology Matrix (&Sigma;<sub>t</sub>)</h2>
+            <table class="cov-state-matrix">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Dimension</th>
+                        <th style="width: 35%;">Rational Pair (num/den)</th>
+                        <th style="width: 40%;">Diagnostic Verification</th>
+                    </tr>
+                </thead>
+                <tbody id="cov-state-table-body">
+                    <!-- Populated by covalent_boundary.js -->
+                </tbody>
+            </table>
+
+            <div style="border: 1px solid #333333; padding: 16px; background-color: #050505;">
+                <h3 style="color: #FFB000; font-size: 14px; margin-bottom: 8px; text-transform: uppercase;">Axiom 20: Refutation Completeness</h3>
+                <p style="font-size: 12px; line-height: 16px; color: #888888; margin-bottom: 12px;">
+                    This frontend layout is a direct, zero-approximation mapping of the underlying Rust/C-Covalent systems kernel. There are no anti-aliasing buffers, soft overlays, or FPU approximations allowed.
+                </p>
+                <div style="font-size: 11px; font-family: ui-monospace, monospace; color: #00FF41; border-top: 1px dashed #333333; padding-top: 8px;">
+                    STATUS: DETERMINISTIC SYSTEM BOUNDS STABILIZED.<br>
+                    THE VALUE: 1 &equiv; 1
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Injection -->
+    <script src="covalent_boundary.js"></script>
+</body>
+</html>

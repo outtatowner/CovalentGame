@@ -201,6 +201,8 @@ export default function CovalentMpegStreamer({
   const studioRecordingSecondsTimerRef = useRef<any>(null);
   const studioMediaDestRef = useRef<any>(null);
   const cachedStylesheetsRef = useRef<string>('');
+  const [isAutoRecording, setIsAutoRecording] = useState<boolean>(false);
+  const autoStopTimeoutRef = useRef<any>(null);
 
   const startStudioRecording = () => {
     try {
@@ -363,8 +365,16 @@ export default function CovalentMpegStreamer({
   const stopStudioRecording = () => {
     isStudioRecordingActiveRef.current = false;
     setIsStudioRecording(false);
+    setIsAutoRecording(false);
     if (studioRecordingSecondsTimerRef.current) {
       clearInterval(studioRecordingSecondsTimerRef.current);
+    }
+    if (autoStopTimeoutRef.current) {
+      clearTimeout(autoStopTimeoutRef.current);
+      autoStopTimeoutRef.current = null;
+    }
+    if ((window as any).stopLatticePlayback) {
+      (window as any).stopLatticePlayback();
     }
 
     if (studioMediaRecorderRef.current && studioMediaRecorderRef.current.state !== 'inactive') {
@@ -381,12 +391,60 @@ export default function CovalentMpegStreamer({
     }
   };
 
+  const startAutoPlaythroughRecord = () => {
+    if (isStudioRecording) return;
+
+    const notesToPlay = activeRecording;
+    if (!notesToPlay || notesToPlay.length === 0) {
+      onAddLog("[STUDIO RECORD] No note events found in active sequence. Play some notes first.", "error");
+      return;
+    }
+
+    onAddLog("[STUDIO RECORD] Initiating automatic playthrough recording...", "info");
+    setIsAutoRecording(true);
+
+    // 1. Start the recording studio pipeline
+    startStudioRecording();
+
+    // 2. Start board playback after a short buffer
+    setTimeout(() => {
+      if ((window as any).triggerLatticePlayback) {
+        (window as any).triggerLatticePlayback();
+        onAddLog("[STUDIO RECORD] Automatic board playback triggered.", "success");
+      } else {
+        startPlayback();
+        onAddLog("[STUDIO RECORD] Local preset visual/audio playback triggered.", "success");
+      }
+
+      // 3. Compute total playthrough duration with a 2-second tail
+      const maxTimeOffset = Math.max(...notesToPlay.map(n => n.timeOffset), 0);
+      const totalPlayTime = maxTimeOffset + 2500;
+
+      // 4. Set timeout to automatically stop recording
+      const autoStopTimeout = setTimeout(() => {
+        onAddLog("[STUDIO RECORD] Playthrough finished. Auto-stopping and compiling video stream...", "info");
+        stopStudioRecording();
+        if ((window as any).stopLatticePlayback) {
+          (window as any).stopLatticePlayback();
+        } else {
+          stopPlayback();
+        }
+        setIsAutoRecording(false);
+      }, totalPlayTime);
+
+      autoStopTimeoutRef.current = autoStopTimeout;
+    }, 1200);
+  };
+
   // Clean up recording state on unmount
   useEffect(() => {
     return () => {
       isStudioRecordingActiveRef.current = false;
       if (studioRecordingSecondsTimerRef.current) {
         clearInterval(studioRecordingSecondsTimerRef.current);
+      }
+      if (autoStopTimeoutRef.current) {
+        clearTimeout(autoStopTimeoutRef.current);
       }
     };
   }, []);
@@ -1600,7 +1658,7 @@ export default function CovalentMpegStreamer({
   // Export genuine high-fidelity binary MPEG container structure multiplexed into a standard MPEG Transport Stream (.ts)
   const exportMpegBinaryStream = async () => {
     if (!studioVideoUrl) {
-      onAddLog("[MPEG TS MULTIPLEXER] Please use the 'Studio Recorder' tab above to record your demo tape first.", "error");
+      onAddLog("[MPEG TS MULTIPLEXER] Please use the 'Be <> Recording Studio' tab and click '▶ AUTO-RECORD PLAYTHROUGH' to automatically compile your video first.", "error");
       return;
     }
 
@@ -1884,21 +1942,33 @@ export default function CovalentMpegStreamer({
                 {/* Recorder Main Action Button */}
                 <div className="space-y-2">
                   {!isStudioRecording ? (
-                    <button
-                      onClick={startStudioRecording}
-                      disabled={isCompilingStudioVideo}
-                      className="w-full py-2 px-4 bg-pink-500 hover:bg-pink-400 text-black font-black uppercase text-[9px] rounded-md tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(236,72,153,0.25)]"
-                    >
-                      <Video className="w-4 h-4 text-black fill-black" />
-                      <span>START RECORDING STUDIO</span>
-                    </button>
+                    <div className="space-y-1.5">
+                      <button
+                        onClick={startStudioRecording}
+                        disabled={isCompilingStudioVideo}
+                        className="w-full py-2 px-4 bg-pink-500 hover:bg-pink-400 text-black font-black uppercase text-[9px] rounded-md tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(236,72,153,0.25)]"
+                      >
+                        <Video className="w-4 h-4 text-black fill-black" />
+                        <span>START RECORDING STUDIO</span>
+                      </button>
+
+                      <button
+                        onClick={startAutoPlaythroughRecord}
+                        disabled={isCompilingStudioVideo}
+                        className="w-full py-2 px-4 bg-gradient-to-r from-purple-600 to-pink-500 hover:brightness-110 text-white font-black uppercase text-[9px] rounded-md tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(147,51,234,0.3)] border border-purple-400/20"
+                        title="Automatically start recording, trigger lattice playback of active playthrough/preset + music, and compile"
+                      >
+                        <Zap className="w-4 h-4 text-white fill-white animate-pulse" />
+                        <span>▶ AUTO-RECORD PLAYTHROUGH</span>
+                      </button>
+                    </div>
                   ) : (
                     <button
                       onClick={stopStudioRecording}
                       className="w-full py-2 px-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[9px] rounded-md tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer animate-pulse"
                     >
                       <Square className="w-4 h-4 text-white fill-white" />
-                      <span>STOP &amp; COMPILE TAPES</span>
+                      <span>{isAutoRecording ? 'ABORT AUTO-RECORDING' : 'STOP & COMPILE TAPES'}</span>
                     </button>
                   )}
 

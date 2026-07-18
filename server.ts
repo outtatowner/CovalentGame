@@ -2113,13 +2113,12 @@ You MUST respond strictly with a JSON object of this structure:
     });
   }
 
-  // Bind server listener to variable to attach WebSocketServer
-  const server = 
   app.post('/api/telemetry', express.json(), (req, res) => {
     fs.appendFileSync('loop_logs.txt', req.body.stack + '\n');
     res.sendStatus(200);
   });
-  app.listen(PORT, "0.0.0.0", () => {
+
+  const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`[Fullstack] Covalent server listening on port ${PORT}`);
   });
 

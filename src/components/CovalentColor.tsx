@@ -2982,6 +2982,22 @@ export default function CovalentColor({
     onAddLog("[CADENCE PLAYBACK] Playback aborted & speech queue cleared.", "system");
   }, [onAddLog]);
 
+  useEffect(() => {
+    (window as any).triggerLatticePlayback = playMusicBack;
+    (window as any).stopLatticePlayback = stopMusicPlayback;
+    return () => {
+      delete (window as any).triggerLatticePlayback;
+      delete (window as any).stopLatticePlayback;
+    };
+  }, [playMusicBack, stopMusicPlayback]);
+
+  useEffect(() => {
+    (window as any).isLatticePlaybackActive = isPlayingMusicBack;
+    return () => {
+      delete (window as any).isLatticePlaybackActive;
+    };
+  }, [isPlayingMusicBack]);
+
   const playTomNarration = useCallback((text: string) => {
     const opts = getTomVoiceOptions();
 
