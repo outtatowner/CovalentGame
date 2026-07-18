@@ -1440,17 +1440,19 @@ export default function App() {
             </button>
 
             {/* 💬 TALK BEACON button in header */}
-            <button
-              id="header-desktop-talk-btn"
-              onClick={() => {
-                setIsTalkModalOpen(true);
-                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
-              }}
-              className="py-1 px-3 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
-              title="Open direct Be <> TALK chat channel!"
-            >
-              <span>💬 TALK</span>
-            </button>
+            {covalentMode === 'sys_arch' && (
+              <button
+                id="header-desktop-talk-btn"
+                onClick={() => {
+                  setIsTalkModalOpen(true);
+                  addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
+                }}
+                className="py-1 px-3 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
+                title="Open direct Be <> TALK chat channel!"
+              >
+                <span>💬 TALK</span>
+              </button>
+            )}
           </div>
 
           {/* Global Stats */}
@@ -1531,18 +1533,20 @@ export default function App() {
             </button>
 
             {/* 💬 TALK BEACON mobile compact button in header */}
-            <button
-              id="header-mobile-talk-btn"
-              onClick={() => {
-                setIsTalkModalOpen(true);
-                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
-              }}
-              className="py-1 px-2.5 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9.5px] rounded-lg uppercase flex items-center gap-1 transition-all cursor-pointer shadow-[0_0_8px_rgba(16,185,129,0.2)] shrink-0"
-              title="Open direct Be <> TALK chat channel!"
-            >
-              <span>💬</span>
-              <span className="hidden sm:inline">TALK</span>
-            </button>
+            {covalentMode === 'sys_arch' && (
+              <button
+                id="header-mobile-talk-btn"
+                onClick={() => {
+                  setIsTalkModalOpen(true);
+                  addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
+                }}
+                className="py-1 px-2.5 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9.5px] rounded-lg uppercase flex items-center gap-1 transition-all cursor-pointer shadow-[0_0_8px_rgba(16,185,129,0.2)] shrink-0"
+                title="Open direct Be <> TALK chat channel!"
+              >
+                <span>💬</span>
+                <span className="hidden sm:inline">TALK</span>
+              </button>
+            )}
 
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
