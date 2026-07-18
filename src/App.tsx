@@ -63,6 +63,7 @@ import MelissaBotanicalMesh from './components/MelissaBotanicalMesh';
 import AuroraLupineSwarm from './components/AuroraLupineSwarm';
 
 import { ConnectedGuestsModal } from './components/ConnectedGuestsModal';
+import { TalkModal } from './components/TalkModal';
 
 // Clean, high-compatibility generator of target covalent network nodes
 const generateCovalentGameNodes = (): LambdaNode[] => {
@@ -125,6 +126,7 @@ export default function App() {
 
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
   const [isGuestsOpen, setIsGuestsOpen] = useState<boolean>(false);
+  const [isTalkModalOpen, setIsTalkModalOpen] = useState<boolean>(false);
   const [adminTab, setAdminTab] = useState<string>('dashboard');
   const [syncedMusicRecording, setSyncedMusicRecording] = useState<any[]>([]);
   const [selectedCompendiumConceptId, setSelectedCompendiumConceptId] = useState<string | null>(null);
@@ -1436,6 +1438,19 @@ export default function App() {
             >
               <span>🪩 DISCO</span>
             </button>
+
+            {/* 💬 TALK BEACON button in header */}
+            <button
+              id="header-desktop-talk-btn"
+              onClick={() => {
+                setIsTalkModalOpen(true);
+                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
+              }}
+              className="py-1 px-3 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
+              title="Open direct Be <> TALK chat channel!"
+            >
+              <span>💬 TALK</span>
+            </button>
           </div>
 
           {/* Global Stats */}
@@ -1513,6 +1528,20 @@ export default function App() {
             >
               <span>🪩</span>
               <span className="hidden sm:inline">DISCO</span>
+            </button>
+
+            {/* 💬 TALK BEACON mobile compact button in header */}
+            <button
+              id="header-mobile-talk-btn"
+              onClick={() => {
+                setIsTalkModalOpen(true);
+                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
+              }}
+              className="py-1 px-2.5 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9.5px] rounded-lg uppercase flex items-center gap-1 transition-all cursor-pointer shadow-[0_0_8px_rgba(16,185,129,0.2)] shrink-0"
+              title="Open direct Be <> TALK chat channel!"
+            >
+              <span>💬</span>
+              <span className="hidden sm:inline">TALK</span>
             </button>
 
             <button
@@ -2733,6 +2762,12 @@ export default function App() {
         isOpen={isGuestsOpen} 
         onClose={() => setIsGuestsOpen(false)} 
         overseerModeActive={overseerModeActive} 
+      />
+      <TalkModal
+        isOpen={isTalkModalOpen}
+        onClose={() => setIsTalkModalOpen(false)}
+        covalentMode={covalentMode}
+        onAddLog={addTerminalLog}
       />
     </div>
   </CovalentLanguageContext.Provider>
