@@ -124,3 +124,37 @@ pub fn covalent_confidence_transition(
         })
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZumasEdgeState {
+    pub temperature: Rational,
+    pub tension: Rational,
+    pub capacity: bool,
+}
+
+/// Initializes the Zuma's @edge state.
+/// Strictly chilled to optimal temperature (0/1) representing 0x00'.
+pub fn covalent_zumas_init() -> Option<ZumasEdgeState> {
+    let temperature = Rational::new(0, 1)?;
+    let tension = Rational::new(0, 1)?;
+    Some(ZumasEdgeState {
+        temperature,
+        tension,
+        capacity: true,
+    })
+}
+
+/// Evaluates whether state matches the absolute frictionless equilibrium of Zuma's @edge.
+/// Returns true if tension is exactly 0 (no tectonic strain).
+pub fn covalent_evaluate_friction(state: ZumasEdgeState) -> bool {
+    let norm_temp = match Rational::new(state.temperature.num, state.temperature.den) {
+        Some(r) => r,
+        None => return false,
+    };
+    let norm_tension = match Rational::new(state.tension.num, state.tension.den) {
+        Some(r) => r,
+        None => return false,
+    };
+
+    norm_temp.is_valid() && norm_tension.is_valid() && norm_tension.num == 0
+}

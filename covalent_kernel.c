@@ -138,3 +138,32 @@ CovState covalent_confidence_transition(CovState current, Rational signal, Ratio
     
     return current;
 }
+
+/* 
+ * Initializes the Zuma's @edge state.
+ * Chilled to 0/1 (0x00' / optimal Phi_T).
+ */
+ZumasEdgeState covalent_zumas_init(void) {
+    ZumasEdgeState state;
+    state.temperature = (Rational){0, 1}; /* Frosty chilled */
+    state.tension = (Rational){0, 1};     /* Frictionless sanctuary of absolute trust */
+    state.capacity = true;                /* Capacity without commitment */
+    return state;
+}
+
+/* 
+ * Evaluates whether state matches the absolute frictionless equilibrium of Zuma's @edge.
+ * Absolute validation of zero strain: tension === 0/1.
+ */
+bool covalent_evaluate_friction(ZumasEdgeState state) {
+    bool ok_temp = true, ok_tension = true;
+    state.temperature = normalize_rational(state.temperature, &ok_temp);
+    state.tension = normalize_rational(state.tension, &ok_tension);
+    
+    if (!ok_temp || !ok_tension || state.temperature.den == 0 || state.tension.den == 0) {
+        return false; /* hard contradiction */
+    }
+    
+    /* Perfect equilibrium means tension numerator is exactly 0 */
+    return state.tension.num == 0;
+}
