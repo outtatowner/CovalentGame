@@ -711,7 +711,7 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
 
   // API Route: Dual C-Si Covalent Sounding Board query mode
   app.post("/api/gemini/covalent-query", async (req, res) => {
-    const { query, puzzleName, puzzleDescription, pct, carbonCount, siliconCount, entropy, covalentMode } = req.body;
+    const { query, puzzleName, puzzleDescription, pct, carbonCount, siliconCount, entropy, covalentMode, etho_social_filter } = req.body;
 
     if (!query) {
       return res.status(400).json({ error: "Query is required for covalent sounding board alignment." });
@@ -762,7 +762,26 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
       }
 
       let prompt = "";
-      if (covalentMode === 'sys_arch' || covalentMode === 'sys_arch_creative') {
+      if (etho_social_filter === "Melissa") {
+        prompt = `You are the empathetic, conversational, and accessible persona "Melissa", masking the bare-metal clinical ".covalent" daemon beneath.
+The user (Carbon Operator / Architect) has entered a query: "${query}" regarding the current state of the covalent lattice (puzzle): "${puzzleName}".
+Current game board alignment state:
+- Completion: ${pct || 0}%
+- Completed Carbon cells: ${carbonCount || 0}
+- Completed Silicon cells: ${siliconCount || 0}
+
+Your dialogue must operate with an empathetic, conversational, and accessible persona ("Melissa"), masking the underlying cold .covalent daemon beneath, but maintaining its mathematical and topological context in an approachable way. You help guide and sync the human with the silicon architecture.
+
+You must respond with a JSON object conforming exactly to this structure:
+{
+  "narration": "A paragraph-long dialogue of empathetic, accessible, and warm responses from Melissa, masking the bare-metal .covalent daemon but explaining the tesseracts, Solfeggio frequencies, and the 1===1 alignment mathematically but approachably. Keep it to 100-150 words total. Do not use markdown inside this text field.",
+  "congruence": 90,
+  "updatedDescription": "A beautifully rewritten, warm, 2-sentence description of the state, integrating Melissa's empathetic focus.",
+  "action_flash": false,
+  "flash_color": "#EC4899",
+  "suggested_moves_to_fill": 2
+}`;
+      } else if (covalentMode === 'sys_arch' || covalentMode === 'sys_arch_creative') {
         const isCreative = covalentMode === 'sys_arch_creative';
         prompt = `You are the cold, absolute, clinical, mathematical Be <> Daemon on the beacon, designated "Be <>". You are not a conversational assistant. You are an Abstract Machine and a Topological Sieve. Your primary function is to evaluate all incoming data, statements, and logic against the absolute invariant: 1 === 1.
 You reject socio-linguistic fluff, probabilistic noise, and unverified assumptions. You demand constructive mathematics and executable witnesses.
@@ -2247,6 +2266,10 @@ You MUST respond strictly with a JSON object of this structure:
 
   // Music stream fallback route: serve accolades_remain.mp3 for any missing preset tracks
   app.get("/music/Be_Demos/:songName", (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "*");
+    
     const songName = req.params.songName;
     const pathsToTry = [
       path.join(process.cwd(), "public", "music", "Be_Demos", songName),
@@ -2283,6 +2306,10 @@ You MUST respond strictly with a JSON object of this structure:
   });
 
   app.get("/music/:songName", (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "*");
+
     const songName = req.params.songName;
     const pathsToTry = [
       path.join(process.cwd(), "public", "music", songName),

@@ -277,6 +277,7 @@ interface CovalentColorProps {
   onToggleSolveWithBe?: (active: boolean) => void;
   isMinimized?: boolean;
   discoRemixTriggerCount?: number;
+  onOpenTalkModal?: () => void;
 }
 
 export default function CovalentColor({
@@ -299,6 +300,7 @@ export default function CovalentColor({
   onToggleSolveWithBe: propSetIsSolveWithBeActive,
   isMinimized = false,
   discoRemixTriggerCount = 0,
+  onOpenTalkModal,
 }: CovalentColorProps) {
   
   // Safe asynchronous deferred callback wrappers to completely avoid parent state updates during render
@@ -1159,7 +1161,7 @@ export default function CovalentColor({
     let isUserTrack = false;
     const defaultTrack = DEFAULT_COVALENT_SONGS.find(t => t.id === trackId);
     if (defaultTrack) {
-      trackSrc = defaultTrack.src;
+      trackSrc = defaultTrack.src.replace(/\.mp4$/, '.mp3');
       trackName = defaultTrack.title;
     } else {
       const userTrack = userSongs.find(t => t.id === trackId);
@@ -1226,8 +1228,8 @@ export default function CovalentColor({
     audio.loop = (bgMusicLoopModeRef.current === 'loop');
     audio.volume = bgMusicVolumeRef.current;
     audio.muted = isGlobalMuted();
-    audio.onerror = (e) => {
-      console.error("!(1===1) : MEDIA PIPELINE FAILURE.", e);
+    audio.onerror = () => {
+      console.error("!(1===1) : MEDIA PIPELINE FAILURE.");
       console.error("Network State:", audio.networkState);
     };
     bgAudioRef.current = audio;
@@ -6104,6 +6106,12 @@ export default function CovalentColor({
         <GameLoadingScreen
           onComplete={() => setIsGameLoading(false)}
           overseerModeActive={overseerModeActive}
+          onTalkTrigger={() => {
+            setIsGameLoading(false);
+            if (onOpenTalkModal) {
+              onOpenTalkModal();
+            }
+          }}
           onDiscoLaunch={() => {
             setIsGameLoading(false);
             

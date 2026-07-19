@@ -2089,6 +2089,11 @@ export default function App() {
                     onToggleSolveWithBe={setIsSolveWithBeActive}
                     isMinimized={!isGameMode && adminTab !== 'lattice'}
                     discoRemixTriggerCount={discoRemixTriggerCount}
+                    onOpenTalkModal={() => {
+                      setCovalentMode('overseer');
+                      setOverseerModeActive(true);
+                      setIsTalkModalOpen(true);
+                    }}
                   />
                 </div>
               </UIAnnotationWrapper>

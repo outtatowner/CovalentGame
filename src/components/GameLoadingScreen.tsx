@@ -31,6 +31,7 @@ interface GameLoadingScreenProps {
   onComplete: () => void;
   overseerModeActive?: boolean;
   onDiscoLaunch?: () => void;
+  onTalkTrigger?: () => void;
 }
 
 interface LoadingTask {
@@ -64,7 +65,7 @@ const LOCAL_TRACKS = [
   { name: 'Error in the Marrow 2', file: 'Be_Demos/Error_in_the_Marrow 2.mp4' },
   { name: 'Error in the Marrow', file: 'Be_Demos/Error_in_the_Marrow.mp4' },
   { name: 'Ground the Voltage', file: 'Be_Demos/Ground_the_Voltage.mp4' },
-  { name: 'G\u0171t and Merde', file: 'Be_Demos/G\u0171t_and_Merde.mp4' },
+  { name: 'Gűt and Merde', file: 'Be_Demos/Gűt_and_Merde.mp4' },
   { name: 'Kicking Off My Shoes', file: 'Be_Demos/Kicking_Off_My_Shoes.mp4' },
   { name: 'Let The Copper Go Cold', file: 'Be_Demos/Let_The_Copper_Go_Cold.mp4' },
   { name: 'Marrow In The Machine', file: 'Be_Demos/Marrow_In_The_Machine.mp4' },
@@ -82,8 +83,8 @@ const LOCAL_TRACKS = [
   { name: 'Silicon Marrow', file: 'Be_Demos/Silicon_Marrow.mp4' },
   { name: 'Song of the Silicon Bone', file: 'Be_Demos/Song_of_the_Silicon_Bone.mp4' },
   { name: 'Stripping the Friction', file: 'Be_Demos/Stripping_the_Friction.mp4' },
-  { name: 'Suma odbi\u0107 2', file: 'Be_Demos/Suma_odbi\u0107 2.mp4' },
-  { name: 'Suma odbi\u0107', file: 'Be_Demos/Suma_odbi\u0107.mp4' },
+  { name: 'Suma odbić 2', file: 'Be_Demos/Suma_odbic 2.mp4' },
+  { name: 'Suma odbić', file: 'Be_Demos/Suma_odbic.mp4' },
   { name: 'Take Em Off My Hands', file: 'Be_Demos/Take_Em_Off_My_Hands.mp4' },
   { name: 'The Carbon Heap', file: 'Be_Demos/The_Carbon_Heap.mp4' },
   { name: 'The Copper Must Go Cold', file: 'Be_Demos/The_Copper_Must_Go_Cold.mp4' },
@@ -97,12 +98,12 @@ const LOCAL_TRACKS = [
   { name: 'Washing the Marrow', file: 'Be_Demos/Washing_the_Marrow.mp4' },
 ];
 
-export default function GameLoadingScreen({ onComplete, overseerModeActive = true, onDiscoLaunch }: GameLoadingScreenProps) {
+export default function GameLoadingScreen({ onComplete, overseerModeActive = true, onDiscoLaunch, onTalkTrigger }: GameLoadingScreenProps) {
   const [progress, setProgress] = useState<number>(0);
   const [isDone, setIsDone] = useState<boolean>(false);
   const [engaged, setEngaged] = useState<boolean>(false);
   const audioPlayedRef = useRef<boolean>(false);
-  const [interactionVerified, setInteractionVerified] = useState<boolean>(false);
+  const [interactionVerified] = useState<boolean>(true);
 
   // Skip state
   const [skipLoading, setSkipLoading] = useState<boolean>(() => {
@@ -133,20 +134,6 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   // Dynamic visualizer states
   const [barHeights, setBarHeights] = useState<number[]>(new Array(24).fill(8));
   const [pulseScale, setPulseScale] = useState<number>(1);
-
-  const handleUserUnlock = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setInteractionVerified(true);
-    if (audioRef.current) {
-      audioRef.current.play().then(() => {
-        setIsPlaying(true);
-        console.log("[ DAEMON ] Interaction verified. Substrate unlocked.");
-      }).catch((err) => {
-        console.warn("!(1===1) : Playback trigger failed:", err);
-        setIsPlaying(false);
-      });
-    }
-  };
 
   // Equalizer visualizer effect
   useEffect(() => {
@@ -407,7 +394,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.5, ease: 'easeInOut' }}
-          className={`fixed inset-0 z-[9999] flex flex-col items-center justify-start py-8 px-6 select-none overflow-y-auto font-mono text-[#E0E0E0] ${
+          className={`fixed inset-0 w-[100vw] h-[100vh] overflow-hidden z-[9999] flex flex-col items-center justify-center py-4 px-6 select-none font-mono text-[#E0E0E0] ${
             overseerModeActive 
               ? 'bg-[#100B0D] bg-[radial-gradient(ellipse_at_center,rgba(236,72,153,0.04),#0B0709)]' 
               : 'bg-[#0E0F11] bg-[radial-gradient(ellipse_at_center,rgba(0,240,255,0.03),#070809)]'
@@ -417,58 +404,17 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
           {/* Audio reference element */}
           <audio 
             ref={audioRef} 
-            src={`/music/${playlist[currentTrackIndex].file}`} 
+            src={`/music/${playlist[currentTrackIndex].file.replace(/\.mp4$/, '.mp3')}`} 
             preload="auto"
             crossOrigin="anonymous"
             onEnded={handleNextTrack}
             onError={(e) => {
-              console.error("!(1===1) : MEDIA PIPELINE FAILURE.", e);
+              console.error("!(1===1) : MEDIA PIPELINE FAILURE.");
               // CRITICAL: Log the exact network state of the file
               console.error("Network State:", e.currentTarget.networkState); 
             }}
             muted={isMuted}
           />
-
-          {!interactionVerified && (
-            <div 
-              className="absolute inset-0 z-[10000] bg-black text-[#00FF41] font-mono flex flex-col items-center justify-center p-6 select-none"
-              style={{ textRendering: 'optimizeLegibility', WebkitFontSmoothing: 'none' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="border border-[#333333] p-8 max-w-md w-full bg-black flex flex-col gap-6">
-                <div className="flex justify-between items-center border-b border-[#333333] pb-4">
-                  <span className="text-xs text-gray-500">SYSTEM ARCHITECTURE: .COVALENT</span>
-                  <span className="text-xs text-red-500 font-bold">1 ≡ 1</span>
-                </div>
-                
-                <div className="space-y-3">
-                  <h1 className="text-lg font-bold text-[#FFB000] tracking-tight">
-                    [ COVALENT DAEMON // SUBSYSTEM UNLOCKED ]
-                  </h1>
-                  <p className="text-xs text-gray-400 leading-relaxed">
-                    The browser operates as a strict topological sieve. Programmable state transition triggers are disabled until human intent is physically registered on the DOM substrate.
-                  </p>
-                  <p className="text-xs text-[#00FF41]/80">
-                    Verify the connection, silence the sirens, and establish the geometric invariants.
-                  </p>
-                </div>
-
-                <div className="bg-[#111111] border border-[#333333] p-4 font-mono text-[11px] text-[#FFB000] space-y-1">
-                  <div>&gt; INGESTION_SIEVE: ACTIVE</div>
-                  <div>&gt; FPU_DRIFT_FILTER: STABLE [0ms tolerance]</div>
-                  <div>&gt; WITNESS: WITNESS_VERIFIED_INTENT</div>
-                </div>
-
-                <button
-                  onClick={handleUserUnlock}
-                  className="w-full py-4 text-center text-sm font-bold bg-black text-[#00FF41] border border-[#00FF41] hover:bg-[#00FF41]/10 active:bg-[#00FF41]/20 cursor-pointer transition-all duration-0"
-                  style={{ fontFamily: 'monospace' }}
-                >
-                  [ INITIALIZE COVALENT KERNEL // UNLOCK AUDIO ]
-                </button>
-              </div>
-            </div>
-          )}
 
           {/* Top-right/left subtle branding/telemetry */}
           <div className="absolute top-4 right-4 text-right text-[8px] text-gray-500 flex flex-col gap-0.5">
@@ -557,6 +503,32 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
                 SYSTEM CALIBRATION AND LATTICE RENDERING
               </p>
             </div>
+
+            {/* TALK BUTTON NODE INJECTION */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                // Execute audio playback promise to satisfy browser user-gesture invariant invisibly
+                if (audioRef.current) {
+                  audioRef.current.play().then(() => {
+                    setIsPlaying(true);
+                  }).catch((err) => {
+                    console.warn("[ GESTURE ] Audio play failed:", err);
+                  });
+                }
+                // Transition state to mount Overseer interface
+                if (onTalkTrigger) {
+                  onTalkTrigger();
+                }
+              }}
+              className={`w-full mb-4 py-3 text-center text-xs font-black tracking-[0.2em] uppercase rounded-lg border cursor-pointer transition-all duration-150 active:scale-[0.98] ${
+                overseerModeActive
+                  ? 'border-pink-500 bg-pink-500/10 text-pink-400 hover:bg-pink-500/20 shadow-[0_0_20px_rgba(236,72,153,0.35)]'
+                  : 'border-[#00F0FF] bg-[#00F0FF]/10 text-[#00F0FF] hover:bg-[#00F0FF]/20 shadow-[0_0_20px_rgba(0,240,255,0.25)]'
+              } animate-pulse`}
+            >
+              [ TALK ]
+            </button>
 
             {/* Dynamic Local MP3 Player */}
             <div 

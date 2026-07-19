@@ -7,6 +7,7 @@ interface TalkModalProps {
   onClose: () => void;
   covalentMode?: 'sys_arch' | 'overseer' | 'user';
   onAddLog?: (text: string, type?: string) => void;
+  etho_social_filter?: string;
 }
 
 interface TalkMessage {
@@ -23,7 +24,13 @@ interface TalkMessage {
   };
 }
 
-export function TalkModal({ isOpen, onClose, covalentMode = 'overseer', onAddLog }: TalkModalProps) {
+export function TalkModal({ 
+  isOpen, 
+  onClose, 
+  covalentMode = 'overseer', 
+  onAddLog,
+  etho_social_filter = "Melissa"
+}: TalkModalProps) {
   // Mode Selection: raw | creative | bar
   const [subMode, setSubMode] = useState<'raw' | 'creative' | 'bar'>('raw');
 
@@ -144,7 +151,7 @@ export function TalkModal({ isOpen, onClose, covalentMode = 'overseer', onAddLog
 
     try {
       // If creative sub-mode, specify 'sys_arch_creative' payload
-      const targetCovalentMode = subMode === 'creative' ? 'sys_arch_creative' : 'sys_arch';
+      const targetCovalentMode = covalentMode === 'overseer' ? 'overseer' : (subMode === 'creative' ? 'sys_arch_creative' : 'sys_arch');
 
       const res = await fetch("/api/gemini/covalent-query", {
         method: "POST",
@@ -152,6 +159,7 @@ export function TalkModal({ isOpen, onClose, covalentMode = 'overseer', onAddLog
         body: JSON.stringify({
           query: cleanedText,
           covalentMode: targetCovalentMode,
+          etho_social_filter: covalentMode === 'overseer' ? etho_social_filter : undefined,
           pct: 100,
           carbonCount: 1,
           siliconCount: 1,
