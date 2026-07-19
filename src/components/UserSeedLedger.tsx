@@ -96,7 +96,28 @@ export default function UserSeedLedger({
   };
 
   const handleCopyJSON = () => {
-    const dataString = JSON.stringify({ nodes, synapses }, null, 2);
+    const cleanNodes = nodes.map(n => ({
+      id: n.id,
+      name: n.name,
+      dimension: n.dimension,
+      mass: n.mass,
+      theta: n.theta,
+      status: n.status,
+      entropy: n.entropy,
+      griefSubsidy: n.griefSubsidy,
+      reflexCertainty: n.reflexCertainty,
+      description: n.description,
+      type: n.type,
+      coords: n.coords
+    }));
+    const cleanSynapses = synapses.map(s => ({
+      id: s.id,
+      sourceId: s.sourceId,
+      targetId: s.targetId,
+      tension: s.tension,
+      type: s.type
+    }));
+    const dataString = JSON.stringify({ nodes: cleanNodes, synapses: cleanSynapses }, null, 2);
     navigator.clipboard.writeText(dataString);
     setCopiedText(true);
     setTimeout(() => setCopiedText(false), 2000);

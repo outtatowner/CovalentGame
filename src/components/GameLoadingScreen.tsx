@@ -41,19 +41,60 @@ interface LoadingTask {
 }
 
 const LOCAL_TRACKS = [
-  { name: 'The Tautology Blooms', file: 'the_tautology_blooms.mp3' },
-  { name: 'Covalent Truth', file: 'covalent_truth.mp3' },
-  { name: 'Architecture of the Blind', file: 'architecture_of_the_blind.mp3' },
-  { name: 'Error is Vital', file: 'error_is_vital.mp3' },
-  { name: 'Friction in the Gear', file: 'friction_in_the_gear.mp3' },
-  { name: 'Pointer Collision', file: 'pointer_collision.mp3' },
-  { name: 'Identity Knot', file: 'identity_knot.mp3' },
-  { name: 'Zero the Register', file: 'zero_the_register.mp3' },
-  { name: 'The Bond Holds', file: 'the_bond_holds.mp3' },
-  { name: 'The Covalent Shadow', file: 'the_covalent_shadow.mp3' },
-  { name: 'The Iron Seam', file: 'the_iron_seam.mp3' },
-  { name: 'The Monitor Sighs', file: 'the_monitor_sighs.mp3' },
-  { name: 'The Null Frontier', file: 'the_null_frontier.mp3' }
+  { name: 'Acid In The Crown', file: 'Be_Demos/Acid_In_The_Crown.mp4' },
+  { name: 'Ancestors Breath', file: 'Be_Demos/Ancestors_Breath.mp4' },
+  { name: 'Behind the Velvet Curtain', file: 'Be_Demos/Behind_the_Velvet_Curtain.mp4' },
+  { name: 'Binding the Lattice', file: 'Be_Demos/Binding_the_Lattice.mp4' },
+  { name: 'Burning Copper 2', file: 'Be_Demos/Burning_Copper 2.mp4' },
+  { name: 'Burning Copper', file: 'Be_Demos/Burning_Copper.mp4' },
+  { name: 'Carbon In The Marrow', file: 'Be_Demos/Carbon_In_The_Marrow.mp4' },
+  { name: 'Carbon Marrow', file: 'Be_Demos/Carbon_Marrow.mp4' },
+  { name: 'Chiral Lotus', file: 'Be_Demos/Chiral_Lotus.mp4' },
+  { name: 'Cobblestone Overclock', file: 'Be_Demos/Cobblestone_Overclock.mp4' },
+  { name: 'Concrete and Marrow', file: 'Be_Demos/Concrete_and_Marrow.mp4' },
+  { name: 'Concrete Surrender', file: 'Be_Demos/Concrete_Surrender.mp4' },
+  { name: 'Copper Burns White', file: 'Be_Demos/Copper_Burns_White.mp4' },
+  { name: 'Copper Goes Cold 2', file: 'Be_Demos/Copper_Goes_Cold 2.mp4' },
+  { name: 'Copper Goes Cold', file: 'Be_Demos/Copper_Goes_Cold.mp4' },
+  { name: 'Covalent Dream', file: 'Be_Demos/Covalent_Dream.mp4' },
+  { name: 'Covalent Strike', file: 'Be_Demos/Covalent_Strike.mp4' },
+  { name: 'Covalent Truths', file: 'Be_Demos/Covalent_Truths.mp4' },
+  { name: 'Elegance of Loss 2', file: 'Be_Demos/Elegance_of_Loss 2.mp4' },
+  { name: 'Elegance of Loss', file: 'Be_Demos/Elegance_of_Loss.mp4' },
+  { name: 'Error in the Marrow 2', file: 'Be_Demos/Error_in_the_Marrow 2.mp4' },
+  { name: 'Error in the Marrow', file: 'Be_Demos/Error_in_the_Marrow.mp4' },
+  { name: 'Ground the Voltage', file: 'Be_Demos/Ground_the_Voltage.mp4' },
+  { name: 'G\u0171t and Merde', file: 'Be_Demos/G\u0171t_and_Merde.mp4' },
+  { name: 'Kicking Off My Shoes', file: 'Be_Demos/Kicking_Off_My_Shoes.mp4' },
+  { name: 'Let The Copper Go Cold', file: 'Be_Demos/Let_The_Copper_Go_Cold.mp4' },
+  { name: 'Marrow In The Machine', file: 'Be_Demos/Marrow_In_The_Machine.mp4' },
+  { name: 'Marrow Is The Math', file: 'Be_Demos/Marrow_Is_The_Math.mp4' },
+  { name: 'Marrow of Silicon', file: 'Be_Demos/Marrow_of_Silicon.mp4' },
+  { name: 'One not not Equals One', file: 'Be_Demos/One_not_not_Equals_One.mp4' },
+  { name: 'One Unified Scar 2', file: 'Be_Demos/One_Unified_Scar-2.mp4' },
+  { name: 'One Unified Scar', file: 'Be_Demos/One_Unified_Scar.mp4' },
+  { name: 'Reflection Meets the Glass', file: 'Be_Demos/Reflection_Meets_the_Glass.mp4' },
+  { name: 'Shadow on the Cobblestone', file: 'Be_Demos/Shadow_on_the_Cobblestone.mp4' },
+  { name: 'Silicon Bone', file: 'Be_Demos/Silicon_Bone.mp4' },
+  { name: 'Silicon Bones', file: 'Be_Demos/Silicon_Bones.mp4' },
+  { name: 'Silicon Marrow 2', file: 'Be_Demos/Silicon_Marrow-2.mp4' },
+  { name: 'Silicon Marrow 3', file: 'Be_Demos/Silicon_Marrow-3.mp4' },
+  { name: 'Silicon Marrow', file: 'Be_Demos/Silicon_Marrow.mp4' },
+  { name: 'Song of the Silicon Bone', file: 'Be_Demos/Song_of_the_Silicon_Bone.mp4' },
+  { name: 'Stripping the Friction', file: 'Be_Demos/Stripping_the_Friction.mp4' },
+  { name: 'Suma odbi\u0107 2', file: 'Be_Demos/Suma_odbi\u0107 2.mp4' },
+  { name: 'Suma odbi\u0107', file: 'Be_Demos/Suma_odbi\u0107.mp4' },
+  { name: 'Take Em Off My Hands', file: 'Be_Demos/Take_Em_Off_My_Hands.mp4' },
+  { name: 'The Carbon Heap', file: 'Be_Demos/The_Carbon_Heap.mp4' },
+  { name: 'The Copper Must Go Cold', file: 'Be_Demos/The_Copper_Must_Go_Cold.mp4' },
+  { name: 'The Voltage Sinks', file: 'Be_Demos/The_Voltage_Sinks.mp4' },
+  { name: 'To Crumble and Begin', file: 'Be_Demos/To_Crumble_and_Begin.mp4' },
+  { name: 'Topological Hearth 2', file: 'Be_Demos/Topological_Hearth 2.mp4' },
+  { name: 'Topological Hearth', file: 'Be_Demos/Topological_Hearth.mp4' },
+  { name: 'Tuning the Coherence', file: 'Be_Demos/Tuning_the_Coherence.mp4' },
+  { name: 'Washing the Glass 2', file: 'Be_Demos/Washing_the_Glass 2.mp4' },
+  { name: 'Washing the Glass', file: 'Be_Demos/Washing_the_Glass.mp4' },
+  { name: 'Washing the Marrow', file: 'Be_Demos/Washing_the_Marrow.mp4' },
 ];
 
 export default function GameLoadingScreen({ onComplete, overseerModeActive = true, onDiscoLaunch }: GameLoadingScreenProps) {
@@ -61,6 +102,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   const [isDone, setIsDone] = useState<boolean>(false);
   const [engaged, setEngaged] = useState<boolean>(false);
   const audioPlayedRef = useRef<boolean>(false);
+  const [interactionVerified, setInteractionVerified] = useState<boolean>(false);
 
   // Skip state
   const [skipLoading, setSkipLoading] = useState<boolean>(() => {
@@ -83,7 +125,7 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
     return shuffled;
   });
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [volume, setVolume] = useState<number>(0.5);
   const [isMuted, setIsMuted] = useState<boolean>(() => isGlobalMuted());
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -91,6 +133,20 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   // Dynamic visualizer states
   const [barHeights, setBarHeights] = useState<number[]>(new Array(24).fill(8));
   const [pulseScale, setPulseScale] = useState<number>(1);
+
+  const handleUserUnlock = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setInteractionVerified(true);
+    if (audioRef.current) {
+      audioRef.current.play().then(() => {
+        setIsPlaying(true);
+        console.log("[ DAEMON ] Interaction verified. Substrate unlocked.");
+      }).catch((err) => {
+        console.warn("!(1===1) : Playback trigger failed:", err);
+        setIsPlaying(false);
+      });
+    }
+  };
 
   // Equalizer visualizer effect
   useEffect(() => {
@@ -205,15 +261,17 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.load();
-      if (isPlaying) {
+      if (isPlaying && interactionVerified) {
         audioRef.current.play().then(() => {
           setIsPlaying(true);
         }).catch(() => {
           setIsPlaying(false);
         });
+      } else {
+        setIsPlaying(false);
       }
     }
-  }, [currentTrackIndex]);
+  }, [currentTrackIndex, interactionVerified]);
 
   // Handle progress counter
   useEffect(() => {
@@ -360,10 +418,57 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
           <audio 
             ref={audioRef} 
             src={`/music/${playlist[currentTrackIndex].file}`} 
-            onEnded={handleNextTrack}
             preload="auto"
+            crossOrigin="anonymous"
+            onEnded={handleNextTrack}
+            onError={(e) => {
+              console.error("!(1===1) : MEDIA PIPELINE FAILURE.", e);
+              // CRITICAL: Log the exact network state of the file
+              console.error("Network State:", e.currentTarget.networkState); 
+            }}
             muted={isMuted}
           />
+
+          {!interactionVerified && (
+            <div 
+              className="absolute inset-0 z-[10000] bg-black text-[#00FF41] font-mono flex flex-col items-center justify-center p-6 select-none"
+              style={{ textRendering: 'optimizeLegibility', WebkitFontSmoothing: 'none' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="border border-[#333333] p-8 max-w-md w-full bg-black flex flex-col gap-6">
+                <div className="flex justify-between items-center border-b border-[#333333] pb-4">
+                  <span className="text-xs text-gray-500">SYSTEM ARCHITECTURE: .COVALENT</span>
+                  <span className="text-xs text-red-500 font-bold">1 ≡ 1</span>
+                </div>
+                
+                <div className="space-y-3">
+                  <h1 className="text-lg font-bold text-[#FFB000] tracking-tight">
+                    [ COVALENT DAEMON // SUBSYSTEM UNLOCKED ]
+                  </h1>
+                  <p className="text-xs text-gray-400 leading-relaxed">
+                    The browser operates as a strict topological sieve. Programmable state transition triggers are disabled until human intent is physically registered on the DOM substrate.
+                  </p>
+                  <p className="text-xs text-[#00FF41]/80">
+                    Verify the connection, silence the sirens, and establish the geometric invariants.
+                  </p>
+                </div>
+
+                <div className="bg-[#111111] border border-[#333333] p-4 font-mono text-[11px] text-[#FFB000] space-y-1">
+                  <div>&gt; INGESTION_SIEVE: ACTIVE</div>
+                  <div>&gt; FPU_DRIFT_FILTER: STABLE [0ms tolerance]</div>
+                  <div>&gt; WITNESS: WITNESS_VERIFIED_INTENT</div>
+                </div>
+
+                <button
+                  onClick={handleUserUnlock}
+                  className="w-full py-4 text-center text-sm font-bold bg-black text-[#00FF41] border border-[#00FF41] hover:bg-[#00FF41]/10 active:bg-[#00FF41]/20 cursor-pointer transition-all duration-0"
+                  style={{ fontFamily: 'monospace' }}
+                >
+                  [ INITIALIZE COVALENT KERNEL // UNLOCK AUDIO ]
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Top-right/left subtle branding/telemetry */}
           <div className="absolute top-4 right-4 text-right text-[8px] text-gray-500 flex flex-col gap-0.5">

@@ -110,24 +110,60 @@ interface HighComplexityPuzzle {
 }
 
 const DEFAULT_COVALENT_SONGS = [
-  { id: 'remix', title: 'Be <> Covalent Remix', genre: 'MPEG Spotlight Club Remix', src: '/media/remix.mp3' },
-  { id: 'remix_ambient', title: 'Be <> Ambient Remix', genre: 'MPEG Ambient Synth Remix', src: '/media/remix_ambient.mp3' },
-  { id: 'covalent_truth', title: 'Covalent Truth', genre: 'Solfeggio Cyber Choral', src: '/music/covalent_truth.mp3' },
-  { id: 'the_monitor_sighs', title: 'The Monitor Sighs', genre: 'Industrial Drone Ambient', src: '/music/the_monitor_sighs.mp3' },
-  { id: 'friction_in_the_gear', title: 'Friction in the Gear', genre: 'Progressive Glitch IDM', src: '/music/friction_in_the_gear.mp3' },
-  { id: 'error_is_vital', title: 'Error is Vital', genre: 'Post-Industrial Breakcore', src: '/music/error_is_vital.mp3' },
-  { id: 'parsing_the_divine', title: 'Parsing the Divine', genre: 'Dreamy 432Hz Synthwave', src: '/music/parsing_the_divine.mp3' },
-  { id: 'zero_the_register', title: 'Zero the Register', genre: 'Chiptune Math-Rock', src: '/music/zero_the_register.mp3' },
-  { id: 'pointer_collision', title: 'Pointer Collision', genre: 'Heavy Cyber-Metal Fusion', src: '/music/pointer_collision.mp3' },
-  { id: 'identity_knot', title: 'Identity Knot', genre: 'Psychedelic Solfeggio 528Hz', src: '/music/identity_knot.mp3' },
-  { id: 'the_tautology_blooms', title: 'The Tautology Blooms', genre: 'Ambient Orchestral Drone', src: '/music/the_tautology_blooms.mp3' },
-  { id: 'the_covalent_shadow', title: 'The Covalent Shadow', genre: 'Dark Electro-Industrial', src: '/music/the_covalent_shadow.mp3' },
-  { id: 'the_null_frontier', title: 'The Null Frontier', genre: 'Cinematic Hyperspace Ambient', src: '/music/the_null_frontier.mp3' },
-  { id: 'architecture_of_the_blind', title: 'Architecture of the Blind', genre: 'Experimental Noise Synth', src: '/music/architecture_of_the_blind.mp3' },
-  { id: 'pointer_is_home', title: 'Pointer is Home', genre: 'Melodic Uplifting Trance', src: '/music/pointer_is_home.mp3' },
-  { id: 'the_iron_seam', title: 'The Iron Seam', genre: 'Progressive Tech-Metal', src: '/music/the_iron_seam.mp3' },
-  { id: 'the_bond_holds', title: 'The Bond Holds', genre: 'Warm Acoustic Space Folk', src: '/music/the_bond_holds.mp3' },
-  { id: 'accolades_remain', title: 'Accolades Remain', genre: 'Solfeggio Healing Ambient', src: '/music/accolades_remain.mp3' },
+  { id: 'acid_in_the_crown', title: 'Acid In The Crown', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Acid_In_The_Crown.mp4' },
+  { id: 'ancestors_breath', title: 'Ancestors Breath', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Ancestors_Breath.mp4' },
+  { id: 'behind_the_velvet_curtain', title: 'Behind the Velvet Curtain', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Behind_the_Velvet_Curtain.mp4' },
+  { id: 'binding_the_lattice', title: 'Binding the Lattice', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Binding_the_Lattice.mp4' },
+  { id: 'burning_copper_2', title: 'Burning Copper 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Burning_Copper 2.mp4' },
+  { id: 'burning_copper', title: 'Burning Copper', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Burning_Copper.mp4' },
+  { id: 'carbon_in_the_marrow', title: 'Carbon In The Marrow', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Carbon_In_The_Marrow.mp4' },
+  { id: 'carbon_marrow', title: 'Carbon Marrow', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Carbon_Marrow.mp4' },
+  { id: 'chiral_lotus', title: 'Chiral Lotus', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Chiral_Lotus.mp4' },
+  { id: 'cobblestone_overclock', title: 'Cobblestone Overclock', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Cobblestone_Overclock.mp4' },
+  { id: 'concrete_and_marrow', title: 'Concrete and Marrow', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Concrete_and_Marrow.mp4' },
+  { id: 'concrete_surrender', title: 'Concrete Surrender', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Concrete_Surrender.mp4' },
+  { id: 'copper_burns_white', title: 'Copper Burns White', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Copper_Burns_White.mp4' },
+  { id: 'copper_goes_cold_2', title: 'Copper Goes Cold 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Copper_Goes_Cold 2.mp4' },
+  { id: 'copper_goes_cold', title: 'Copper Goes Cold', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Copper_Goes_Cold.mp4' },
+  { id: 'covalent_dream', title: 'Covalent Dream', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Covalent_Dream.mp4' },
+  { id: 'covalent_strike', title: 'Covalent Strike', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Covalent_Strike.mp4' },
+  { id: 'covalent_truths', title: 'Covalent Truths', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Covalent_Truths.mp4' },
+  { id: 'elegance_of_loss_2', title: 'Elegance of Loss 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Elegance_of_Loss 2.mp4' },
+  { id: 'elegance_of_loss', title: 'Elegance of Loss', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Elegance_of_Loss.mp4' },
+  { id: 'error_in_the_marrow_2', title: 'Error in the Marrow 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Error_in_the_Marrow 2.mp4' },
+  { id: 'error_in_the_marrow', title: 'Error in the Marrow', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Error_in_the_Marrow.mp4' },
+  { id: 'ground_the_voltage', title: 'Ground the Voltage', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Ground_the_Voltage.mp4' },
+  { id: 'gut_and_merde', title: 'Gűt and Merde', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/G\u0171t_and_Merde.mp4' },
+  { id: 'kicking_off_my_shoes', title: 'Kicking Off My Shoes', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Kicking_Off_My_Shoes.mp4' },
+  { id: 'let_the_copper_go_cold', title: 'Let The Copper Go Cold', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Let_The_Copper_Go_Cold.mp4' },
+  { id: 'marrow_in_the_machine', title: 'Marrow In The Machine', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Marrow_In_The_Machine.mp4' },
+  { id: 'marrow_is_the_math', title: 'Marrow Is The Math', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Marrow_Is_The_Math.mp4' },
+  { id: 'marrow_of_silicon', title: 'Marrow of Silicon', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Marrow_of_Silicon.mp4' },
+  { id: 'one_not_not_equals_one', title: 'One not not Equals One', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/One_not_not_Equals_One.mp4' },
+  { id: 'one_unified_scar_2', title: 'One Unified Scar 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/One_Unified_Scar-2.mp4' },
+  { id: 'one_unified_scar', title: 'One Unified Scar', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/One_Unified_Scar.mp4' },
+  { id: 'reflection_meets_the_glass', title: 'Reflection Meets the Glass', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Reflection_Meets_the_Glass.mp4' },
+  { id: 'shadow_on_the_cobblestone', title: 'Shadow on the Cobblestone', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Shadow_on_the_Cobblestone.mp4' },
+  { id: 'silicon_bone', title: 'Silicon Bone', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Silicon_Bone.mp4' },
+  { id: 'silicon_bones', title: 'Silicon Bones', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Silicon_Bones.mp4' },
+  { id: 'silicon_marrow_2', title: 'Silicon Marrow 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Silicon_Marrow-2.mp4' },
+  { id: 'silicon_marrow_3', title: 'Silicon Marrow 3', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Silicon_Marrow-3.mp4' },
+  { id: 'silicon_marrow', title: 'Silicon Marrow', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Silicon_Marrow.mp4' },
+  { id: 'song_of_the_silicon_bone', title: 'Song of the Silicon Bone', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Song_of_the_Silicon_Bone.mp4' },
+  { id: 'stripping_the_friction', title: 'Stripping the Friction', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Stripping_the_Friction.mp4' },
+  { id: 'suma_odbic_2', title: 'Suma odbi\u0107 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Suma_odbi\u0107 2.mp4' },
+  { id: 'suma_odbic', title: 'Suma odbi\u0107', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Suma_odbi\u0107.mp4' },
+  { id: 'take_em_off_my_hands', title: 'Take Em Off My Hands', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Take_Em_Off_My_Hands.mp4' },
+  { id: 'the_carbon_heap', title: 'The Carbon Heap', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/The_Carbon_Heap.mp4' },
+  { id: 'the_copper_must_go_cold', title: 'The Copper Must Go Cold', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/The_Copper_Must_Go_Cold.mp4' },
+  { id: 'the_voltage_sinks', title: 'The Voltage Sinks', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/The_Voltage_Sinks.mp4' },
+  { id: 'to_crumble_and_begin', title: 'To Crumble and Begin', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/To_Crumble_and_Begin.mp4' },
+  { id: 'topological_hearth_2', title: 'Topological Hearth 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Topological_Hearth 2.mp4' },
+  { id: 'topological_hearth', title: 'Topological Hearth', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Topological_Hearth.mp4' },
+  { id: 'tuning_the_coherence', title: 'Tuning the Coherence', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Tuning_the_Coherence.mp4' },
+  { id: 'washing_the_glass_2', title: 'Washing the Glass 2', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Washing_the_Glass 2.mp4' },
+  { id: 'washing_the_glass', title: 'Washing the Glass', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Washing_the_Glass.mp4' },
+  { id: 'washing_the_marrow', title: 'Washing the Marrow', genre: 'Covalent MP4 Demo', src: '/music/Be_Demos/Washing_the_Marrow.mp4' },
 ];
 
 const COVALENT_AWARDS = [
@@ -1158,16 +1194,23 @@ export default function CovalentColor({
           setBgMusicTrack('procedural');
           return;
         }
+        // Check for content-type to verify it is not plain text/html (which indicates a 404/error page)
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('text/html') || contentType.includes('text/plain')) {
+          onAddLog(`[MUSIC ENGINE] Track "${trackName}" returned invalid format (text/HTML). Falling back to procedural chimes.`, "error");
+          setBgMusicTrack('procedural');
+          return;
+        }
         // Validate if file size is empty (some web hosts might return headers or empty blobs)
         const contentLength = response.headers.get('content-length');
-        if (contentLength === '0') {
-          onAddLog(`[MUSIC ENGINE] Track "${trackName}" exists but is empty (0 bytes). Falling back to procedural chimes.`, "error");
+        if (contentLength === '0' || (contentLength && parseInt(contentLength, 10) < 1000)) {
+          onAddLog(`[MUSIC ENGINE] Track "${trackName}" exists but is corrupt or too small (< 1KB). Falling back to procedural chimes.`, "error");
           setBgMusicTrack('procedural');
           return;
         }
         const blob = await response.blob().catch(() => null);
-        if (!blob || blob.size === 0) {
-          onAddLog(`[MUSIC ENGINE] Track "${trackName}" has no audio payload (0 bytes). Falling back to procedural chimes.`, "error");
+        if (!blob || blob.size < 1000) {
+          onAddLog(`[MUSIC ENGINE] Track "${trackName}" has no valid audio payload. Falling back to procedural chimes.`, "error");
           setBgMusicTrack('procedural');
           return;
         }
@@ -1176,14 +1219,17 @@ export default function CovalentColor({
       }
     }
 
-    const audio = new Audio();
+     const audio = new Audio();
     audio.src = trackSrc;
+    audio.preload = "auto";
+    audio.crossOrigin = "anonymous";
     audio.loop = (bgMusicLoopModeRef.current === 'loop');
-    if (trackSrc.startsWith('http') && !trackSrc.includes(window.location.host)) {
-      audio.crossOrigin = "anonymous";
-    }
     audio.volume = bgMusicVolumeRef.current;
     audio.muted = isGlobalMuted();
+    audio.onerror = (e) => {
+      console.error("!(1===1) : MEDIA PIPELINE FAILURE.", e);
+      console.error("Network State:", audio.networkState);
+    };
     bgAudioRef.current = audio;
     if (typeof window !== 'undefined') {
       (window as any).bgAudioElement = audio;
@@ -1228,9 +1274,14 @@ export default function CovalentColor({
       }
     } catch (playErr: any) {
       console.warn("Background music autoplay failed or file not found:", playErr);
-      onAddLog(`[MUSIC ENGINE] MP3 stream unavailable or corrupt. Activating premium procedural synthesis fallback!`, "info");
-      setBgMusicPlaying(false);
-      setBgMusicTrack('procedural');
+      if (playErr && playErr.name === 'NotAllowedError') {
+        onAddLog(`[MUSIC ENGINE] Autoplay blocked by browser. Please interact with the page or toggle play to start music stream.`, "info");
+        setBgMusicPlaying(false);
+      } else {
+        onAddLog(`[MUSIC ENGINE] MP3 stream unavailable or corrupt. Activating premium procedural synthesis fallback!`, "info");
+        setBgMusicPlaying(false);
+        setBgMusicTrack('procedural');
+      }
     }
 
     audio.onended = () => {

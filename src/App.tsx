@@ -503,10 +503,25 @@ export default function App() {
       const activeNode = nodes.find(n => n.id === selectedNodeId) || nodes[0];
       if (!activeNode) throw new Error("No nodes available to reflect.");
       
+      const cleanNode = {
+        id: activeNode.id,
+        name: activeNode.name,
+        dimension: activeNode.dimension,
+        mass: activeNode.mass,
+        theta: activeNode.theta,
+        status: activeNode.status,
+        entropy: activeNode.entropy,
+        reflexCertainty: activeNode.reflexCertainty,
+        griefSubsidy: activeNode.griefSubsidy,
+        description: activeNode.description,
+        type: activeNode.type,
+        coords: activeNode.coords
+      };
+
       const response = await fetch("/api/gemini/reflect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(activeNode)
+        body: JSON.stringify(cleanNode)
       });
       const data = await response.json();
       addTerminalLog(`[GEMINI REFLECTION FOR ${activeNode.name}]:`, 'header');
@@ -529,10 +544,39 @@ export default function App() {
     }));
     
     try {
+      const cleanSelf = {
+        id: selfNode.id,
+        name: selfNode.name,
+        dimension: selfNode.dimension,
+        mass: selfNode.mass,
+        theta: selfNode.theta,
+        status: selfNode.status,
+        entropy: selfNode.entropy,
+        reflexCertainty: selfNode.reflexCertainty,
+        griefSubsidy: selfNode.griefSubsidy,
+        description: selfNode.description,
+        type: selfNode.type,
+        coords: selfNode.coords
+      };
+      const cleanPeer = {
+        id: peerNode.id,
+        name: peerNode.name,
+        dimension: peerNode.dimension,
+        mass: peerNode.mass,
+        theta: peerNode.theta,
+        status: peerNode.status,
+        entropy: peerNode.entropy,
+        reflexCertainty: peerNode.reflexCertainty,
+        griefSubsidy: peerNode.griefSubsidy,
+        description: peerNode.description,
+        type: peerNode.type,
+        coords: peerNode.coords
+      };
+
       const res = await fetch('/api/gemini/peer-reflect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ self: selfNode, peer: peerNode })
+        body: JSON.stringify({ self: cleanSelf, peer: cleanPeer })
       });
       const data = await res.json();
       setNodeReflections(prev => ({

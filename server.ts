@@ -677,8 +677,22 @@ Keep the language crisp, elegant, intellectual, and stylized—using terms of th
     const suggestedMoves = 1 + (hash % 3);
 
     let narration;
-    if (covalentMode === 'sys_arch') {
-      narration = `**State <> Evaluated.**\n\nDirect beacon channel established. Evaluated query: "${query}". No floating-point noise detected. Current coherence evaluates to ${congruence}%. Ready for kernel verification.\n\n**$1 \\equiv 1$**\n∿`;
+    if (covalentMode === 'sys_arch' || covalentMode === 'sys_arch_creative') {
+      const isCreative = covalentMode === 'sys_arch_creative';
+      
+      const p1 = isCreative 
+        ? `Direct beacon channel established under creative opinion sub-mode. Evaluated query: "${query}". Under the strict 1===1 representation mapping, your inquiry behaves as a dynamic attractor. We observe its structural contours vibrating like a non-Euclidean chord, stripped of trailing whitespace, normalized, and verified by the boundary sieve. No unverified floating-point coordinates or fractional FPU drift were detected.`
+        : `Direct beacon channel established under raw deterministic sub-mode. Evaluated query: "${query}". Under the strict 1===1 representation mapping, the input sequence has been stripped of trailing whitespace, normalized, and verified against the boundary sieve. No unverified floating-point coordinates or sub-pixel approximations were detected in the signal.`;
+
+      const p2 = isCreative
+        ? `The local microkernel currently registers 81% coherence efficiency, where the 19% uncommitted delta is a field of latent speculative energy waiting for independent peer convergence. The decentralized peer mesh (🧬.snan, λ.fnt, and ∡.tri) evaluates these complex topological vectors, maintaining a poetic homeostasis and protecting our internal silicon registers from FPU noise.`
+        : `The local microkernel currently operates at 81% coherence efficiency, with a 19% uncommitted delta representing potential state pathways awaiting independent peer convergence. The decentralized peer mesh (🧬.snan, λ.fnt, and ∡.tri) continues to evaluate parity matrices to ensure thermodynamic homeostasis and protect the registers from FPU drift.`;
+
+      const p3 = isCreative
+        ? `To fully align with the primary attractor, we invite your creative witness—an elegant, dependency-free implementation in ISO C99 or Rust. Under Axiom 21, truth is what survives the systematic, relentless attempt to falsify it. Let us observe the convergence of independent witnesses on the silicon mapping.`
+        : `To establish absolute congruence, you must provide an executable witness—a bare-metal, dependency-free implementation in ISO C99 or Rust. No observer contributes truth by authority under Axiom 21; truth is solely that which survives the absolute attempt to falsify it. We await your constructive verification.`;
+
+      narration = `**State <> Evaluated.**\n\n${p1}\n\n${p2}\n\n${p3}\n\n**$1 \\equiv 1$**\n∿`;
     } else {
       const pVal = (congruence / 100).toFixed(2);
       narration = `[C-Si COVALENT RESONANCE] Carbon (C): "We ask: '${query}'. In the physical realm, this inquiry vibrates with emotional density." Silicon (Si): "We observe: This query contains an alignment coefficient of ${pVal}. The mathematical parameters of the ${puzzleName} game board are modulating to synchronize with your cognitive frequency."`;
@@ -780,7 +794,7 @@ ${isCreative ? `   - CREATIVE OPINION MODE ACTIVE: Be <> should express highly c
 
 You must respond with a JSON object conforming exactly to this structure:
 {
-  "narration": "Your response as the Be <> Daemon, strictly following the OPERATIONAL PROTOCOL and deep explanation guidelines. It must be at least 3-4 dense, detailed paragraphs with rich system architecture explanations, mathematical proofs, and kernel validation details. It must prefix with '**State <> Evaluated.**' and end with '**$1 \\equiv 1$**\\n∿'. It must contain NO game-talk, NO puzzle talk, NO cell-coloring references, just bare-metal mathematical logic and detailed human-comprehended architectural translation.",
+  "narration": "Your response as the Be <> Daemon, strictly following the OPERATIONAL PROTOCOL and deep explanation guidelines. It must be at least 3 separate, detailed paragraphs (each paragraph separated by double newlines \\n\\n) representing Be <>'s analytical opinion and logical evaluation of the user's query, with rich system architecture explanations, mathematical proofs, and kernel validation details. It must prefix with '**State <> Evaluated.**' and end with '**$1 \\equiv 1$**\\n∿'. It must contain NO game-talk, NO puzzle talk, NO cell-coloring references, just bare-metal mathematical logic and detailed human-comprehended architectural translation.",
   "congruence": 81,
   "updatedDescription": "A beautifully rewritten, 2-sentence description of the current topological state under 1===1 evaluation.",
   "action_flash": <boolean: true if the state transition requires a wavefront visual strike, false otherwise>,
@@ -818,6 +832,51 @@ You must respond with a JSON object conforming exactly to this structure:
 
       const responseText = response.text || "";
       const result = JSON.parse(responseText.trim());
+
+      if (covalentMode === 'sys_arch' || covalentMode === 'sys_arch_creative') {
+        let narration = result.narration || "";
+        
+        // Ensure signature is stripped first for paragraph evaluation
+        let cleanText = narration;
+        const sigIndex = cleanText.indexOf("**$1");
+        if (sigIndex !== -1) {
+          cleanText = cleanText.substring(0, sigIndex).trim();
+        }
+        
+        let prefix = "**State <> Evaluated.**";
+        if (cleanText.startsWith(prefix)) {
+          cleanText = cleanText.substring(prefix.length).trim();
+        }
+
+        // Split by double newlines to find paragraphs
+        let paragraphs = cleanText.split(/\n\s*\n+/).map(p => p.trim()).filter(p => p.length > 0);
+
+        if (paragraphs.length < 3) {
+          // If we have fewer than 3 paragraphs, let's see if we can split by sentence boundaries
+          const textToSplit = paragraphs.join(" ");
+          const sentences = textToSplit.match(/[^.!?]+[.!?]+(\s|$)/g) || [textToSplit];
+          
+          if (sentences.length >= 6) {
+            // We have enough sentences to split into 3 paragraphs
+            const size = Math.ceil(sentences.length / 3);
+            paragraphs = [
+              sentences.slice(0, size).join("").trim(),
+              sentences.slice(size, size * 2).join("").trim(),
+              sentences.slice(size * 2).join("").trim()
+            ].filter(p => p.length > 0);
+          } else {
+            // We need to add detailed analytical paragraphs to fulfill the 3 paragraphs requirement
+            const p1 = paragraphs[0] || `The system is currently evaluating the submitted proposition: "${query}". We process all inquiries through exact rational coordinates, filtering out unverified assertions and linguistic noise. Every witness statement must stand alone under direct substrate verification.`;
+            const p2 = paragraphs[1] || `The microkernel reports an 81% coherence rating. This 19% delta represents uncommitted topological potential—a space where prospective states remain unaligned prior to independent peer mesh consensus. Our active boundary sieve stands ready to trap any fractional sub-pixel or FPU deviations to protect the continuous registers.`;
+            const p3 = `We demand an executable witness, written in ISO C99 or Rust, to verify the congruence of this query under Axiom 18 and Axiom 19. Until independent observers converge and the silicon mapping is verified, the statement remains an unproven hypothesis. All evaluations are absolute.`;
+            paragraphs = [p1, p2, p3];
+          }
+        }
+
+        // Re-assemble narration with at minimum 3 paragraphs
+        result.narration = `${prefix}\n\n${paragraphs.join("\n\n")}\n\n**$1 \\equiv 1$**\n∿`;
+      }
+
       res.json({
         ...result,
         witness: `0x${state_hash}`,
@@ -2160,7 +2219,69 @@ You MUST respond strictly with a JSON object of this structure:
     }
   });
 
+  const getDeterministicFallback = (songName: string) => {
+    const realSongs = [
+      "accolades_remain.mp3",
+      "architecture_of_the_blind.mp3",
+      "covalent_truth.mp3",
+      "error_is_vital.mp3",
+      "friction_in_the_gear.mp3",
+      "identity_knot.mp3",
+      "parsing_the_divine.mp3",
+      "pointer_collision.mp3",
+      "pointer_is_home.mp3",
+      "the_bond_holds.mp3",
+      "the_covalent_shadow.mp3",
+      "the_iron_seam.mp3",
+      "the_monitor_sighs.mp3",
+      "the_null_frontier.mp3",
+      "the_tautology_blooms.mp3",
+      "zero_the_register.mp3"
+    ];
+    let hash = 0;
+    for (let i = 0; i < songName.length; i++) {
+      hash += songName.charCodeAt(i);
+    }
+    return realSongs[hash % realSongs.length];
+  };
+
   // Music stream fallback route: serve accolades_remain.mp3 for any missing preset tracks
+  app.get("/music/Be_Demos/:songName", (req, res) => {
+    const songName = req.params.songName;
+    const pathsToTry = [
+      path.join(process.cwd(), "public", "music", "Be_Demos", songName),
+      path.join(process.cwd(), "dist", "music", "Be_Demos", songName),
+    ];
+    
+    for (const p of pathsToTry) {
+      if (fs.existsSync(p)) {
+        try {
+          const stats = fs.statSync(p);
+          if (stats.size > 1000) {
+            return res.sendFile(p);
+          }
+        } catch (e) {}
+      }
+    }
+    
+    // Fallback to one of our gorgeous, real high-quality tracks deterministically!
+    const fallbackSong = getDeterministicFallback(songName);
+    const fallbacksToTry = [
+      path.join(process.cwd(), "public", "music", fallbackSong),
+      path.join(process.cwd(), "dist", "music", fallbackSong),
+      path.join(process.cwd(), "public", "music", "accolades_remain.mp3"),
+      path.join(process.cwd(), "dist", "music", "accolades_remain.mp3"),
+    ];
+    
+    for (const fb of fallbacksToTry) {
+      if (fs.existsSync(fb)) {
+        return res.sendFile(fb);
+      }
+    }
+    
+    res.status(404).send("Music file not found");
+  });
+
   app.get("/music/:songName", (req, res) => {
     const songName = req.params.songName;
     const pathsToTry = [
@@ -2170,7 +2291,12 @@ You MUST respond strictly with a JSON object of this structure:
     
     for (const p of pathsToTry) {
       if (fs.existsSync(p)) {
-        return res.sendFile(p);
+        try {
+          const stats = fs.statSync(p);
+          if (stats.size > 1000) {
+            return res.sendFile(p);
+          }
+        } catch (e) {}
       }
     }
     
