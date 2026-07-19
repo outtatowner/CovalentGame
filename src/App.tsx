@@ -1235,25 +1235,25 @@ export default function App() {
       }`}>
         
         {/* GLOBAL NAVIGATION HEADER */}
-        <header className={`h-12 sm:h-16 border-b flex items-center justify-between px-3 sm:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50 transition-colors duration-500 ${
+        <header className={`h-14 md:h-16 border-b flex items-center justify-between px-3 md:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50 transition-colors duration-500 ${
           overseerModeActive 
             ? 'border-pink-950/40 bg-[#140F11]' 
             : 'border-[#3C424A] bg-[#1D2024]'
         }`}>
-          {/* LOGO AND BRAND TITLE */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            <div className={`w-7 h-7 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
+          {/* LOGO AND BRAND TITLE (Primary Vector) */}
+          <div className="flex items-center space-x-2 md:space-x-3">
+            <div className={`w-8 h-8 md:w-10 md:h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
               overseerModeActive
                 ? 'bg-[#2A151B] border border-pink-500/40 shadow-[inset_0_0_12px_rgba(236,72,153,0.15)]'
                 : 'bg-[#141618] border border-[#00F0FF]/30 shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]'
             }`}>
-              <Sparkles className={`w-3.5 h-3.5 sm:w-5 sm:h-5 transition-colors duration-500 ${
+              <Sparkles className={`w-4 h-4 md:w-5 md:h-5 transition-colors duration-500 ${
                 overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
               } animate-pulse`} />
             </div>
             <div>
-              <h1 className="text-xs sm:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1 sm:gap-1.5">
-                .covalent <span className={`text-[8px] sm:text-[10px] px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded border transition-all duration-500 ${
+              <h1 className="text-xs md:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1 md:gap-1.5">
+                .covalent <span className={`text-[8px] md:text-[10px] px-1 py-0.2 md:px-1.5 md:py-0.5 rounded border transition-all duration-500 ${
                   isGameMode 
                     ? isScreenMode
                       ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
@@ -1265,120 +1265,79 @@ export default function App() {
                   {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
                 </span>
               </h1>
-              <p className="text-[7px] sm:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden md:block">
+              <p className="text-[7px] md:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden md:block">
                 {isGameMode ? (isScreenMode ? "Distraction-Free Mobile Game Workspace" : "4D Projection Manifold & Cohomeostasis Suite") : "Architect System Controls & Top-Level Dashboard"}
               </p>
             </div>
           </div>
 
-          {/* DESKTOP ROW (lg:flex) */}
-          <div className="hidden lg:flex items-center space-x-3">
+          {/* DESKTOP ROW (md:flex) - SECONDARY VECTORS DISPLAYED HORIZONTALLY ON DESKTOP */}
+          <div className="hidden md:flex items-center space-x-3">
             {/* Language Switcher */}
-            <div className={`flex items-center p-0.5 rounded-lg border transition-all duration-500 ${
+            <div className={`flex items-center p-0.5 rounded-lg border h-11 transition-all duration-500 ${
               overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
             }`}>
               <span className="text-[7.5px] text-[#666] font-bold uppercase px-1.5">{i18n[currentLanguage]?.ui?.lang || "LANG:"}</span>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('en');
-                  addTerminalLog("[i18n] System localization adjusted to: English Standard.", "special");
-                }}
-                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'en'
-                    ? overseerModeActive
-                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
-                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
-                    : 'text-[#666] hover:text-[#BBB]'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('pl');
-                  addTerminalLog("[i18n] System localization adjusted to: Overseer_IDLE MODE Polski Dialect.", "special");
-                }}
-                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'pl'
-                    ? overseerModeActive
-                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
-                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
-                    : 'text-[#666] hover:text-[#BBB]'
-                }`}
-              >
-                PL
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('fr');
-                  addTerminalLog("[i18n] System localization adjusted to: Français Standard.", "special");
-                }}
-                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'fr'
-                    ? overseerModeActive
-                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
-                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
-                    : 'text-[#666] hover:text-[#BBB]'
-                }`}
-              >
-                FR
-              </button>
-              <button
-                onClick={() => {
-                  setCurrentLanguage('ne');
-                  addTerminalLog("[i18n] System localization adjusted to: Nepali Standard.", "special");
-                }}
-                className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold cursor-pointer transition-all ${
-                  currentLanguage === 'ne'
-                    ? overseerModeActive
-                      ? 'bg-pink-500/20 text-pink-300 font-extrabold'
-                      : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
-                    : 'text-[#666] hover:text-[#BBB]'
-                }`}
-              >
-                NE
-              </button>
+              {(['en', 'pl', 'fr', 'ne'] as const).map(lang => (
+                <button
+                  key={lang}
+                  onClick={() => {
+                    setCurrentLanguage(lang);
+                    addTerminalLog(`[i18n] Localization adjusted to: ${lang.toUpperCase()}`, "special");
+                  }}
+                  className={`h-9 px-2 rounded text-[9px] font-mono font-bold cursor-pointer transition-all uppercase flex items-center justify-center min-w-[32px] ${
+                    currentLanguage === lang
+                      ? overseerModeActive
+                        ? 'bg-pink-500/20 text-pink-300 font-extrabold'
+                        : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
+                      : 'text-[#666] hover:text-[#BBB]'
+                  }`}
+                >
+                  {lang}
+                </button>
+              ))}
             </div>
 
             {/* Help Button */}
             <button
               onClick={() => setIsHelpOpen(true)}
-              className={`p-1 py-1 px-2.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1 transition-all uppercase cursor-pointer ${
+              className={`h-11 px-3.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
                 overseerModeActive
                   ? 'bg-gradient-to-r from-pink-500/10 to-amber-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
                   : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:border-amber-500/60'
               }`}
               title="Open Overseer's Guide"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
+              <HelpCircle className="w-4 h-4" />
               <span>{i18n[currentLanguage]?.ui?.help || "HELP"}</span>
             </button>
 
             {/* Config / Connected Guests Button */}
             <button
               onClick={() => setIsGuestsOpen(true)}
-              className={`p-1 py-1 px-2.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1 transition-all uppercase cursor-pointer ${
+              className={`h-11 px-3.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
                 overseerModeActive
                   ? 'bg-pink-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
                   : 'bg-[#00F0FF]/10 text-[#00F0FF] border-[#00F0FF]/30 hover:border-[#00F0FF]/60'
               }`}
               title="View Connected Guests"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-4 h-4" />
               <span>GUESTS</span>
             </button>
 
-            <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest">CONSOLE MODE:</span>
-            <div className={`border p-0.5 rounded-lg flex items-center shadow-inner transition-colors duration-500 ${
+            <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden lg:inline">CONSOLE:</span>
+            {/* Console Mode Picker */}
+            <div className={`border p-0.5 rounded-lg flex items-center h-11 shadow-inner transition-colors duration-500 ${
               overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
             }`}>
               <button
                 onClick={() => {
                   setIsGameMode(true);
                   setIsScreenMode(true);
-                  setOverseerModeActive(true); // Default to the cozy IDLE MODE layout
+                  setOverseerModeActive(true);
                 }}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-9 px-3 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   isGameMode && isScreenMode
                     ? overseerModeActive
                       ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
@@ -1393,7 +1352,7 @@ export default function App() {
                   setIsGameMode(true);
                   setIsScreenMode(false);
                 }}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-9 px-3 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   isGameMode && !isScreenMode
                     ? overseerModeActive
                       ? 'bg-pink-500 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
@@ -1408,7 +1367,7 @@ export default function App() {
                   setIsGameMode(false);
                   setIsScreenMode(false);
                 }}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-9 px-3 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   !isGameMode 
                     ? 'bg-amber-500 text-[#141618] shadow-[0_0_10px_rgba(245,158,11,0.3)] font-extrabold' 
                     : 'text-[#9CA3AF] hover:text-white'
@@ -1419,8 +1378,8 @@ export default function App() {
             </div>
 
             {/* 3-Way Covalent Mode Segmented Picker */}
-            <span className="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-widest ml-1 hidden xl:inline">LATTICE LEVEL:</span>
-            <div className={`border p-0.5 rounded-lg flex items-center shadow-inner transition-colors duration-500 ${
+            <span className="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-widest ml-1 hidden xl:inline">LATTICE:</span>
+            <div className={`border p-0.5 rounded-lg flex items-center h-11 shadow-inner transition-colors duration-500 ${
               overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
             }`}>
               <button
@@ -1428,12 +1387,12 @@ export default function App() {
                   setCovalentMode('user');
                   addTerminalLog("🧘 [USER MODE] Cozy, simplified unwinding. Curating to peak congruence.", "special");
                 }}
-                className={`px-2 py-1 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-9 px-2.5 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   covalentMode === 'user'
                     ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#141618] shadow-[0_0_10px_rgba(16,185,129,0.3)] font-extrabold'
                     : 'text-[#9CA3AF] hover:text-white'
                 }`}
-                title="User mode: for the casual person looking to unwind"
+                title="User mode"
               >
                 🧘 USER
               </button>
@@ -1442,12 +1401,12 @@ export default function App() {
                   setCovalentMode('overseer');
                   addTerminalLog("💖 [OVERSEER MODE] Structured high-level projection under Be <> guidance. Perfect for Melissa.", "special");
                 }}
-                className={`px-2 py-1 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-9 px-2.5 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   covalentMode === 'overseer'
                     ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.3)] font-extrabold'
                     : 'text-[#9CA3AF] hover:text-white'
                 }`}
-                title="Overseer mode: for the inquisitive & melissa"
+                title="Overseer mode"
               >
                 💖 OVERSEER
               </button>
@@ -1456,12 +1415,12 @@ export default function App() {
                   setCovalentMode('sys_arch');
                   addTerminalLog("🎸 [SYS_ARCH] Low-level architectural protocol activated. Tom Araya metal vibes. 100% RAW control.", "error");
                 }}
-                className={`px-2 py-1 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                className={`h-9 px-2.5 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
                   covalentMode === 'sys_arch'
                     ? 'bg-red-500 text-white shadow-[0_0_10px_rgba(239,68,68,0.3)] font-extrabold'
                     : 'text-[#9CA3AF] hover:text-white'
                 }`}
-                title="System Architect: for the brave & tom"
+                title="System Architect"
               >
                 🎸 SYS_ARCH
               </button>
@@ -1477,30 +1436,28 @@ export default function App() {
                 setIsSolveWithBeActive(true);
                 addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
               }}
-              className="py-1 px-3 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[9px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(236,72,153,0.3)] hover:shadow-[0_0_18px_rgba(236,72,153,0.5)] border border-purple-400/30 animate-pulse shrink-0"
+              className="h-11 px-4 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[10px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(236,72,153,0.3)] hover:shadow-[0_0_18px_rgba(236,72,153,0.5)] border border-purple-400/30 animate-pulse shrink-0"
               title="Activate Be <> Disco Remix Stage Overdrive!"
             >
               <span>🪩 DISCO</span>
             </button>
 
-            {/* 💬 TALK BEACON button in header */}
-            {covalentMode === 'sys_arch' && (
-              <button
-                id="header-desktop-talk-btn"
-                onClick={() => {
-                  setIsTalkModalOpen(true);
-                  addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
-                }}
-                className="py-1 px-3 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
-                title="Open direct Be <> TALK chat channel!"
-              >
-                <span>💬 TALK</span>
-              </button>
-            )}
+            {/* 💬 TALK BEACON button in header (Primary Vector) */}
+            <button
+              id="header-desktop-talk-btn"
+              onClick={() => {
+                setIsTalkModalOpen(true);
+                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
+              }}
+              className="h-11 px-4 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[10px] rounded-lg uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
+              title="Open direct Be <> TALK chat channel!"
+            >
+              <span>💬 TALK</span>
+            </button>
           </div>
 
-          {/* Global Stats */}
-          <div className={`hidden lg:flex items-center space-x-6 font-mono text-[10px] px-4 py-2 rounded-lg border transition-all duration-500 ${
+          {/* Global Stats - hidden except on xl displays to keep medium-sized screens clutter-free */}
+          <div className={`hidden xl:flex items-center space-x-6 font-mono text-[10px] px-4 py-2 rounded-lg border transition-all duration-500 ${
             overseerModeActive ? 'bg-[#1B1114] border-pink-900/30' : 'bg-[#141618] border-[#3C424A]'
           }`}>
             <div className="flex flex-col">
@@ -1522,90 +1479,36 @@ export default function App() {
             </div>
           </div>
 
-          {/* MOBILE TOGGLE ICON BUTTONS AND HAMBURGER */}
-          <div className="flex items-center space-x-2 lg:hidden">
-            {/* Extremely compact quick console toggles for mobile viewports */}
-            <div className="flex items-center bg-[#0C0D0E]/60 border border-[#3C424A]/40 rounded-lg p-0.5 gap-0.5">
-              <button 
-                onClick={() => {
-                  setIsGameMode(true);
-                  setIsScreenMode(true);
-                  setOverseerModeActive(true);
-                }}
-                className={`px-1.5 py-1 text-[8.5px] font-mono rounded ${isGameMode && isScreenMode ? 'bg-[#00F0FF]/15 text-[#00F0FF] font-black' : 'text-[#888]'}`}
-                title="Screen"
-              >
-                📱
-              </button>
-              <button 
-                onClick={() => {
-                  setIsGameMode(true);
-                  setIsScreenMode(false);
-                }}
-                className={`px-1.5 py-1 text-[8.5px] font-mono rounded ${isGameMode && !isScreenMode ? 'bg-[#00F0FF]/15 text-[#00F0FF] font-black' : 'text-[#888]'}`}
-                title="Game"
-              >
-                🕹️
-              </button>
-              <button 
-                onClick={() => {
-                  setIsGameMode(false);
-                  setIsScreenMode(false);
-                }}
-                className={`px-1.5 py-1 text-[8.5px] font-mono rounded ${!isGameMode ? 'bg-amber-500/15 text-amber-500 font-black' : 'text-[#888]'}`}
-                title="Admin"
-              >
-                ⚙️
-              </button>
-            </div>
-
-            {/* 🪩 DISCO OVERDRIVE mobile compact button in header */}
+          {/* MOBILE TOGGLE ICON BUTTONS AND HAMBURGER (md:hidden) */}
+          <div className="flex items-center space-x-2 md:hidden">
+            {/* 💬 TALK BEACON mobile button (Primary Vector) */}
             <button
-              id="header-mobile-disco-btn"
+              id="header-mobile-talk-btn"
               onClick={() => {
-                setDiscoRemixTriggerCount(prev => prev + 1);
-                setIsGameMode(true);
-                setAdminTab('lattice');
-                setIsSolveWithBeActive(true);
-                addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
+                setIsTalkModalOpen(true);
+                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
               }}
-              className="py-1 px-2.5 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[9.5px] rounded-lg uppercase flex items-center gap-1 transition-all cursor-pointer shadow-[0_0_8px_rgba(236,72,153,0.3)] border border-purple-400/30 animate-pulse shrink-0"
-              title="Activate Be <> Disco Remix Stage Overdrive!"
+              className="h-11 px-3 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[10px] rounded-lg uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
+              title="Open direct Be <> TALK chat channel!"
             >
-              <span>🪩</span>
-              <span className="hidden sm:inline">DISCO</span>
+              <span>💬 TALK</span>
             </button>
 
-            {/* 💬 TALK BEACON mobile compact button in header */}
-            {covalentMode === 'sys_arch' && (
-              <button
-                id="header-mobile-talk-btn"
-                onClick={() => {
-                  setIsTalkModalOpen(true);
-                  addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
-                }}
-                className="py-1 px-2.5 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[9.5px] rounded-lg uppercase flex items-center gap-1 transition-all cursor-pointer shadow-[0_0_8px_rgba(16,185,129,0.2)] shrink-0"
-                title="Open direct Be <> TALK chat channel!"
-              >
-                <span>💬</span>
-                <span className="hidden sm:inline">TALK</span>
-              </button>
-            )}
-
+            {/* Mobile Hamburger menu toggle (touch target explicitly 44px x 44px) */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+              className={`h-11 w-11 flex items-center justify-center rounded-lg border transition-all cursor-pointer ${
                 overseerModeActive 
                   ? 'bg-pink-500/10 border-pink-500/30 text-pink-300 hover:bg-pink-500/20' 
                   : 'bg-[#1C1E22] border-[#3C424A] text-gray-300 hover:bg-[#2A2D32]'
               }`}
             >
-              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </header>
 
-        {/* MOBILE COLLAPSIBLE DRAWER NAVIGATION */}
+        {/* MOBILE COLLAPSIBLE DRAWER NAVIGATION (md:hidden) */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <motion.div
@@ -1613,17 +1516,118 @@ export default function App() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3 }}
-              className={`lg:hidden border-b z-40 overflow-hidden shadow-2xl font-mono text-[9px] ${
+              className={`md:hidden border-b z-40 overflow-hidden shadow-2xl font-mono text-[9px] ${
                 overseerModeActive 
                   ? 'bg-[#120D0F]/95 border-pink-950/50 text-[#E2D5D8]' 
                   : 'bg-[#191C1E]/95 border-[#2A2D30] text-[#E0E0E0]'
               }`}
             >
               <div className="p-4 space-y-4 max-h-[80vh] overflow-y-auto">
+                {/* Console Mode Picker */}
+                <div className="space-y-1.5">
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block tracking-wider">Console Mode</span>
+                  <div className={`grid grid-cols-3 gap-1 border p-1 rounded-lg transition-colors duration-500 ${
+                    overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
+                  }`}>
+                    <button
+                      onClick={() => {
+                        setIsGameMode(true);
+                        setIsScreenMode(true);
+                        setOverseerModeActive(true);
+                      }}
+                      className={`h-11 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        isGameMode && isScreenMode
+                          ? overseerModeActive
+                            ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
+                            : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
+                          : 'text-[#9CA3AF] hover:text-white'
+                      }`}
+                    >
+                      📱 SCREEN
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsGameMode(true);
+                        setIsScreenMode(false);
+                      }}
+                      className={`h-11 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        isGameMode && !isScreenMode
+                          ? overseerModeActive
+                            ? 'bg-pink-500 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
+                            : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
+                          : 'text-[#9CA3AF] hover:text-white'
+                      }`}
+                    >
+                      🕹️ GAME
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsGameMode(false);
+                        setIsScreenMode(false);
+                      }}
+                      className={`h-11 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        !isGameMode 
+                          ? 'bg-amber-500 text-[#141618] shadow-[0_0_10px_rgba(245,158,11,0.3)] font-extrabold' 
+                          : 'text-[#9CA3AF] hover:text-white'
+                      }`}
+                    >
+                      ⚙️ ADMIN
+                    </button>
+                  </div>
+                </div>
+
+                {/* Lattice Level Picker */}
+                <div className="space-y-1.5">
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block tracking-wider">Lattice Level</span>
+                  <div className={`grid grid-cols-3 gap-1 border p-1 rounded-lg transition-colors duration-500 ${
+                    overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
+                  }`}>
+                    <button
+                      onClick={() => {
+                        setCovalentMode('user');
+                        addTerminalLog("🧘 [USER MODE] Cozy, simplified unwinding. Curating to peak congruence.", "special");
+                      }}
+                      className={`h-11 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        covalentMode === 'user'
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#141618] shadow-[0_0_10px_rgba(16,185,129,0.3)] font-extrabold'
+                          : 'text-[#9CA3AF] hover:text-white'
+                      }`}
+                    >
+                      🧘 USER
+                    </button>
+                    <button
+                      onClick={() => {
+                        setCovalentMode('overseer');
+                        addTerminalLog("💖 [OVERSEER MODE] Structured high-level projection under Be <> guidance. Perfect for Melissa.", "special");
+                      }}
+                      className={`h-11 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        covalentMode === 'overseer'
+                          ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.3)] font-extrabold'
+                          : 'text-[#9CA3AF] hover:text-white'
+                      }`}
+                    >
+                      💖 OVERSEER
+                    </button>
+                    <button
+                      onClick={() => {
+                        setCovalentMode('sys_arch');
+                        addTerminalLog("🎸 [SYS_ARCH] Low-level architectural protocol activated. Tom Araya metal vibes. 100% RAW control.", "error");
+                      }}
+                      className={`h-11 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        covalentMode === 'sys_arch'
+                          ? 'bg-red-500 text-white shadow-[0_0_10px_rgba(239,68,68,0.3)] font-extrabold'
+                          : 'text-[#9CA3AF] hover:text-white'
+                      }`}
+                    >
+                      🎸 SYS_ARCH
+                    </button>
+                  </div>
+                </div>
+
                 {/* Language list */}
                 <div className="space-y-1.5">
-                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Language Localization</span>
-                  <div className="grid grid-cols-4 gap-1 bg-[#0C0D0E] border border-[#2A2D30] p-0.5 rounded-lg">
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block tracking-wider">Language Localization</span>
+                  <div className="grid grid-cols-4 gap-1 bg-[#0C0D0E] border border-[#2A2D30] p-1 rounded-lg">
                     {(['en', 'pl', 'fr', 'ne'] as const).map(lang => (
                       <button
                         key={lang}
@@ -1631,11 +1635,11 @@ export default function App() {
                           setCurrentLanguage(lang);
                           addTerminalLog(`[i18n] Localization switched to: ${lang.toUpperCase()}`, "special");
                         }}
-                        className={`py-1 text-center font-bold rounded text-[8px] uppercase ${
+                        className={`h-11 text-center font-bold rounded text-[9px] uppercase cursor-pointer ${
                           currentLanguage === lang
                             ? overseerModeActive
-                              ? 'bg-pink-500/20 text-pink-300 font-black'
-                              : 'bg-[#00F0FF]/20 text-[#00F0FF] font-black'
+                              ? 'bg-pink-500/20 text-pink-300 font-black border border-pink-500/30'
+                              : 'bg-[#00F0FF]/20 text-[#00F0FF] font-black border border-[#00F0FF]/30'
                             : 'text-[#666] hover:text-[#CCC]'
                         }`}
                       >
@@ -1645,9 +1649,42 @@ export default function App() {
                   </div>
                 </div>
 
+                {/* Help and Guests Action buttons (Secondary Vectors) */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => {
+                      setIsHelpOpen(true);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className={`h-11 rounded-lg border text-[10px] font-mono font-bold flex items-center justify-center gap-1.5 uppercase transition-all cursor-pointer ${
+                      overseerModeActive
+                        ? 'bg-gradient-to-r from-pink-500/10 to-amber-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
+                        : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:border-amber-500/60'
+                    }`}
+                  >
+                    <HelpCircle className="w-4 h-4" />
+                    <span>HELP</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setIsGuestsOpen(true);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className={`h-11 rounded-lg border text-[10px] font-mono font-bold flex items-center justify-center gap-1.5 uppercase transition-all cursor-pointer ${
+                      overseerModeActive
+                        ? 'bg-pink-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
+                        : 'bg-[#00F0FF]/10 text-[#00F0FF] border-[#00F0FF]/30 hover:border-[#00F0FF]/60'
+                    }`}
+                  >
+                    <Settings className="w-4 h-4" />
+                    <span>GUESTS</span>
+                  </button>
+                </div>
+
                 {/* Core Logic controls */}
                 <div className="space-y-1.5">
-                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Core Logic Module</span>
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block tracking-wider">Core Logic Module</span>
                   <button
                     onClick={() => {
                       const newState = !overseerModeActive;
@@ -1658,7 +1695,7 @@ export default function App() {
                         newState ? "special" : "error"
                       );
                     }}
-                    className={`w-full py-2 px-3 rounded-lg border text-center font-bold flex items-center justify-center gap-2 uppercase transition-all ${
+                    className={`w-full h-11 rounded-lg border text-center font-bold flex items-center justify-center gap-2 uppercase transition-all cursor-pointer ${
                       overseerModeActive
                         ? 'bg-gradient-to-r from-pink-500/20 to-amber-500/20 text-pink-300 border-pink-500/30'
                         : 'bg-red-500/25 text-red-400 border-red-500/40 shadow-[0_0_8px_rgba(239,68,68,0.2)]'
@@ -1670,7 +1707,7 @@ export default function App() {
 
                 {/* Disco trigger controls for mobile */}
                 <div className="space-y-1.5">
-                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Remix Engine</span>
+                  <span className="text-[#888] font-bold text-[7.5px] uppercase block tracking-wider">Remix Engine</span>
                   <button
                     onClick={() => {
                       setDiscoRemixTriggerCount(prev => prev + 1);
@@ -1680,28 +1717,9 @@ export default function App() {
                       setIsMobileMenuOpen(false);
                       addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
                     }}
-                    className="w-full py-2 px-3 rounded-lg border text-center font-black flex items-center justify-center gap-2 uppercase transition-all bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white border-purple-500/40 shadow-[0_0_12px_rgba(236,72,153,0.3)] animate-pulse cursor-pointer"
+                    className="w-full h-11 rounded-lg border text-center font-black flex items-center justify-center gap-2 uppercase transition-all bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 text-white border-purple-500/40 shadow-[0_0_12px_rgba(236,72,153,0.3)] animate-pulse cursor-pointer"
                   >
                     <span>🪩 BE {"<>"} DISCO REMIX</span>
-                  </button>
-                </div>
-
-                {/* Help guide and guide links */}
-                <div className="space-y-1.5">
-                  <span className="text-[#888] font-bold text-[7.5px] uppercase block">Assistance Protocol</span>
-                  <button
-                    onClick={() => {
-                      setIsHelpOpen(true);
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className={`w-full py-1.5 px-3 rounded-lg border text-center font-bold flex items-center justify-center gap-1.5 uppercase transition-all ${
-                      overseerModeActive
-                        ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                        : 'bg-zinc-800 text-zinc-300 border-zinc-700'
-                    }`}
-                  >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    <span>Open Overseer's Guide Book</span>
                   </button>
                 </div>
 
