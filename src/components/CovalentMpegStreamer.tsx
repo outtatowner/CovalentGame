@@ -512,25 +512,14 @@ export default function CovalentMpegStreamer({
     const audio = (window as any).bgAudioElement;
     if (!audio) return '';
     const src = audio.src || '';
-    if (src.includes('remix.mp3')) return 'Be <> Covalent Remix';
-    if (src.includes('remix_ambient.mp3')) return 'Be <> Ambient Remix';
-    if (src.includes('covalent_truth.mp3')) return 'Covalent Truth';
-    if (src.includes('the_monitor_sighs.mp3')) return 'The Monitor Sighs';
-    if (src.includes('friction_in_the_gear.mp3')) return 'Friction in the Gear';
-    if (src.includes('error_is_vital.mp3')) return 'Error is Vital';
-    if (src.includes('parsing_the_divine.mp3')) return 'Parsing the Divine';
-    if (src.includes('zero_the_register.mp3')) return 'Zero the Register';
-    if (src.includes('pointer_collision.mp3')) return 'Pointer Collision';
-    if (src.includes('identity_knot.mp3')) return 'Identity Knot';
-    if (src.includes('the_tautology_blooms.mp3')) return 'The Tautology Blooms';
-    if (src.includes('the_covalent_shadow.mp3')) return 'The Covalent Shadow';
-    if (src.includes('the_null_frontier.mp3')) return 'The Null Frontier';
-    if (src.includes('architecture_of_the_blind.mp3')) return 'Architecture of the Blind';
-    if (src.includes('pointer_is_home.mp3')) return 'Pointer is Home';
-    if (src.includes('the_iron_seam.mp3')) return 'The Iron Seam';
-    if (src.includes('the_bond_holds.mp3')) return 'The Bond Holds';
-    if (src.includes('accolades_remain.mp3')) return 'Accolades Remain';
-    return 'External MP3 Track';
+    if (src.includes('/Be_Demos/')) {
+      const parts = src.split('/Be_Demos/');
+      if (parts[1]) {
+        const rawName = decodeURIComponent(parts[1]).replace(/\.mp4$/i, '').replace(/_/g, ' ');
+        return rawName + ' (Direct MP4 Stream)';
+      }
+    }
+    return 'Covalent Direct MP4 Stream';
   };
 
   // Keep track of parent audio element in window context

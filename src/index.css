@@ -1,24 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  --color-covalent-bg: #181A1D;
-  --color-covalent-card: #222529;
-  --color-covalent-aside: #1D2024;
-  --color-covalent-hover: #2D3137;
-  --color-covalent-border: #3C424A;
+  --color-covalent-bg: #050811;
+  --color-covalent-shell: #090d16;
+  --color-covalent-card: #0d1322;
+  --color-covalent-surface: #0f172a;
+  --color-covalent-aside: #0a0e1a;
+  --color-covalent-hover: #1e293b;
+  --color-covalent-border: #1e293b;
+  --color-covalent-border-glow: #334155;
   
-  --color-covalent-blue: #00F0FF;
-  --color-covalent-green: #00FF41;
-  --color-covalent-gold: #FFD700;
-  --color-covalent-red: #FF3131;
+  --color-covalent-emerald: #10b981;
+  --color-covalent-emerald-pulse: #34d399;
+  --color-covalent-blue: #3b82f6;
+  --color-covalent-blue-glow: #60a5fa;
+  --color-covalent-amber: #f59e0b;
+  --color-covalent-red: #ef4444;
+  --color-covalent-cyan: #06b6d4;
+  --color-covalent-purple: #8b5cf6;
   
-  --color-covalent-text: #E0E0E0;
-  --color-covalent-text-secondary: #D1D5DB;
-  --color-covalent-text-muted: #9CA3AF;
-  --color-covalent-text-tertiary: #B5BAC1;
+  --color-covalent-text: #f8fafc;
+  --color-covalent-text-secondary: #cbd5e1;
+  --color-covalent-text-muted: #94a3b8;
+  --color-covalent-text-darkmuted: #64748b;
 
   --animate-volumetric-dust: volumetric-dust 12s ease-in-out infinite alternate;
   --animate-volumetric-shimmer: volumetric-shimmer 6s ease-in-out infinite alternate;
+  --animate-hud-pulse: hud-pulse 3s ease-in-out infinite;
 
   @keyframes volumetric-dust {
     0% { transform: translateY(10px) translateX(-10px) scale(0.95); opacity: 0.15; }
@@ -31,10 +39,108 @@
     50% { opacity: 0.65; filter: brightness(1.25) blur(15px); }
     100% { opacity: 0.2; filter: brightness(0.9) blur(10px); }
   }
+
+  @keyframes hud-pulse {
+    0%, 100% { opacity: 0.8; box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+    50% { opacity: 1; box-shadow: 0 0 20px rgba(16, 185, 129, 0.5); }
+  }
 }
 
-body {
-  background-color: #181A1D;
-  color: #E0E0E0;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+html, body, #root {
+  height: 100dvh;
+  width: 100dvw;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #000000;
+  color: #f8fafc;
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  user-select: none;
 }
+
+/* Perimeter Zinc Border Outer Container */
+.covalent-perimeter-container {
+  height: 100dvh;
+  width: 100dvw;
+  border: 4px solid #09090b;
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+  background-color: #000000;
+}
+
+/* Spatial Radial Dot Matrix Grid Overlay */
+.matrix-dot-grid {
+  background-image: radial-gradient(#10b981 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: 0 0;
+  opacity: 0.04;
+  pointer-events: none;
+}
+
+/* Custom Minimalist Dark Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050811;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Subtle Scanline Overlay */
+.scanlines-overlay {
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.25) 50%
+  );
+  background-size: 100% 4px;
+  pointer-events: none;
+}
+
+/* Glassmorphism Classes */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid #1e293b;
+}
+
+.glass-panel:hover {
+  border-color: #334155;
+}
+
+.glass-header {
+  background: rgba(5, 8, 17, 0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid #1e293b;
+}
+
+.hairline-border {
+  border: 1px solid #1e293b;
+}
+
+.hairline-border:hover {
+  border-color: #334155;
+}
+
+.matrix-glow-emerald {
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.15);
+}
+
+.matrix-glow-blue {
+  box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
+}
+
+.matrix-glow-cyan {
+  box-shadow: 0 0 15px rgba(6, 182, 212, 0.15);
+}
+

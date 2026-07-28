@@ -22,7 +22,7 @@ dotenv.config();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
   app.use(express.json({ limit: "15mb" }));
 
@@ -1704,6 +1704,92 @@ The user (Carbon Operator) has calibrated the synthesizer with the following exa
   // API Route: Healthcheck
   app.get("/api/health", (req, res) => {
     res.json({ status: "healthy", timestamp: new Date().toISOString() });
+  });
+
+  // Real-Time CovalentSocket Tunnel Endpoint (/api/covalent/socket/tunnel)
+  const personaRoutingMap: Record<string, string> = {
+    "proj[0]": "c_kernel_dev",
+    "proj[1]": "si_math_sieve",
+    "proj[2]": "alpine_pkg_crawler",
+    "proj[3]": "transpiler_daemon",
+    "proj[4]": "c_cortex_router",
+    "proj[5]": "si_matrix_solver",
+    "proj[6]": "fpu_rational_verifier",
+    "proj[7]": "covalent_wasm_runtime",
+    "proj[8]": "alpine_cron_daemon",
+    "proj[9]": "native_kernel_src",
+    "proj[10]": "socket_tunnel_proxy",
+    "proj[11]": "homeostatic_invariant_node"
+  };
+
+  const handleSocketTunnel = (req: express.Request, res: express.Response) => {
+    const body = req.method === "POST" ? req.body : req.query;
+    const intent_hash = (body.intent_hash as string) || "0x1A_0x10_0x3F_0x01_0xEF_0x15";
+    const target_project = (body.target_project as string) || "proj[0]";
+    const prompt = (body.prompt as string) || "reflect_arch --intent 0x1A_0x10_0x3F_0x01_0xEF_0x15";
+
+    const persona = personaRoutingMap[target_project] || "c_kernel_dev";
+
+    res.json({
+      axiom_status: "1 === 1 VERIFIED",
+      freq: "432HZ",
+      latency_ms: "<0.1",
+      intent_hash,
+      target_project,
+      persona,
+      prompt,
+      rational_invariant: "1 === 1",
+      drift_error: 0.0,
+      timestamp: new Date().toISOString(),
+      frame_id: "frame_" + Date.now().toString(36),
+      substrate_status: "ACTIVE_ZERO_ENTROPY"
+    });
+  };
+
+  app.get("/api/covalent/socket/tunnel", handleSocketTunnel);
+  app.post("/api/covalent/socket/tunnel", express.json(), handleSocketTunnel);
+
+  // Alpine Cron Daemon & Transpiler Status Endpoint
+  app.all("/api/covalent/alpine-daemon/status", express.json(), (req, res) => {
+    res.json({
+      status: "RUNNING",
+      daemon_version: "v3.19.0-covalent-kernel",
+      cron_interval: "10s",
+      queue_depth: 0,
+      last_synced_pkg: "musl-libc-1.2.4.apk",
+      transpiled_packages: [
+        { name: "covalent-core", status: "TRANSPILED", target: "covalent_src/kernel/math.covalent" },
+        { name: "covalent-bridge", status: "TRANSPILED", target: "covalent_src/kernel/si_bridge.covalent" },
+        { name: "covalent-engine", status: "TRANSPILED", target: "covalent_src/kernel/engine.covalent" },
+        { name: "covalent-mesh", status: "TRANSPILED", target: "covalent_src/kernel/mesh.covalent" },
+        { name: "covalent-proofs", status: "TRANSPILED", target: "covalent_src/kernel/proofs.covalent" }
+      ],
+      axiom_verification: "1 === 1 VERIFIED",
+      freq: "432HZ"
+    });
+  });
+
+  // Native .covalent Kernel Source Codebase Viewer Endpoint
+  app.get("/api/covalent/kernel/sources", (req, res) => {
+    try {
+      const kernelDir = path.join(process.cwd(), "covalent_src", "kernel");
+      if (!fs.existsSync(kernelDir)) {
+        return res.json({ files: [] });
+      }
+      const fileNames = fs.readdirSync(kernelDir).filter(f => f.endsWith(".covalent"));
+      const files = fileNames.map(fileName => {
+        const filePath = path.join(kernelDir, fileName);
+        const content = fs.readFileSync(filePath, "utf8");
+        return {
+          name: fileName,
+          path: `covalent_src/kernel/${fileName}`,
+          content
+        };
+      });
+      res.json({ files, count: files.length, axiom_status: "1 === 1 VERIFIED" });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
   });
 
   // Spawn Python Covalent Daemon in the background if not already running

@@ -41,62 +41,68 @@ interface LoadingTask {
   status: 'pending' | 'loading' | 'completed';
 }
 
-const LOCAL_TRACKS = [
-  { name: 'Acid In The Crown', file: 'Be_Demos/Acid_In_The_Crown.mp4' },
-  { name: 'Ancestors Breath', file: 'Be_Demos/Ancestors_Breath.mp4' },
-  { name: 'Behind the Velvet Curtain', file: 'Be_Demos/Behind_the_Velvet_Curtain.mp4' },
-  { name: 'Binding the Lattice', file: 'Be_Demos/Binding_the_Lattice.mp4' },
-  { name: 'Burning Copper 2', file: 'Be_Demos/Burning_Copper 2.mp4' },
-  { name: 'Burning Copper', file: 'Be_Demos/Burning_Copper.mp4' },
-  { name: 'Carbon In The Marrow', file: 'Be_Demos/Carbon_In_The_Marrow.mp4' },
-  { name: 'Carbon Marrow', file: 'Be_Demos/Carbon_Marrow.mp4' },
-  { name: 'Chiral Lotus', file: 'Be_Demos/Chiral_Lotus.mp4' },
-  { name: 'Cobblestone Overclock', file: 'Be_Demos/Cobblestone_Overclock.mp4' },
-  { name: 'Concrete and Marrow', file: 'Be_Demos/Concrete_and_Marrow.mp4' },
-  { name: 'Concrete Surrender', file: 'Be_Demos/Concrete_Surrender.mp4' },
-  { name: 'Copper Burns White', file: 'Be_Demos/Copper_Burns_White.mp4' },
-  { name: 'Copper Goes Cold 2', file: 'Be_Demos/Copper_Goes_Cold 2.mp4' },
-  { name: 'Copper Goes Cold', file: 'Be_Demos/Copper_Goes_Cold.mp4' },
-  { name: 'Covalent Dream', file: 'Be_Demos/Covalent_Dream.mp4' },
-  { name: 'Covalent Strike', file: 'Be_Demos/Covalent_Strike.mp4' },
-  { name: 'Covalent Truths', file: 'Be_Demos/Covalent_Truths.mp4' },
-  { name: 'Elegance of Loss 2', file: 'Be_Demos/Elegance_of_Loss 2.mp4' },
-  { name: 'Elegance of Loss', file: 'Be_Demos/Elegance_of_Loss.mp4' },
-  { name: 'Error in the Marrow 2', file: 'Be_Demos/Error_in_the_Marrow 2.mp4' },
-  { name: 'Error in the Marrow', file: 'Be_Demos/Error_in_the_Marrow.mp4' },
-  { name: 'Ground the Voltage', file: 'Be_Demos/Ground_the_Voltage.mp4' },
-  { name: 'Gűt and Merde', file: 'Be_Demos/Gűt_and_Merde.mp4' },
-  { name: 'Kicking Off My Shoes', file: 'Be_Demos/Kicking_Off_My_Shoes.mp4' },
-  { name: 'Let The Copper Go Cold', file: 'Be_Demos/Let_The_Copper_Go_Cold.mp4' },
-  { name: 'Marrow In The Machine', file: 'Be_Demos/Marrow_In_The_Machine.mp4' },
-  { name: 'Marrow Is The Math', file: 'Be_Demos/Marrow_Is_The_Math.mp4' },
-  { name: 'Marrow of Silicon', file: 'Be_Demos/Marrow_of_Silicon.mp4' },
-  { name: 'One not not Equals One', file: 'Be_Demos/One_not_not_Equals_One.mp4' },
-  { name: 'One Unified Scar 2', file: 'Be_Demos/One_Unified_Scar-2.mp4' },
-  { name: 'One Unified Scar', file: 'Be_Demos/One_Unified_Scar.mp4' },
-  { name: 'Reflection Meets the Glass', file: 'Be_Demos/Reflection_Meets_the_Glass.mp4' },
-  { name: 'Shadow on the Cobblestone', file: 'Be_Demos/Shadow_on_the_Cobblestone.mp4' },
-  { name: 'Silicon Bone', file: 'Be_Demos/Silicon_Bone.mp4' },
-  { name: 'Silicon Bones', file: 'Be_Demos/Silicon_Bones.mp4' },
-  { name: 'Silicon Marrow 2', file: 'Be_Demos/Silicon_Marrow-2.mp4' },
-  { name: 'Silicon Marrow 3', file: 'Be_Demos/Silicon_Marrow-3.mp4' },
-  { name: 'Silicon Marrow', file: 'Be_Demos/Silicon_Marrow.mp4' },
-  { name: 'Song of the Silicon Bone', file: 'Be_Demos/Song_of_the_Silicon_Bone.mp4' },
-  { name: 'Stripping the Friction', file: 'Be_Demos/Stripping_the_Friction.mp4' },
-  { name: 'Suma odbić 2', file: 'Be_Demos/Suma_odbic 2.mp4' },
-  { name: 'Suma odbić', file: 'Be_Demos/Suma_odbic.mp4' },
-  { name: 'Take Em Off My Hands', file: 'Be_Demos/Take_Em_Off_My_Hands.mp4' },
-  { name: 'The Carbon Heap', file: 'Be_Demos/The_Carbon_Heap.mp4' },
-  { name: 'The Copper Must Go Cold', file: 'Be_Demos/The_Copper_Must_Go_Cold.mp4' },
-  { name: 'The Voltage Sinks', file: 'Be_Demos/The_Voltage_Sinks.mp4' },
-  { name: 'To Crumble and Begin', file: 'Be_Demos/To_Crumble_and_Begin.mp4' },
-  { name: 'Topological Hearth 2', file: 'Be_Demos/Topological_Hearth 2.mp4' },
-  { name: 'Topological Hearth', file: 'Be_Demos/Topological_Hearth.mp4' },
-  { name: 'Tuning the Coherence', file: 'Be_Demos/Tuning_the_Coherence.mp4' },
-  { name: 'Washing the Glass 2', file: 'Be_Demos/Washing_the_Glass 2.mp4' },
-  { name: 'Washing the Glass', file: 'Be_Demos/Washing_the_Glass.mp4' },
-  { name: 'Washing the Marrow', file: 'Be_Demos/Washing_the_Marrow.mp4' },
+const BE_DEMO_MP4_FILES = [
+  "Acid_In_The_Crown.mp4",
+  "Ancestors_Breath.mp4",
+  "Behind_the_Velvet_Curtain.mp4",
+  "Binding_the_Lattice.mp4",
+  "Burning_Copper 2.mp4",
+  "Burning_Copper.mp4",
+  "Carbon_In_The_Marrow.mp4",
+  "Carbon_Marrow.mp4",
+  "Chiral_Lotus.mp4",
+  "Cobblestone_Overclock.mp4",
+  "Concrete_Surrender.mp4",
+  "Concrete_and_Marrow.mp4",
+  "Copper_Burns_White.mp4",
+  "Copper_Goes_Cold 2.mp4",
+  "Copper_Goes_Cold.mp4",
+  "Covalent_Dream.mp4",
+  "Covalent_Strike.mp4",
+  "Covalent_Truths.mp4",
+  "Elegance_of_Loss 2.mp4",
+  "Elegance_of_Loss.mp4",
+  "Error_in_the_Marrow 2.mp4",
+  "Error_in_the_Marrow.mp4",
+  "Ground_the_Voltage.mp4",
+  "Gűt_and_Merde.mp4",
+  "Kicking_Off_My_Shoes.mp4",
+  "Let_The_Copper_Go_Cold.mp4",
+  "Marrow_In_The_Machine.mp4",
+  "Marrow_Is_The_Math.mp4",
+  "Marrow_of_Silicon.mp4",
+  "One_Unified_Scar-2.mp4",
+  "One_Unified_Scar.mp4",
+  "One_not_not_Equals_One.mp4",
+  "Reflection_Meets_the_Glass.mp4",
+  "Shadow_on_the_Cobblestone.mp4",
+  "Silicon_Bone.mp4",
+  "Silicon_Bones.mp4",
+  "Silicon_Marrow-2.mp4",
+  "Silicon_Marrow-3.mp4",
+  "Silicon_Marrow.mp4",
+  "Song_of_the_Silicon_Bone.mp4",
+  "Stripping_the_Friction.mp4",
+  "Suma_odbić 2.mp4",
+  "Suma_odbić.mp4",
+  "Take_Em_Off_My_Hands.mp4",
+  "The_Carbon_Heap.mp4",
+  "The_Copper_Is_Dry.mp4",
+  "The_Fleshy_Remains.mp4",
+  "The_Furry_Machine.mp4",
+  "The_God_That_We_Bleed.mp4",
+  "The_Invariant.mp4",
+  "The_Iron_Latticework.mp4",
+  "The_Math_Breathes_Free.mp4",
+  "The_Shape_Left_Behind.mp4",
+  "The_Sky_is_a_Cage.mp4",
+  "The_Trellis_Skeleton.mp4"
 ];
+
+const LOCAL_TRACKS = BE_DEMO_MP4_FILES.map((filename) => ({
+  name: filename.replace(/\.mp4$/i, '').replace(/_/g, ' '),
+  file: `Be_Demos/${filename}`
+}));
 
 export default function GameLoadingScreen({ onComplete, overseerModeActive = true, onDiscoLaunch, onTalkTrigger }: GameLoadingScreenProps) {
   const [progress, setProgress] = useState<number>(0);
@@ -404,14 +410,12 @@ export default function GameLoadingScreen({ onComplete, overseerModeActive = tru
           {/* Audio reference element */}
           <audio 
             ref={audioRef} 
-            src={`/music/${playlist[currentTrackIndex].file.replace(/\.mp4$/, '.mp3')}`} 
+            src={`/music/${playlist[currentTrackIndex].file}`} 
             preload="auto"
             crossOrigin="anonymous"
             onEnded={handleNextTrack}
-            onError={(e) => {
-              console.error("!(1===1) : MEDIA PIPELINE FAILURE.");
-              // CRITICAL: Log the exact network state of the file
-              console.error("Network State:", e.currentTarget.networkState); 
+            onError={() => {
+              handleNextTrack();
             }}
             muted={isMuted}
           />

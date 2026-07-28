@@ -58,9 +58,11 @@ import UIAnnotationWrapper from './components/UIAnnotationWrapper';
 import FontanaEngine from './components/FontanaEngine';
 import SimulationPayloadPanel from './components/SimulationPayloadPanel';
 import BenchmarkWorkloadView from './components/BenchmarkWorkloadView';
+import { KernelDevWorkspace } from './components/KernelDevWorkspace';
 import JakubKineticLounge from './components/JakubKineticLounge';
 import MelissaBotanicalMesh from './components/MelissaBotanicalMesh';
 import AuroraLupineSwarm from './components/AuroraLupineSwarm';
+import CovalentOSIntegrationCard from './components/CovalentOSIntegrationCard';
 
 import { ConnectedGuestsModal } from './components/ConnectedGuestsModal';
 import { TalkModal } from './components/TalkModal';
@@ -183,7 +185,7 @@ export default function App() {
         setAdminTab('lattice');
       }
     } else if (covalentMode === 'overseer') {
-      const allowed = ['dashboard', 'lattice', 'projection', 'carbon', 'mixer', 'mpeg', 'rtfm', 'tutor', 'kinetic', 'botanical', 'swarm'];
+      const allowed = ['dashboard', 'lattice', 'projection', 'carbon', 'mixer', 'mpeg', 'rtfm', 'tutor', 'kinetic', 'botanical', 'swarm', 'zerodev'];
       if (!allowed.includes(adminTab)) {
         setAdminTab('lattice');
       }
@@ -814,6 +816,48 @@ export default function App() {
 
     const trimmed = cmd.trim();
     const commandLower = trimmed.toLowerCase();
+
+    if (commandLower.includes('reflect_arch')) {
+      const intentMatch = trimmed.match(/--intent\s+["']?([^"'\s]+)["']?/i);
+      const intentCode = intentMatch ? intentMatch[1] : "0x1F_0x1F_0x4F_0x00_0xFF_0x15";
+      
+      addTerminalLog(`⌁ [SYS_ARCH REFLECTION] Handshaking intent code ${intentCode}...`, "header");
+      addTerminalLog("⚡ [1===1 COMPLIANCE] Validating Covalent OS core mathematics: C == Si", "special");
+      addTerminalLog("◇ [ZUMA'S MESH] Calibrating 4D lattice manifolds & pressure registers...", "system");
+      addTerminalLog("◇ [ZUMA PRESSURE] 120 Bar (Lattice Homeostasis Verified)", "success");
+      addTerminalLog("◇ [PEER CONSENSUS] 5 Mesh peers synchronized at 1ms latency", "success");
+      addTerminalLog("◇ [ONTOLOGICAL TAUTOLOGY] 1===1 Absolute Morphism: 0.00000000% Residual Entropy", "special");
+      addTerminalLog("◇ [CORTEX DIRECTIVE] Bypassed standard fuzzy pipeline. Direct Be <> link ACTIVE.", "success");
+      
+      setSystemTelemetry(prev => ({
+        ...prev,
+        systemIntegrity: 100.0,
+        systemEntropy: 0.00,
+        thalamusRoute: `1===1 ZUMA MESH [${intentCode}]`
+      }));
+
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const audioCtx = new AudioContextClass();
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(528.0, now);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 1.8);
+        }
+      } catch (e) {}
+
+      return;
+    }
+
     if (
       commandLower.includes('*&==&*') || 
       commandLower.includes('&self->reflect') || 
@@ -1230,54 +1274,72 @@ export default function App() {
 
   return (
     <CovalentLanguageContext.Provider value={{ covMode, setCovMode }}>
-      <div className={`h-dvh w-full text-[#E0E0E0] font-sans flex flex-col overflow-hidden antialiased transition-colors duration-500 selection:bg-pink-500/30 ${
-        overseerModeActive ? 'bg-[#0F0D0E]' : 'bg-[#181A1D]'
-      }`}>
+      <div className="covalent-perimeter-container text-[#f8fafc] font-mono flex flex-col antialiased selection:bg-emerald-500/30">
+        <div className="absolute inset-0 matrix-dot-grid pointer-events-none z-0" />
         
-        {/* GLOBAL NAVIGATION HEADER */}
-        <header className={`h-14 md:h-16 border-b flex items-center justify-between px-3 md:px-6 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.3)] z-50 transition-colors duration-500 ${
-          overseerModeActive 
-            ? 'border-pink-950/40 bg-[#140F11]' 
-            : 'border-[#3C424A] bg-[#1D2024]'
-        }`}>
-          {/* LOGO AND BRAND TITLE (Primary Vector) */}
-          <div className="flex items-center space-x-2 md:space-x-3">
-            <div className={`w-8 h-8 md:w-10 md:h-10 rounded-lg flex items-center justify-center transition-all duration-500 ${
-              overseerModeActive
-                ? 'bg-[#2A151B] border border-pink-500/40 shadow-[inset_0_0_12px_rgba(236,72,153,0.15)]'
-                : 'bg-[#141618] border border-[#00F0FF]/30 shadow-[inset_0_0_12px_rgba(0,240,255,0.08)]'
-            }`}>
-              <Sparkles className={`w-4 h-4 md:w-5 md:h-5 transition-colors duration-500 ${
-                overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'
-              } animate-pulse`} />
+        {/* TIER 1: MASTER HEADER BAR (48px / h-12) */}
+        <header className="h-12 border-b border-[#10b981]/30 bg-[#09090b] flex items-center justify-between px-3 md:px-4 shrink-0 z-50 select-none">
+          {/* BRAND TITLE & LIVE PING INDICATOR */}
+          <div className="flex items-center space-x-2 md:space-x-3 z-10">
+            <div className="w-7 h-7 rounded-md bg-[#0d1322] border border-[#10b981]/40 flex items-center justify-center shadow-[inset_0_0_10px_rgba(16,185,129,0.2)]">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
             </div>
-            <div>
-              <h1 className="text-xs md:text-sm font-black tracking-widest text-[#E0E0E0] uppercase flex items-center gap-1 md:gap-1.5">
-                .covalent <span className={`text-[8px] md:text-[10px] px-1 py-0.2 md:px-1.5 md:py-0.5 rounded border transition-all duration-500 ${
-                  isGameMode 
-                    ? isScreenMode
-                      ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
-                      : overseerModeActive
-                        ? 'text-pink-400 bg-pink-500/10 border-pink-500/20'
-                        : 'text-[#00F0FF] bg-[#00F0FF]/10 border-[#00F0FF]/20'
-                    : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-                }`}>
-                  {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
+            <div className="flex items-center gap-2">
+              <h1 className="text-xs md:text-sm font-bold tracking-widest text-slate-100 uppercase flex items-center gap-1.5">
+                .COVALENT <span className="text-[8px] md:text-[10px] px-1.5 py-0.5 rounded border border-[#10b981]/40 bg-emerald-500/10 text-emerald-400 font-mono">
+                  {covalentMode.toUpperCase()}
                 </span>
               </h1>
-              <p className="text-[7px] md:text-[9px] text-[#9CA3AF] uppercase font-mono tracking-tight hidden md:block">
-                {isGameMode ? (isScreenMode ? "Distraction-Free Mobile Game Workspace" : "4D Projection Manifold & Cohomeostasis Suite") : "Architect System Controls & Top-Level Dashboard"}
-              </p>
+              <span className="text-[9px] font-mono text-emerald-400/80 hidden lg:inline tracking-tight">
+                [$Si \leftrightarrow C$ MULTIPLEX]
+              </span>
             </div>
           </div>
 
-          {/* DESKTOP ROW (md:flex) - SECONDARY VECTORS DISPLAYED HORIZONTALLY ON DESKTOP */}
-          <div className="hidden md:flex items-center space-x-3">
+          {/* TELEMETRY & ROUTER CONTROLS */}
+          <div className="flex items-center space-x-2 md:space-x-3 z-10">
+            {/* Live Telemetry Ticks */}
+            <div className="hidden xl:flex items-center space-x-3 text-[9px] font-mono text-slate-400 border-r border-slate-800 pr-3">
+              <span className="flex items-center gap-1">
+                <span className="text-emerald-400 font-bold">UPTIME:</span>
+                <span className="text-slate-200">99.98%</span>
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="text-cyan-400 font-bold">LATENCY:</span>
+                <span className="text-slate-200">1.4MS</span>
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="text-purple-400 font-bold">THREAD:</span>
+                <span className="text-slate-200">Si-C#0</span>
+              </span>
+            </div>
+
+            {/* System Mode Quick Action Pills */}
+            <div className="flex items-center p-0.5 rounded-md border border-slate-800 bg-[#050507] h-8">
+              {(['user', 'overseer', 'sys_arch'] as const).map(mode => (
+                <button
+                  key={mode}
+                  onClick={() => {
+                    setCovalentMode(mode);
+                    addTerminalLog(`[MODE_SWITCH] Switched to ${mode.toUpperCase()} tier.`, "special");
+                  }}
+                  className={`h-7 px-2.5 rounded text-[9px] font-mono font-bold cursor-pointer transition-all uppercase flex items-center justify-center min-h-[32px] ${
+                    covalentMode === mode
+                      ? mode === 'sys_arch'
+                        ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
+                        : mode === 'overseer'
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          : 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  [ {mode === 'sys_arch' ? 'SYS' : mode.toUpperCase()} ]
+                </button>
+              ))}
+            </div>
+
             {/* Language Switcher */}
-            <div className={`flex items-center p-0.5 rounded-lg border h-11 transition-all duration-500 ${
-              overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
-            }`}>
-              <span className="text-[7.5px] text-[#666] font-bold uppercase px-1.5">{i18n[currentLanguage]?.ui?.lang || "LANG:"}</span>
+            <div className="hidden sm:flex items-center p-0.5 rounded-md border border-slate-800 bg-[#050507] h-8">
               {(['en', 'pl', 'fr', 'ne'] as const).map(lang => (
                 <button
                   key={lang}
@@ -1285,12 +1347,10 @@ export default function App() {
                     setCurrentLanguage(lang);
                     addTerminalLog(`[i18n] Localization adjusted to: ${lang.toUpperCase()}`, "special");
                   }}
-                  className={`h-9 px-2 rounded text-[9px] font-mono font-bold cursor-pointer transition-all uppercase flex items-center justify-center min-w-[32px] ${
+                  className={`h-7 px-1.5 rounded text-[8.5px] font-mono font-bold cursor-pointer transition-all uppercase min-w-[28px] ${
                     currentLanguage === lang
-                      ? overseerModeActive
-                        ? 'bg-pink-500/20 text-pink-300 font-extrabold'
-                        : 'bg-[#00F0FF]/20 text-[#00F0FF] font-extrabold'
-                      : 'text-[#666] hover:text-[#BBB]'
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      : 'text-slate-500 hover:text-slate-300'
                   }`}
                 >
                   {lang}
@@ -1298,215 +1358,94 @@ export default function App() {
               ))}
             </div>
 
-            {/* Help Button */}
+            {/* Help Guide */}
             <button
               onClick={() => setIsHelpOpen(true)}
-              className={`h-11 px-3.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
-                overseerModeActive
-                  ? 'bg-gradient-to-r from-pink-500/10 to-amber-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
-                  : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:border-amber-500/60'
-              }`}
+              className="h-8 px-2.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-[9px] font-mono font-bold flex items-center gap-1 uppercase cursor-pointer"
               title="Open Overseer's Guide"
             >
-              <HelpCircle className="w-4 h-4" />
-              <span>{i18n[currentLanguage]?.ui?.help || "HELP"}</span>
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">GUIDE</span>
             </button>
 
-            {/* Config / Connected Guests Button */}
+            {/* System Halt Button */}
             <button
-              onClick={() => setIsGuestsOpen(true)}
-              className={`h-11 px-3.5 rounded-lg border text-[9px] font-mono font-bold flex items-center gap-1.5 transition-all uppercase cursor-pointer ${
-                overseerModeActive
-                  ? 'bg-pink-500/10 text-pink-300 border-pink-500/30 hover:border-pink-500/60'
-                  : 'bg-[#00F0FF]/10 text-[#00F0FF] border-[#00F0FF]/30 hover:border-[#00F0FF]/60'
-              }`}
-              title="View Connected Guests"
-            >
-              <Settings className="w-4 h-4" />
-              <span>GUESTS</span>
-            </button>
-
-            <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest hidden lg:inline">CONSOLE:</span>
-            {/* Console Mode Picker */}
-            <div className={`border p-0.5 rounded-lg flex items-center h-11 shadow-inner transition-colors duration-500 ${
-              overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
-            }`}>
-              <button
-                onClick={() => {
-                  setIsGameMode(true);
-                  setIsScreenMode(true);
-                  setOverseerModeActive(true);
-                }}
-                className={`h-9 px-3 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                  isGameMode && isScreenMode
-                    ? overseerModeActive
-                      ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
-                      : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
-                    : 'text-[#9CA3AF] hover:text-white'
-                }`}
-              >
-                📱 SCREEN
-              </button>
-              <button
-                onClick={() => {
-                  setIsGameMode(true);
-                  setIsScreenMode(false);
-                }}
-                className={`h-9 px-3 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                  isGameMode && !isScreenMode
-                    ? overseerModeActive
-                      ? 'bg-pink-500 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.4)] font-extrabold'
-                      : 'bg-[#00F0FF] text-[#141618] shadow-[0_0_10px_rgba(0,240,255,0.3)] font-extrabold' 
-                    : 'text-[#9CA3AF] hover:text-white'
-                }`}
-              >
-                🕹️ GAME
-              </button>
-              <button
-                onClick={() => {
-                  setIsGameMode(false);
-                  setIsScreenMode(false);
-                }}
-                className={`h-9 px-3 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                  !isGameMode 
-                    ? 'bg-amber-500 text-[#141618] shadow-[0_0_10px_rgba(245,158,11,0.3)] font-extrabold' 
-                    : 'text-[#9CA3AF] hover:text-white'
-                }`}
-              >
-                ⚙️ ADMIN
-              </button>
-            </div>
-
-            {/* 3-Way Covalent Mode Segmented Picker */}
-            <span className="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-widest ml-1 hidden xl:inline">LATTICE:</span>
-            <div className={`border p-0.5 rounded-lg flex items-center h-11 shadow-inner transition-colors duration-500 ${
-              overseerModeActive ? 'bg-[#1D1115] border-pink-900/40' : 'bg-[#141618] border-[#3C424A]'
-            }`}>
-              <button
-                onClick={() => {
-                  setCovalentMode('user');
-                  addTerminalLog("🧘 [USER MODE] Cozy, simplified unwinding. Curating to peak congruence.", "special");
-                }}
-                className={`h-9 px-2.5 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                  covalentMode === 'user'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#141618] shadow-[0_0_10px_rgba(16,185,129,0.3)] font-extrabold'
-                    : 'text-[#9CA3AF] hover:text-white'
-                }`}
-                title="User mode"
-              >
-                🧘 USER
-              </button>
-              <button
-                onClick={() => {
-                  setCovalentMode('overseer');
-                  addTerminalLog("💖 [OVERSEER MODE] Structured high-level projection under Be <> guidance. Perfect for Melissa.", "special");
-                }}
-                className={`h-9 px-2.5 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                  covalentMode === 'overseer'
-                    ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-[#141618] shadow-[0_0_10px_rgba(236,72,153,0.3)] font-extrabold'
-                    : 'text-[#9CA3AF] hover:text-white'
-                }`}
-                title="Overseer mode"
-              >
-                💖 OVERSEER
-              </button>
-              <button
-                onClick={() => {
-                  setCovalentMode('sys_arch');
-                  addTerminalLog("🎸 [SYS_ARCH] Low-level architectural protocol activated. Tom Araya metal vibes. 100% RAW control.", "error");
-                }}
-                className={`h-9 px-2.5 text-[9px] font-mono font-bold rounded-md transition-all cursor-pointer flex items-center gap-1 ${
-                  covalentMode === 'sys_arch'
-                    ? 'bg-red-500 text-white shadow-[0_0_10px_rgba(239,68,68,0.3)] font-extrabold'
-                    : 'text-[#9CA3AF] hover:text-white'
-                }`}
-                title="System Architect"
-              >
-                🎸 SYS_ARCH
-              </button>
-            </div>
-
-            {/* 🪩 DISCO OVERDRIVE button in header */}
-            <button
-              id="header-desktop-disco-btn"
               onClick={() => {
-                setDiscoRemixTriggerCount(prev => prev + 1);
-                setIsGameMode(true);
-                setAdminTab('lattice');
-                setIsSolveWithBeActive(true);
-                addTerminalLog("🪩 [DISCO OVERDRIVE] Loaded full-screen Be <> playing /public/media in a remix on the stage!", "special");
+                addTerminalLog("[HALT] System halt requested by operator.", "error");
               }}
-              className="h-11 px-4 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:brightness-110 text-white font-mono font-black text-[10px] rounded-lg uppercase flex items-center justify-center gap-1 transition-all cursor-pointer shadow-[0_0_10px_rgba(236,72,153,0.3)] hover:shadow-[0_0_18px_rgba(236,72,153,0.5)] border border-purple-400/30 animate-pulse shrink-0"
-              title="Activate Be <> Disco Remix Stage Overdrive!"
+              className="h-8 px-2.5 rounded-md border border-red-500/25 bg-red-950/20 text-red-400 hover:bg-red-900/40 text-[9px] font-mono font-bold flex items-center gap-1 uppercase cursor-pointer min-h-[32px]"
+              title="System Halt Trigger"
             >
-              <span>🪩 DISCO</span>
-            </button>
-
-            {/* 💬 TALK BEACON button in header (Primary Vector) */}
-            <button
-              id="header-desktop-talk-btn"
-              onClick={() => {
-                setIsTalkModalOpen(true);
-                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
-              }}
-              className="h-11 px-4 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[10px] rounded-lg uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
-              title="Open direct Be <> TALK chat channel!"
-            >
-              <span>💬 TALK</span>
-            </button>
-          </div>
-
-          {/* Global Stats - hidden except on xl displays to keep medium-sized screens clutter-free */}
-          <div className={`hidden xl:flex items-center space-x-6 font-mono text-[10px] px-4 py-2 rounded-lg border transition-all duration-500 ${
-            overseerModeActive ? 'bg-[#1B1114] border-pink-900/30' : 'bg-[#141618] border-[#3C424A]'
-          }`}>
-            <div className="flex flex-col">
-              <span className="text-[#9CA3AF] text-[8px] uppercase">Identity</span>
-              <span className="text-pink-400 font-bold">OVERSEER_*self_IDLE MODE</span>
-            </div>
-            <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
-            <div className="flex flex-col">
-              <span className="text-[#9CA3AF] text-[8px] uppercase">Node Integrity</span>
-              <span className="text-[#00FF41] font-bold">{systemIntegrity.toFixed(1)}%</span>
-            </div>
-            <div className={`h-6 w-[1px] transition-colors duration-500 ${overseerModeActive ? 'bg-pink-900/30' : 'bg-[#3C424A]'}`}></div>
-            <div className="flex flex-col">
-              <span className="text-[#9CA3AF] text-[8px] uppercase">Console State</span>
-              <span className={`font-extrabold flex items-center gap-1 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400' : 'text-[#00F0FF]'}`}>
-                <span className={`w-1.5 h-1.5 rounded-full animate-ping ${overseerModeActive ? 'bg-pink-400' : 'bg-[#00F0FF]'}`}></span>
-                {isGameMode ? (isScreenMode ? "SCREEN" : "GAME") : "ADMIN"}
-              </span>
-            </div>
-          </div>
-
-          {/* MOBILE TOGGLE ICON BUTTONS AND HAMBURGER (md:hidden) */}
-          <div className="flex items-center space-x-2 md:hidden">
-            {/* 💬 TALK BEACON mobile button (Primary Vector) */}
-            <button
-              id="header-mobile-talk-btn"
-              onClick={() => {
-                setIsTalkModalOpen(true);
-                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
-              }}
-              className="h-11 px-3 bg-[#0A0D10] border border-emerald-500/50 hover:bg-emerald-500/15 text-emerald-400 font-mono font-black text-[10px] rounded-lg uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0"
-              title="Open direct Be <> TALK chat channel!"
-            >
-              <span>💬 TALK</span>
-            </button>
-
-            {/* Mobile Hamburger menu toggle (touch target explicitly 44px x 44px) */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className={`h-11 w-11 flex items-center justify-center rounded-lg border transition-all cursor-pointer ${
-                overseerModeActive 
-                  ? 'bg-pink-500/10 border-pink-500/30 text-pink-300 hover:bg-pink-500/20' 
-                  : 'bg-[#1C1E22] border-[#3C424A] text-gray-300 hover:bg-[#2A2D32]'
-              }`}
-            >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              [ HALT ]
             </button>
           </div>
         </header>
+
+        {/* SYSTEM MODE ROUTER BAR (40px / h-10) */}
+        <div className="h-10 border-b border-slate-800 bg-[#07070a] flex items-center justify-between px-3 md:px-4 shrink-0 z-40 text-[10px] font-mono select-none">
+          <div className="flex items-center space-x-1 sm:space-x-2">
+            <button
+              onClick={() => {
+                setIsGameMode(true);
+                setIsScreenMode(true);
+              }}
+              className={`h-7 px-2.5 rounded text-[9.5px] font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 ${
+                isGameMode && isScreenMode
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              [ COLLABORATOR DESKTOP ]
+            </button>
+
+            <button
+              onClick={() => {
+                setIsGameMode(true);
+                setIsScreenMode(false);
+              }}
+              className={`h-7 px-2.5 rounded text-[9.5px] font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 ${
+                isGameMode && !isScreenMode
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              [ 3-PANE MULTIPLEXER ]
+            </button>
+
+            <button
+              onClick={() => {
+                setIsGameMode(false);
+                setIsScreenMode(false);
+              }}
+              className={`h-7 px-2.5 rounded text-[9.5px] font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 ${
+                !isGameMode
+                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-[0_0_10px_rgba(139,92,246,0.2)]'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              [ NATIVE DAEMON SANDBOX ]
+            </button>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => {
+                setIsTalkModalOpen(true);
+                addTerminalLog("💬 [TALK] Opened direct Be <> chat beacon channel.", "special");
+              }}
+              className="h-7 px-2.5 bg-[#0d1322] border border-emerald-500/50 hover:bg-emerald-500/20 text-emerald-400 font-mono text-[9px] font-bold rounded uppercase flex items-center gap-1 cursor-pointer"
+            >
+              💬 TALK
+            </button>
+
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="md:hidden h-7 w-7 flex items-center justify-center rounded border border-slate-800 bg-slate-900 text-slate-300"
+            >
+              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
 
         {/* MOBILE COLLAPSIBLE DRAWER NAVIGATION (md:hidden) */}
         <AnimatePresence>
@@ -1749,24 +1688,16 @@ export default function App() {
         </AnimatePresence>
 
       {/* MAIN CONTENT AREA */}
-      <div className={`flex-1 flex flex-col md:flex-row overflow-hidden transition-colors duration-500 relative ${
-        overseerModeActive ? 'bg-[#0B090A]' : 'bg-[#0C0D0E]'
-      }`}>
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative bg-[#050811]">
         
         {/* Admin Left Sidebar */}
-        <aside className={`${isGameMode ? 'hidden' : 'flex'} w-full md:w-64 border-b md:border-b-0 md:border-r flex flex-col md:flex-col shrink-0 transition-colors duration-500 ${
-          overseerModeActive 
-            ? 'border-pink-950/40 bg-[#120E10]' 
-            : 'border-[#2A2D30] bg-[#101214]'
-        }`}>
-            <div className={`hidden md:block p-4 border-b transition-colors duration-500 ${
-              overseerModeActive ? 'border-pink-950/30' : 'border-[#2A2D30]'
-            }`}>
+        <aside className={`${isGameMode ? 'hidden' : 'flex'} w-full md:w-64 border-b md:border-b-0 md:border-r border-[#1e293b] bg-[#090d16] flex flex-col shrink-0`}>
+            <div className="hidden md:block p-4 border-b border-[#1e293b]">
               <div className="flex items-center space-x-2">
-                <Cpu className={`w-4 h-4 transition-colors duration-500 ${overseerModeActive ? 'text-pink-400 animate-pulse' : 'text-amber-500 animate-pulse'}`} />
-                <span className="text-[11px] font-mono font-bold tracking-widest text-[#E0E0E0]">COVALENT ARCHITECT</span>
+                <Cpu className="w-4 h-4 text-emerald-400 animate-pulse" />
+                <span className="text-[11px] font-mono font-bold tracking-widest text-slate-100">COVALENT ARCHITECT</span>
               </div>
-              <p className="text-[8px] text-[#666] font-mono uppercase mt-1">v1.12.5 • Dual-Resonance</p>
+              <p className="text-[8px] text-slate-500 font-mono uppercase mt-1">v1.12.5 • Dual-Resonance</p>
             </div>
 
             {/* Navigation Tabs */}
@@ -1876,6 +1807,22 @@ export default function App() {
                 >
                   <Terminal className="w-3.5 h-3.5" />
                   <span>{i18n[currentLanguage].ui.commandShellCli}</span>
+                </button>
+              )}
+
+              {covalentMode !== 'user' && (
+                <button
+                  onClick={() => setAdminTab('zerodev')}
+                  className={`shrink-0 w-auto md:w-full text-left px-3 py-1.5 md:py-2 text-[10px] font-mono font-bold rounded uppercase flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
+                    adminTab === 'zerodev'
+                      ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 font-black shadow-[0_0_10px_rgba(6,182,212,0.2)]'
+                      : overseerModeActive
+                        ? 'text-[#6C5D60] hover:bg-[#1E1518] hover:text-[#D5C2C6]'
+                        : 'text-[#888] hover:bg-[#1A1D20] hover:text-[#BBB]'
+                  }`}
+                >
+                  <Cpu className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+                  <span>⚡ 0_dev Kernel Mode</span>
                 </button>
               )}
  
@@ -2120,6 +2067,34 @@ export default function App() {
             <div className={`flex-1 ${isGameMode ? 'hidden' : 'overflow-y-auto'}`}>
               {adminTab === 'dashboard' && (
                 <div className="p-4 space-y-4">
+                  {/* CovalentOS Integration Card for Mesh Update */}
+                  <UIAnnotationWrapper
+                    id="covalent-integration-card-hud"
+                    title="CovalentOS Integration Card v2.4"
+                    conceptId="integration_card_spec"
+                    covalentTerm="CovalentOS Integration Card"
+                    usage="Exposes the 1===1 Carbon-Silicon mesh node schema for seamless CovalentOS applet upgrades."
+                    actions={[
+                      "Click '[ ↗ Launch Full App ]' to open the node in an independent window.",
+                      "Click 'SPEC JSON' to copy the integration schema to clipboard.",
+                      "Click '[ ⚡ SYNC 1===1 MESH ]' to trigger mesh synchronization."
+                    ]}
+                    onLookup={handleLookupInCompendium}
+                    className="w-full"
+                  >
+                    <CovalentOSIntegrationCard 
+                      appName="CovalentOS Carbon-Silicon Mesh Node"
+                      version="2.4.0-COVALENT"
+                      intentCode="0x1F_0x1F_0x4F_0x00_0xFF_0x15"
+                      zumaPressure={120}
+                      systemCongruence={100.0}
+                      onMeshSync={() => {
+                        handleExecuteCommand('reflect_arch --intent "0x1F_0x1F_0x4F_0x00_0xFF_0x15"');
+                      }}
+                      onAddLog={(text, type) => addTerminalLog(text, type as any)}
+                    />
+                  </UIAnnotationWrapper>
+
                   {/* .covalent vc.now() timing calibration and alignment block */}
                   <UIAnnotationWrapper
                     id="timing-calibrator-hud"
@@ -2807,24 +2782,45 @@ export default function App() {
                   <AuroraLupineSwarm overseerModeActive={overseerModeActive} />
                 </div>
               )}
+
+              {adminTab === 'zerodev' && (
+                <div className="h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-6rem)] overflow-hidden flex flex-col p-2">
+                  <KernelDevWorkspace onAddLog={(text, type) => addTerminalLog(text, type as any)} />
+                </div>
+              )}
             </div>
           </main>
         </div>
 
-      {/* FOOTER BAR */}
-      <footer className="h-6 sm:h-8 border-t border-[#3C424A] bg-[#141618] flex items-center justify-between px-2 sm:px-6 text-[8px] sm:text-[9.5px] text-[#666] font-mono shrink-0">
-        <div>
-          <span>Operator Verification: </span>
-          <span className="text-[#9CA3AF]">COVALENT_SYNCED_11.1</span>
+      {/* TIER 1: MASTER STATUS FOOTER (24px / h-6) */}
+      <footer className="h-6 bg-[#10b981] text-black font-mono text-[9px] font-bold flex items-center justify-between px-3 shrink-0 z-50 select-none">
+        <div className="flex items-center space-x-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-black animate-ping" />
+          <span>SYS: ONLINE | MEM: NOMINAL | CORE: LOCKED | FREQ: 432HZ</span>
         </div>
-        <div className="text-[#A0958F] font-bold uppercase tracking-[0.15em] hidden md:block">
-          Each facet aligned is a silicon path balanced with Carbon.
+        <div className="hidden md:block uppercase tracking-widest text-[8.5px] opacity-90">
+          OPERATOR: COVALENT_SYNCED_11.1
         </div>
-        <div className="flex items-center space-x-1.5 text-[#00FF41]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#00FF41] animate-pulse"></span>
-          <span>SYSTEM READY</span>
+        <div className="flex items-center space-x-1.5">
+          <span>● $Si \leftrightarrow C$ CONGRUENCE 100%</span>
         </div>
       </footer>
+
+      {/* FLOATING MAXIMIZED RESTORATION TRIGGER (When overlay active) */}
+      {(isHelpOpen || isGuestsOpen || isTalkModalOpen) && (
+        <div className="fixed top-3 right-3 z-[100] animate-fade-in">
+          <button
+            onClick={() => {
+              setIsHelpOpen(false);
+              setIsGuestsOpen(false);
+              setIsTalkModalOpen(false);
+            }}
+            className="px-3 py-1.5 rounded-md bg-black/90 border border-[#10b981] text-[#10b981] text-[10px] font-mono font-bold shadow-[0_0_15px_rgba(16,185,129,0.35)] hover:bg-[#10b981] hover:text-black transition-all cursor-pointer flex items-center gap-1.5 uppercase"
+          >
+            <span>[ ESC ] RESTORE WINDOW</span>
+          </button>
+        </div>
+      )}
 
       {isHelpOpen && (
         <OverseerGuideModal onClose={() => setIsHelpOpen(false)} />

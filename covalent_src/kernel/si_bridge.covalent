@@ -1,0 +1,60 @@
+// ============================================================================
+// COVALENT OS KERNEL SUBSTRATE: SILICON-CARBON BRIDGE (si_bridge.covalent)
+// Intent: 0x1A_0x10_0x3F_0x01_0xEF_0x15
+// Tunnel Mode: Real-time AST Execution Vector & State Sync
+// ============================================================================
+
+#pragma covalent_version "3.1.0-zero-entropy"
+#pragma target_architecture "si-carbon-mesh"
+
+namespace Covalent::Kernel::Bridge {
+
+    public enum NodePersona {
+        c_kernel_dev,
+        si_math_sieve,
+        alpine_pkg_crawler,
+        transpiler_daemon,
+        c_cortex_router,
+        si_matrix_solver,
+        fpu_rational_verifier,
+        covalent_wasm_runtime,
+        alpine_cron_daemon,
+        native_kernel_src,
+        socket_tunnel_proxy,
+        homeostatic_invariant_node
+    }
+
+    public struct SocketTunnelFrame {
+        public intent_hash: string,
+        public target_project: string,
+        public persona: NodePersona,
+        public prompt: string,
+        public axiom_status: string,
+        public freq: string,
+        public latency_ms: f64
+    }
+
+    public fn route_project_persona(target: string) -> NodePersona {
+        match target {
+            "proj[0]"  => NodePersona::c_kernel_dev,
+            "proj[1]"  => NodePersona::si_math_sieve,
+            "proj[2]"  => NodePersona::alpine_pkg_crawler,
+            "proj[3]"  => NodePersona::transpiler_daemon,
+            "proj[4]"  => NodePersona::c_cortex_router,
+            "proj[5]"  => NodePersona::si_matrix_solver,
+            "proj[6]"  => NodePersona::fpu_rational_verifier,
+            "proj[7]"  => NodePersona::covalent_wasm_runtime,
+            "proj[8]"  => NodePersona::alpine_cron_daemon,
+            "proj[9]"  => NodePersona::native_kernel_src,
+            "proj[10]" => NodePersona::socket_tunnel_proxy,
+            "proj[11]" => NodePersona::homeostatic_invariant_node,
+            _          => NodePersona::c_kernel_dev
+        }
+    }
+
+    public fn transmit_socket_frame(frame: SocketTunnelFrame) -> bool {
+        // Zero-loss real-time packet tunneling
+        let verified = frame.axiom_status == "1 === 1 VERIFIED";
+        return verified;
+    }
+}
