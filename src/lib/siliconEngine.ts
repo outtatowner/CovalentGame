@@ -1,3 +1,5 @@
+import { globalPersonalityOrganelle, ORGANELLE_DESCRIPTOR } from "./node_0x11110_a8f9c1b2";
+
 export interface SiliconNode {
   id: string;
   type: "Carbon" | "Silicon";
@@ -414,10 +416,44 @@ export function handleSiliconAction(token: string, actionType: string, parameter
       };
     }
 
+  } else if (action === "STEP_ORGANELLE") {
+    try {
+      const organelleState = globalPersonalityOrganelle.step();
+      const state = session.state;
+      state.tick_id += 1;
+      state.player_metrics.score += 50;
+
+      return {
+        action_status: "ACCEPTED",
+        engine_logs: `ORGANELLE_STEP: Node ${ORGANELLE_DESCRIPTOR.node_id} Lyapunov dissipation step executed. Epoch #${organelleState.epochTicks} | V(t)=${organelleState.lyapunovEnergy} (Q16.16) | Invariant dV/dt <= 0 verified.`,
+        reward_delta: 50,
+        invalid_move: false
+      };
+    } catch (err: any) {
+      return {
+        action_status: "REJECTED",
+        engine_logs: `ORGANELLE_INSTABILITY: ${err.message}`,
+        reward_delta: 0,
+        invalid_move: true
+      };
+    }
+
+  } else if (action === "ASSIMILATE_ORGANELLE") {
+    const state = session.state;
+    state.tick_id += 1;
+    state.player_metrics.score += 250;
+
+    return {
+      action_status: "ACCEPTED",
+      engine_logs: `ORGANELLE_ASSIMILATED: Assimilated ${ORGANELLE_DESCRIPTOR.node_id} (${ORGANELLE_DESCRIPTOR.provenance.equivalence_class}) into active Covalent manifold. Merkle Root: ${ORGANELLE_DESCRIPTOR.merkle_root.slice(0, 18)}...`,
+      reward_delta: 250,
+      invalid_move: false
+    };
+
   } else {
     return {
       action_status: "REJECTED",
-      engine_logs: `UNSUPPORTED_ACTION: Silicon actions must be either BOND, UNBOND, or PULSE.`,
+      engine_logs: `UNSUPPORTED_ACTION: Silicon actions must be BOND, UNBOND, PULSE, STEP_ORGANELLE, or ASSIMILATE_ORGANELLE.`,
       reward_delta: 0,
       invalid_move: true
     };

@@ -341,6 +341,127 @@ async function startServer() {
     }
   });
 
+  // Covalent OS 11.11.0 Personality Organelle / Lyapunov Manifold Assimilation Endpoints
+  const organelleStates = new Map<string, { entropyState: number; lyapunovEnergy: number; dissipationRate: number; epochTicks: number }>();
+
+  app.get("/api/v1/covalent/organelle/descriptor", (req, res) => {
+    const organelleId = req.query.id as string;
+    if (organelleId === "node_0xbe000_f7d2e31a") {
+      return res.json({
+        MODULE_DESCRIPTOR: {
+          node_id: "node_0xbe000_f7d2e31a",
+          topological_boundary: "O(1)",
+          merkle_root: "0xf7d2e31a9c8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f",
+          provenance: {
+            parent_repository: "https://github.com/outtatowner/Be-Instance.git",
+            parent_branch: "outtatowner/Be-Instance:main",
+            equivalence_class: "PersonalityOrganelle_BeInstance_v1.0.0",
+            math_spec: "Q16.16_Lyapunov_Monotonic"
+          },
+          routing: {
+            core_loop: "LambdaEngineMainLoop",
+            audio_buffer: "DMA_MPEG_STREAM",
+            video_framebuffer: "/dev/fb0",
+            state_ledger: "InvariantMemoryManifold"
+          },
+          c_shim_header: "/be_instance_organelle_shim.h",
+          ts_module: "/src/lib/node_0xbe000_f7d2e31a.ts"
+        }
+      });
+    }
+
+    res.json({
+      MODULE_DESCRIPTOR: {
+        node_id: "node_0x11110_a8f9c1b2",
+        topological_boundary: "O(1)",
+        merkle_root: "0xa8f9c1b2d3e4f5061728394a5b6c7d8e9f0102030405060708090a0b0c0d0e0f",
+        provenance: {
+          parent_repository: "https://github.com/outtatowner/Covalent-OS-11-11-0.git",
+          parent_branch: "outtatowner/Covalent-OS-11-11-0:main",
+          equivalence_class: "PersonalityOrganelle_Covalent_v11.11.0",
+          math_spec: "Q16.16_Lyapunov_Stable"
+        },
+        routing: {
+          core_loop: "LambdaEngineMainLoop",
+          audio_buffer: "DMA_MPEG_STREAM",
+          video_framebuffer: "/dev/fb0",
+          state_ledger: "InvariantMemoryManifold"
+        },
+        c_shim_header: "/covalent_os_11_11_0_shim.h",
+        ts_module: "/src/lib/node_0x11110_a8f9c1b2.ts"
+      }
+    });
+  });
+
+  app.post("/api/v1/covalent/organelle/step", (req, res) => {
+    const { organelle_id, initialEnergy, dissipationRate } = req.body || {};
+    const id = organelle_id || "node_0x11110_a8f9c1b2";
+    
+    let state = organelleStates.get(id);
+    if (!state) {
+      const initE = typeof initialEnergy === 'number' ? initialEnergy : 65536; // 1.0 in Q16
+      const rate = typeof dissipationRate === 'number' ? dissipationRate : 3276; // ~0.05 in Q16
+      state = {
+        entropyState: 0,
+        lyapunovEnergy: initE,
+        dissipationRate: rate,
+        epochTicks: 0
+      };
+      organelleStates.set(id, state);
+    }
+
+    const prevV = state.lyapunovEnergy;
+    const deltaV = Math.floor((state.lyapunovEnergy * state.dissipationRate) / 65536);
+    const nextV = prevV - deltaV;
+
+    if (nextV - prevV > 0) {
+      return res.status(400).json({
+        error: "LYAPUNOV_INSTABILITY",
+        message: "Lyapunov instability detected (dV/dt > 0): Organelle rejected by Sieve"
+      });
+    }
+
+    state.lyapunovEnergy = nextV;
+    state.epochTicks += 1;
+
+    res.json({
+      organelle_id: id,
+      state: {
+        entropyState: state.entropyState,
+        lyapunovEnergy: state.lyapunovEnergy,
+        energyFloat: state.lyapunovEnergy / 65536,
+        dissipationRate: state.dissipationRate,
+        dissipationFloat: state.dissipationRate / 65536,
+        epochTicks: state.epochTicks
+      },
+      lyapunov_dissipation_valid: true,
+      merkle_provenance: "0xa8f9c1b2d3e4f5061728394a5b6c7d8e9f0102030405060708090a0b0c0d0e0f",
+      parity_status: "1===1 CONGRUENT"
+    });
+  });
+
+  app.post("/api/v1/covalent/organelle/reset", (req, res) => {
+    const { organelle_id, initialEnergy, dissipationRate } = req.body || {};
+    const id = organelle_id || "node_0x11110_a8f9c1b2";
+    const initE = typeof initialEnergy === 'number' ? initialEnergy : 65536;
+    const rate = typeof dissipationRate === 'number' ? dissipationRate : 3276;
+    
+    const state = {
+      entropyState: 0,
+      lyapunovEnergy: initE,
+      dissipationRate: rate,
+      epochTicks: 0
+    };
+    organelleStates.set(id, state);
+
+    res.json({
+      organelle_id: id,
+      state,
+      energyFloat: initE / 65536,
+      status: "RESET_OK"
+    });
+  });
+
   // Initialize Gemini API client on the server side
   // It checks if the key exists, and guards gracefully
   const apiKey = process.env.GEMINI_API_KEY;
